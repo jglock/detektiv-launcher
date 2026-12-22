@@ -31,6 +31,21 @@ namespace Game {
 /** Finds out which supported game lies in the folder; nullptr if none does. */
 const Director::DirectorGameDescription *identify(const Common::String &path);
 
+enum Status {
+	kPlayable,
+	kNothingChosen,
+	kNotFound,        ///< the file or folder does not exist
+	kNoDiscImage,     ///< a file that is no readable CD image
+	kIncomplete,      ///< a CD image that ends too early
+	kNoGame,          ///< a disc or folder without a TKKG game
+	kUnknownVersion   ///< TKKG 1, but not in a version that was tested
+};
+
+/** Checks a CD image or folder and makes its files available to the game. */
+Status open(const Common::String &path);
+/** What to tell the player about it, in German. */
+const char *describe(Status status);
+
 }
 
 #endif

@@ -28,6 +28,7 @@
 #include "host/system.h"
 #include "host/window.h"
 #include "game/games.h"
+#include "launcher/launcher.h"
 
 #include "common/archive.h"
 #include "common/config-manager.h"
@@ -49,14 +50,17 @@ using Host::g_options;
 
 static const char *const kUsage =
 	"TKKG Launcher\n\n"
-	"--game FOLDER\tfolder with the files of the game CD\n"
-	"--data FOLDER\tfolder for saves\n"
+	"Without --game the launcher opens.\n\n"
+	"--game PATH\tCD image (.iso, .cue, .bin) or folder with the files of the CD\n"
+	"--data FOLDER\tfolder for saves and settings\n"
 	"--fullscreen\tstart in full screen mode\n"
 	"--log FILE\twrite the log to a file\n"
 	"--engine-data FOLDER\tfolder with fonts and other engine data\n\n"
 	"For tests:\n"
 	"--test-script FILE\tplay the game by script\n"
 	"--pictures FOLDER\tfolder for the pictures the script takes\n"
+	"--launcher-input LIST\tkeys (Down), clicks (320,240) and files (=PATH) for the launcher, separated by |\n"
+	"--launcher-picture FILE\tsave a picture of the launcher and quit\n"
 	"--seed N\tfixed random numbers\n"
 	"--fast\tvirtual clock, as fast as possible, no sound\n"
 	"--dump-scripts\twrite the scripts of the game to the folder dumps\n"
@@ -75,7 +79,13 @@ static bool parseArguments(const Common::StringArray &args) {
 		}
 		if (i + 1 >= args.size())
 			return false;
-		const Common::String &value = args[++i];
+		Common::String value = args[++i];
+		if (arg != "--seed") {
+			for (uint c = 0; c < value.size(); c++) {
+				if (value[c] == '/')
+					value.setChar('\\', c); // Windows takes both, the engine only this one
+			}
+		}
 		if (arg == "--game") {
 			g_options.gamePath = value;
 		} else if (arg == "--data") {
@@ -86,6 +96,10 @@ static bool parseArguments(const Common::StringArray &args) {
 			g_options.logFile = value;
 		} else if (arg == "--test-script") {
 			g_options.testScript = value;
+		} else if (arg == "--launcher-input") {
+			g_options.launcherInput = value;
+		} else if (arg == "--launcher-picture") {
+			g_options.launcherPicture = value;
 		} else if (arg == "--pictures") {
 			g_options.picturePath = value;
 		} else if (arg == "--seed") {
@@ -95,7 +109,7 @@ static bool parseArguments(const Common::StringArray &args) {
 			return false;
 		}
 	}
-	return !g_options.gamePath.empty();
+	return true;
 }
 
 static void registerSettings() {
@@ -113,7 +127,7 @@ static void registerSettings() {
 static int play() {
 	const Director::DirectorGameDescription *game = Game::identify(g_options.gamePath);
 	if (!game) {
-		Host::showError(Common::String::format("No supported TKKG game found in %s", g_options.gamePath.c_str()));
+		Host::showError("Kein unterstütztes TKKG-Spiel gefunden.");
 		return 2;
 	}
 
@@ -134,7 +148,7 @@ static int play() {
 	SearchMan.clear();
 
 	if (result.getCode() != Common::kNoError && result.getCode() != Common::kUserCanceled) {
-		Host::showError(Common::String::format("The game stopped: %s", result.getDesc().c_str()));
+		Host::showError(Common::String::format("Das Spiel wurde wegen eines Fehlers beendet: %s", result.getDesc().c_str()));
 		return 1;
 	}
 	return 0;
@@ -149,14 +163,28 @@ static int run(const Common::StringArray &args) {
 		g_options.dataPath = Host::defaultDataPath();
 	if (g_options.enginePath.empty())
 		g_options.enginePath = Host::programPath() + "engine-data";
+	if (g_options.gamePath.empty() && (g_options.headless || (!g_options.testScript.empty() && g_options.launcherInput.empty()))) {
+		Host::showError(kUsage);
+		return 2;
+	}
 
 	Host::System *system = new Host::System(!g_options.headless, g_options.fast);
 	g_system = system;
 	if (!g_options.logFile.empty())
 		system->setLogFile(g_options.logFile);
-	system->initBackend();
 
-	const int result = play();
+	int result = 0;
+	const bool started = !g_options.gamePath.empty() && g_options.launcherPicture.empty() && g_options.launcherInput.empty();
+	if (started || Launcher::run()) {
+		const Game::Status status = Game::open(g_options.gamePath);
+		system->initBackend();
+		if (status == Game::kPlayable) {
+			result = play();
+		} else {
+			Host::showError(Common::String::format("%s\n\n%s", Game::describe(status), g_options.gamePath.c_str()));
+			result = 2;
+		}
+	}
 
 	Graphics::CursorManager::destroy();
 	Graphics::FontManager::destroy();

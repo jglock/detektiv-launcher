@@ -77,6 +77,10 @@ public:
 
 	void initBackend() override;
 
+	/** Opens a CD image; its path then works like a folder with the files on it. */
+	bool mountDisc(const Common::String &path, bool &complete);
+	void unmountDisc();
+
 	/** Runs timers and mixer up to the current time. */
 	void catchUp();
 	/** Lets time pass inside loops that only wait, if the clock is virtual. */

@@ -8,23 +8,28 @@ Spieldateien sind hier nicht enthalten. Man braucht das Originalspiel.
 
 TKKG 1 (deutsche Fassung) läuft vom Start bis zum Abspann in einem eigenen Fenster mit Bild, Ton, Maus und Tastatur. Der automatische Durchlauf verhält sich genau wie in ScummVM.
 
-Es fehlen noch der Launcher, das Lesen direkt aus der ISO und das Drucken. Bis dahin braucht das Programm einen Ordner mit den Dateien der CD.
+Das Programm liest direkt aus dem Abbild der CD, es muss nichts entpackt werden. Es fehlen noch das Drucken und ein fertiges Paket für andere PCs.
 
 ## Spielen
 
-    build\tkkg-launcher.exe --game "C:\Pfad\zu\TKKG 1"
+Nach dem Start öffnet sich der Launcher. Dort wählst du das Abbild deiner Spiel-CD aus, er merkt es sich. Es gehen ISO-Dateien und vollständige Abbilder wie BIN/CUE, IMG und MDF, dazu ein Ordner oder das CD-Laufwerk.
 
-F11 oder Alt+Eingabe schaltet das Vollbild um. Spielstände liegen im Benutzerordner unter `AppData\Roaming\TKKG Launcher`, mit `--data ORDNER` woanders. Ein Start ohne Angaben zeigt alle Schalter.
+Ohne den Launcher startet das Spiel so:
+
+    build\tkkg-launcher.exe --game "C:\Pfad\zu\TKKG 1.iso"
+
+F11 oder Alt+Eingabe schaltet das Vollbild um. Spielstände liegen im Benutzerordner unter `AppData\Roaming\TKKG Launcher`, mit `--data ORDNER` woanders. Alle Schalter stehen in `src/main.cpp`.
 
 ## Aufbau
 
 | Ordner | Inhalt |
 | --- | --- |
-| `src/` | eigener Code: Start, Fenster, Ton, Eingabe und Dateien (`host`), Spieleliste (`game`), Testhilfe (`test`) |
+| `src/` | eigener Code: Start, Fenster, Ton, Eingabe und Dateien (`host`), Spieleliste (`game`), Auswahlfenster (`launcher`), Testhilfe (`test`) |
 | `src/compat/` | schlanke Ersatzdateien für Teile von ScummVM, die hier fehlen, etwa Menüs und Erkennung |
 | `scummvm/` | Director-Engine und Bibliotheken aus ScummVM, an denselben Pfaden wie dort |
 | `tests/` | automatischer Durchlauf |
 | `engine-data/` | Schriften, nicht im Projekt enthalten (siehe unten) |
+| `resources/` | Schriften des Launchers (Liberation Sans) |
 | `sdl3/` | SDL3-Entwicklerpaket, nicht im Projekt enthalten (siehe unten) |
 | `quellen.txt` | ScummVM-Dateien, die gebaut werden |
 
@@ -48,10 +53,12 @@ Für die Schriften `classicmacfonts.dat` und `macgui.dat` aus dem Ordner `dists/
 
 Der Test spielt TKKG 1 zweimal mit verschiedenen Zufallszahlen durch und vergleicht Spielstand, Szenenwechsel und Zufall mit der Referenz aus ScummVM. Protokolle und Bilder liegen danach in `laeufe/`.
 
-`python tests/durchlauf.py ORDNER --fenster` macht dasselbe mit echten Fenstern. Bild und Eingaben gehen dann durch SDL3.
+`python tests/durchlauf.py ORDNER --fenster` macht dasselbe mit echten Fenstern. Statt des Ordners geht überall auch ein CD-Abbild. Bild und Eingaben gehen dann durch SDL3.
+
+`python tests/launcher.py ABBILD` prüft den Launcher, ohne ein Fenster zu zeigen.
 
 ## Lizenz
 
-GNU General Public License, Version 3 oder neuer, siehe `COPYING`. Die Director-Engine und die Bibliotheken sind das Werk des ScummVM-Teams, siehe `scummvm/COPYRIGHT` und `scummvm/AUTHORS`. Einzelne Teile stehen unter eigenen Lizenzen, siehe `scummvm/LICENSES`. SDL3 steht unter der zlib-Lizenz.
+GNU General Public License, Version 3 oder neuer, siehe `COPYING`. Die Director-Engine und die Bibliotheken sind das Werk des ScummVM-Teams, siehe `scummvm/COPYRIGHT` und `scummvm/AUTHORS`. Einzelne Teile stehen unter eigenen Lizenzen, siehe `scummvm/LICENSES`. SDL3 steht unter der zlib-Lizenz, Liberation Sans unter der SIL Open Font License (`scummvm/LICENSES/COPYING.OFL`).
 
 Dieses Projekt gehört nicht zu ScummVM und steht in keiner Verbindung zu den Rechteinhabern von TKKG.

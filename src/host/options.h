@@ -25,11 +25,13 @@
 namespace Host {
 
 struct Options {
-	Common::String gamePath;     ///< folder with the game files
+	Common::String gamePath;     ///< CD image or folder with the game files
 	Common::String dataPath;     ///< folder for saves and logs
 	Common::String enginePath;   ///< folder with engine data such as fonts
 	Common::String logFile;      ///< log file, empty for the console only
 	Common::String testScript;   ///< test script that plays the game
+	Common::String launcherInput;   ///< test input for the launcher, see launcher.cpp
+	Common::String launcherPicture; ///< save a picture of the launcher and quit
 	Common::String picturePath;  ///< folder for the pictures a test script takes
 	uint32 seed = 0;             ///< fixed random seed, if hasSeed is set
 	bool hasSeed = false;

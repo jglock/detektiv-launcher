@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <time.h>
 
+#include "host/disc.h"
 #include "host/system.h"
 #include "host/options.h"
 #include "test/playthrough.h"
@@ -32,7 +33,6 @@
 #include "backends/mutex/null/null-mutex.h"
 #include "backends/saves/default/default-saves.h"
 #include "backends/timer/default/default-timer.h"
-#include "backends/fs/windows/windows-fs-factory.h"
 #include "common/archive.h"
 #include "common/file.h"
 #include "common/fs.h"
@@ -127,7 +127,7 @@ void EventManager::purgeKeyboardEvents() { purge(false); }
 // --- System ---------------------------------------------------------------
 
 System::System(bool window, bool virtualClock) : _virtualClock(virtualClock), _startTime(realMillis()) {
-	_fsFactory = new WindowsFilesystemFactory();
+	_fsFactory = new FileSystem();
 	memset(_palette, 0, sizeof(_palette));
 	memset(_windowPalette, 0, sizeof(_windowPalette));
 	memset(_cursorPalette, 0, sizeof(_cursorPalette));
@@ -168,6 +168,18 @@ void System::initBackend() {
 	initSize(640, 480, nullptr);
 	_caughtUp = getMillis(true);
 	OSystem::initBackend();
+}
+
+void System::unmountDisc() {
+	static_cast<FileSystem *>(_fsFactory)->mount(nullptr);
+}
+
+bool System::mountDisc(const Common::String &path, bool &complete) {
+	unmountDisc();
+	DiscImage *image = DiscImage::open(path);
+	static_cast<FileSystem *>(_fsFactory)->mount(image);
+	complete = image && image->isComplete();
+	return image != nullptr;
 }
 
 void System::catchUp() {

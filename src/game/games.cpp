@@ -21,6 +21,7 @@
 // them. Replaces detection.cpp and metaengine.cpp of the ScummVM engine.
 
 #include "game/games.h"
+#include "host/system.h"
 
 #include "common/file.h"
 #include "common/fs.h"
@@ -75,6 +76,38 @@ const Director::DirectorGameDescription *identify(const Common::String &path) {
 			return &game;
 	}
 	return nullptr;
+}
+
+Status open(const Common::String &path) {
+	if (path.empty())
+		return kNothingChosen;
+	Host::System *system = static_cast<Host::System *>(g_system);
+	system->unmountDisc();
+	const Common::FSNode node(Common::Path(path, Common::Path::kNativeSeparator));
+	if (!node.exists())
+		return kNotFound;
+	bool complete = true;
+	if (!node.isDirectory() && !system->mountDisc(path, complete))
+		return kNoDiscImage;
+	if (!complete)
+		return kIncomplete;
+	if (identify(path))
+		return kPlayable;
+	const Common::FSNode dir(Common::Path(path, Common::Path::kNativeSeparator));
+	return dir.getChild("TKKG1_95.EX_").exists() || dir.getChild("TKKG1_31.EX_").exists() ? kUnknownVersion : kNoGame;
+}
+
+const char *describe(Status status) {
+	switch (status) {
+	case kPlayable:       return "Bereit zum Spielen";
+	case kNothingChosen:  return "Bitte wähle das Abbild deiner Spiel-CD aus.";
+	case kNotFound:       return "Die Datei oder der Ordner ist nicht mehr da.";
+	case kNoDiscImage:    return "Diese Datei ist kein lesbares CD-Abbild.";
+	case kIncomplete:     return "Dieses CD-Abbild ist unvollständig.";
+	case kNoGame:         return "Auf dieser CD ist kein TKKG 1.";
+	case kUnknownVersion: return "Diese Fassung von TKKG 1 wird noch nicht unterstützt.";
+	}
+	return "";
 }
 
 }
