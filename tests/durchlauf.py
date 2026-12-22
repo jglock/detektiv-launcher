@@ -1,9 +1,10 @@
 """Spielt TKKG 1 per Skript vom Start bis zum Abspann und vergleicht mit der Referenz.
 
-    python tests/durchlauf.py [SPIELORDNER]
+    python tests/durchlauf.py [SPIELORDNER] [--fenster]
 
 Ohne Angabe wird der Ordner aus der Umgebungsvariable TKKG_SPIEL genommen. Die
-Ergebnisse liegen danach in laeufe/. Die Referenz stammt aus ScummVM: Alle
+Ergebnisse liegen danach in laeufe/. Mit --fenster laufen Bild und Eingaben
+durch echte Fenster statt nur im Speicher. Die Referenz stammt aus ScummVM: Alle
 Spielstandswerte müssen in derselben Reihenfolge durchlaufen werden und alle
 Zufallszahlen gleich sein.
 """
@@ -18,6 +19,7 @@ import time
 PROJEKT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROGRAMM = os.path.join(PROJEKT, "build", "tkkg-launcher.exe")
 FRIST = 300  # Sekunden
+ZUSATZ = [] if "--fenster" in sys.argv else ["--headless"]
 
 # Startzahl für den Zufall: (Szenenwechsel, Prüfsumme Zustand, Prüfsumme Zufall)
 REFERENZ = {
@@ -73,7 +75,7 @@ def starten(spiel, zahl):
     return ordner, subprocess.Popen(
         [PROGRAMM, "--game", spiel, "--data", os.path.join(ordner, "spielstaende"),
          "--engine-data", os.path.join(PROJEKT, "engine-data"), "--log", os.path.join(ordner, "log.txt"),
-         "--test-script", skript, "--pictures", os.path.join(ordner, "bilder"), "--seed", str(zahl), "--fast"],
+         "--test-script", skript, "--pictures", os.path.join(ordner, "bilder"), "--seed", str(zahl), "--fast"] + ZUSATZ,
         env=umgebung, stdout=ausgabe, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, cwd=ordner)
 
 
@@ -100,7 +102,8 @@ def auswerten(ordner, zahl, ende):
 
 
 def main():
-    spiel = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("TKKG_SPIEL")
+    angaben = [a for a in sys.argv[1:] if not a.startswith("--")]
+    spiel = angaben[0] if angaben else os.environ.get("TKKG_SPIEL")
     if not spiel:
         sys.exit("Bitte den Ordner mit den Spieldateien angeben oder TKKG_SPIEL setzen.")
     beginn = time.time()

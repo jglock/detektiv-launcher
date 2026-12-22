@@ -8,11 +8,14 @@ BUILD    := build
 PROGRAM  := $(BUILD)/tkkg-launcher.exe
 
 PACKAGES := libpng zlib freetype2 libjpeg
-CPPFLAGS += -DHAVE_CONFIG_H -Isrc -Isrc/compat -Iscummvm -Iscummvm/engines $(shell pkg-config --cflags $(PACKAGES))
+SDL      := sdl3
+CPPFLAGS += -DHAVE_CONFIG_H -Isrc -Isrc/compat -Iscummvm -Iscummvm/engines -isystem $(SDL)/include $(shell pkg-config --cflags $(PACKAGES))
 CXXFLAGS ?= -O2 -g
 CXXFLAGS += -std=gnu++11 -fno-operator-names -Wall -Wno-unused-parameter -Wno-empty-body -Wno-unknown-pragmas -Wno-reorder \
             -Wno-address-of-packed-member -Wno-stringop-overflow -Wno-stringop-truncation -Werror=return-type
-LDLIBS   += $(shell pkg-config --libs $(PACKAGES))
+# Everything but SDL3 goes into the program itself
+LDFLAGS  += -static -mwindows
+LDLIBS   += $(SDL)/lib/libSDL3.dll.a $(shell pkg-config --static --libs $(PACKAGES))
 
 CPPFLAGS += -DWIN32 -DUNICODE -D_UNICODE
 LDLIBS   += -lole32 -luuid -lshell32
@@ -21,7 +24,11 @@ OWN      := $(sort $(wildcard src/*.cpp src/*/*.cpp))
 SCUMMVM  := $(shell cat quellen.txt)
 OBJECTS  := $(patsubst %.cpp,$(BUILD)/%.o,$(OWN) $(SCUMMVM))
 
-all: $(PROGRAM)
+all: $(PROGRAM) $(BUILD)/SDL3.dll
+
+$(BUILD)/SDL3.dll: $(SDL)/bin/SDL3.dll
+	@mkdir -p $(@D)
+	@cp $< $@
 
 $(PROGRAM): $(OBJECTS)
 	@echo "LINK $@"
@@ -32,7 +39,7 @@ $(BUILD)/%.o: %.cpp
 	@echo "CXX  $<"
 	@$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c -o $@ $<
 
-pruefen: $(PROGRAM)
+pruefen: all
 	python tests/durchlauf.py "$(SPIEL)"
 
 clean:

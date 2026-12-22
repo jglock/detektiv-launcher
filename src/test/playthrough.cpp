@@ -162,6 +162,14 @@ static void tkkgPrintChannels(Movie *movie) {
 	}
 }
 
+// With a window the input takes the same way as that of a real player
+static void send(const Common::Event &event) {
+	if (Host::Window *window = static_cast<Host::System *>(g_system)->getWindow())
+		window->inject(event);
+	else
+		g_system->getEventManager()->pushEvent(event);
+}
+
 static void feedTkkgInput() {
 	static const bool interactive = getenv("TKKG_INTERACTIVE") != nullptr;
 	static Common::StringArray lines;
@@ -186,7 +194,7 @@ static void feedTkkgInput() {
 		bool first = !loaded;
 		loaded = true;
 		if (!first)
-			Host::HeadlessSystem::realSleep(30);
+			Host::System::realSleep(30);
 		Common::File f;
 		if (f.open(Common::FSNode(Common::Path(Host::g_options.testScript, Common::Path::kNativeSeparator)))) {
 			Common::StringArray all;
@@ -210,7 +218,6 @@ static void feedTkkgInput() {
 	}
 
 	uint32 now = g_system->getMillis(true);
-	Common::EventManager *em = g_system->getEventManager();
 	Common::Event ev;
 	ev.mouse = at;
 	bool done = false;
@@ -225,14 +232,14 @@ static void feedTkkgInput() {
 	if (stage == 2) { // press
 		if (now >= wake) {
 			ev.type = Common::EVENT_LBUTTONDOWN;
-			em->pushEvent(ev);
+			send(ev);
 			wake = now + hold;
 			stage = 3;
 		}
 	} else if (stage == 3) { // release
 		if (now >= wake) {
 			ev.type = Common::EVENT_LBUTTONUP;
-			em->pushEvent(ev);
+			send(ev);
 			wake = now + 100;
 			stage = 4;
 		}
@@ -242,7 +249,7 @@ static void feedTkkgInput() {
 		} else if (now >= wake) {
 			ev.type = stage == 5 ? Common::EVENT_KEYDOWN : Common::EVENT_KEYUP;
 			ev.kbd = Common::KeyState((Common::KeyCode)tolower(text[0]), text[0]);
-			em->pushEvent(ev);
+			send(ev);
 			if (stage == 6)
 				text.deleteChar(0);
 			stage = stage == 5 ? 6 : 5;
@@ -288,7 +295,7 @@ static void feedTkkgInput() {
 			if (ok && (cmd == "zeige" || now - stable >= 400)) {
 				at = ev.mouse = p;
 				ev.type = Common::EVENT_MOUSEMOVE;
-				em->pushEvent(ev);
+				send(ev);
 				hold = cmd == "halte" ? atoi(arg2.c_str()) : 120;
 				wake = now + 60;
 				stage = cmd == "zeige" ? 4 : 2;
@@ -296,7 +303,7 @@ static void feedTkkgInput() {
 		} else if (cmd == "xy" || cmd == "maus") {
 			at = ev.mouse = Common::Point(n, atoi(arg2.c_str()));
 			ev.type = Common::EVENT_MOUSEMOVE;
-			em->pushEvent(ev);
+			send(ev);
 			hold = 120;
 			wake = now + 60;
 			stage = cmd == "maus" ? 4 : 2;
@@ -314,13 +321,17 @@ static void feedTkkgInput() {
 				g_director->draw();
 				g_wantsPicture = false;
 				const Common::Path file = Common::Path(Host::g_options.picturePath, Common::Path::kNativeSeparator).appendComponent(arg + ".png");
-				if (!static_cast<Host::HeadlessSystem *>(g_system)->saveScreenshot(file))
+				if (!static_cast<Host::System *>(g_system)->saveScreenshot(file))
 					debug("TKKGFEHLER bild %s nicht geschrieben", arg.c_str());
+				if (Host::Window *window = static_cast<Host::System *>(g_system)->getWindow()) {
+					static_cast<Host::System *>(g_system)->refresh(true);
+					window->saveScreenshot(Common::Path(Host::g_options.picturePath, Common::Path::kNativeSeparator).appendComponent(arg + "-fenster.png"));
+				}
 			}
 			done = true;
 		} else if (cmd == "ende") {
 			ev.type = Common::EVENT_QUIT;
-			em->pushEvent(ev);
+			send(ev);
 			done = true;
 		} else {
 			debug("TKKGFEHLER unbekannter Befehl %s", cmd.c_str());
@@ -336,7 +347,7 @@ static void feedTkkgInput() {
 				done = true;
 			} else {
 				ev.type = Common::EVENT_QUIT;
-				em->pushEvent(ev);
+				send(ev);
 				pos = lines.size();
 				stage = 0;
 			}
@@ -381,11 +392,11 @@ void onRandom(int max, int result) {
 }
 
 void onIdle() {
-	static_cast<HeadlessSystem *>(g_system)->idle(10);
+	static_cast<System *>(g_system)->idle(10);
 }
 
 bool wantsPicture() {
-	return g_wantsPicture;
+	return g_wantsPicture || !g_options.headless;
 }
 
 bool mayQuitAnytime() {

@@ -33,6 +33,8 @@ struct Options {
 	Common::String picturePath;  ///< folder for the pictures a test script takes
 	uint32 seed = 0;             ///< fixed random seed, if hasSeed is set
 	bool hasSeed = false;
+	bool headless = false;       ///< no window and no sound
+	bool fullscreen = false;
 	bool fast = false;           ///< virtual clock: time passes as fast as the game runs
 };
 

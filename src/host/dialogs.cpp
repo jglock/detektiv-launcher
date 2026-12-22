@@ -17,11 +17,14 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Dialogs without a window: they go to the log and answer with the default button.
+// Message boxes. Without a window they go to the log and answer with the default button.
 
 #include "gui/debugger.h"
 #include "gui/filebrowser-dialog.h"
 #include "gui/message.h"
+
+#include "host/options.h"
+#include "host/system.h"
 
 #include "common/debug.h"
 #include "common/textconsole.h"
@@ -46,9 +49,32 @@ MessageDialog::MessageDialog(const Common::U32String &message, const Common::U32
 		_buttons.push_back(button);
 }
 
+// The few texts that come from the engine and not from the game
+static Common::U32String translate(const Common::U32String &text) {
+	static const char *const texts[][2] = {
+		{ "The game prevents quitting at this moment. Are you sure you want to quit anyway?",
+		  "Das Spiel möchte jetzt nicht beendet werden. Trotzdem beenden?" },
+		{ "Yes", "Ja" },
+		{ "No", "Nein" },
+		{ "Cancel", "Abbrechen" }
+	};
+	for (const auto &entry : texts) {
+		if (text == Common::U32String(entry[0]))
+			return Common::U32String(entry[1], Common::kUtf8);
+	}
+	return text;
+}
+
 int MessageDialog::runModal() {
-	warning("Message box: %s [%s]", _message.encode().c_str(), _buttons[0].encode().c_str());
-	return kMessageOK;
+	debug("Message box: %s", _message.encode().c_str());
+	Host::Window *window = static_cast<Host::System *>(g_system)->getWindow();
+	if (!window || !Host::g_options.testScript.empty())
+		return kMessageOK;
+
+	Common::U32StringArray buttons;
+	for (const auto &button : _buttons)
+		buttons.push_back(translate(button));
+	return window->showMessage(translate(_message), buttons);
 }
 
 FileBrowserDialog::FileBrowserDialog(const char *title, const char *fileExtension, int mode, const char *fileMask, const char *initialFilename) :

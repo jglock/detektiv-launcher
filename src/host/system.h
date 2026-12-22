@@ -26,6 +26,8 @@
 #include "graphics/paletteman.h"
 #include "graphics/surface.h"
 
+#include "host/window.h"
+
 namespace Audio {
 class MixerImpl;
 }
@@ -63,13 +65,15 @@ private:
 };
 
 /**
- * Host system without window and sound output. The picture is kept in memory
- * and the mixer runs along with the clock, so the game cannot tell.
+ * Everything the game needs from the computer. Window and sound output are
+ * optional: without them the picture stays in memory and the mixer runs along
+ * with the clock, so the game cannot tell the difference.
  */
-class HeadlessSystem : public OSystem, private PaletteManager {
+class System : public OSystem, private PaletteManager {
 public:
-	explicit HeadlessSystem(bool virtualClock);
-	~HeadlessSystem() override;
+	/** With a virtual clock, time passes as fast as the game runs. */
+	System(bool window, bool virtualClock);
+	~System() override;
 
 	void initBackend() override;
 
@@ -80,7 +84,12 @@ public:
 	/** Waits in real time, whatever clock the game uses. */
 	static void realSleep(uint32 ms);
 	void setLogFile(const Common::String &path);
+	/** Saves the game picture without the mouse cursor. */
 	bool saveScreenshot(const Common::Path &path) const;
+	/** The window, or nullptr without one. */
+	Window *getWindow() const { return _window; }
+	/** Shows the picture if it changed and fetches input from the window. */
+	void refresh(bool now = false);
 
 	// Picture
 	Graphics::PixelFormat getScreenFormat() const override { return _screen.format; }
@@ -91,10 +100,10 @@ public:
 	PaletteManager *getPaletteManager() override { return this; }
 	void copyRectToScreen(const void *buf, int pitch, int x, int y, int w, int h) override;
 	Graphics::Surface *lockScreen() override { return &_screen; }
-	void unlockScreen() override {}
+	void unlockScreen() override { touch(); }
 	void fillScreen(uint32 col) override;
 	void fillScreen(const Common::Rect &r, uint32 col) override;
-	void updateScreen() override {}
+	void updateScreen() override { refresh(); }
 	void setShakePos(int x, int y) override {}
 
 	// Overlay: only ScummVM's own menus use it
@@ -109,8 +118,12 @@ public:
 	int16 getOverlayWidth() const override { return _screen.w; }
 
 	// Mouse
+	bool hasFeature(Feature f) override;
+	void setFeatureState(Feature f, bool enable) override;
+	bool getFeatureState(Feature f) override;
+	void setCursorPalette(const byte *colors, uint start, uint num) override;
 	bool showMouse(bool visible) override;
-	void setMouseCursor(const void *buf, uint w, uint h, int hotspotX, int hotspotY, uint32 keycolor, const Graphics::PixelFormat *format, const byte *mask, frac_t scaleX, frac_t scaleY) override {}
+	void setMouseCursor(const void *buf, uint w, uint h, int hotspotX, int hotspotY, uint32 keycolor, const Graphics::PixelFormat *format, const byte *mask, frac_t scaleX, frac_t scaleY) override;
 	void warpMouse(int x, int y) override;
 
 	// Time
@@ -132,9 +145,22 @@ private:
 	void setPalette(const byte *colors, uint start, uint num) override;
 	void grabPalette(byte *colors, uint start, uint num) const override;
 
+	void touch();
+	void updateCursor();
+
 	Graphics::Surface _screen;
 	byte _palette[256 * 3];
-	bool _mouseVisible = false;
+	uint32 _windowPalette[256];
+
+	MouseCursor _cursor;
+	Graphics::Surface _cursorPixels;    ///< as the game set it
+	uint32 _cursorKey = 0;
+	byte *_cursorMask = nullptr;
+	byte _cursorPalette[256 * 3];
+	bool _cursorPaletteUsed = false;
+
+	Window *_window = nullptr;
+	Sound *_sound = nullptr;
 
 	const bool _virtualClock;
 	uint32 _clock = 1000;       ///< virtual clock

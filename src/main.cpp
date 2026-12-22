@@ -26,6 +26,7 @@
 #include "host/arguments.h"
 #include "host/options.h"
 #include "host/system.h"
+#include "host/window.h"
 #include "game/games.h"
 
 #include "common/archive.h"
@@ -46,24 +47,25 @@ Options g_options;
 
 using Host::g_options;
 
-static void usage() {
-	fputs(
-		"TKKG Launcher\n\n"
-		"  --game FOLDER          folder with the files of the game CD\n"
-		"  --data FOLDER          folder for saves (default: the current folder)\n"
-		"  --engine-data FOLDER   folder with fonts and other engine data\n"
-		"  --log FILE             write the log to a file\n"
-		"  --test-script FILE     play the game by script\n"
-		"  --pictures FOLDER      folder for the pictures the script takes\n"
-		"  --seed N               fixed random numbers\n"
-		"  --fast                 virtual clock, as fast as possible\n", stderr);
-}
+static const char *const kUsage =
+	"TKKG Launcher\n\n"
+	"--game FOLDER\tfolder with the files of the game CD\n"
+	"--data FOLDER\tfolder for saves\n"
+	"--fullscreen\tstart in full screen mode\n"
+	"--log FILE\twrite the log to a file\n"
+	"--engine-data FOLDER\tfolder with fonts and other engine data\n\n"
+	"For tests:\n"
+	"--test-script FILE\tplay the game by script\n"
+	"--pictures FOLDER\tfolder for the pictures the script takes\n"
+	"--seed N\tfixed random numbers\n"
+	"--fast\tvirtual clock, as fast as possible, no sound\n"
+	"--headless\tno window and no sound";
 
 static bool parseArguments(const Common::StringArray &args) {
 	for (uint i = 1; i < args.size(); i++) {
 		const Common::String &arg = args[i];
-		if (arg == "--fast") {
-			g_options.fast = true;
+		if (arg == "--fast" || arg == "--headless" || arg == "--fullscreen") {
+			(arg == "--fast" ? g_options.fast : arg == "--headless" ? g_options.headless : g_options.fullscreen) = true;
 			continue;
 		}
 		if (i + 1 >= args.size())
@@ -106,7 +108,7 @@ static void registerSettings() {
 static int play() {
 	const Director::DirectorGameDescription *game = Game::identify(g_options.gamePath);
 	if (!game) {
-		fprintf(stderr, "No supported TKKG game found in %s\n", g_options.gamePath.c_str());
+		Host::showError(Common::String::format("No supported TKKG game found in %s", g_options.gamePath.c_str()));
 		return 2;
 	}
 
@@ -114,8 +116,7 @@ static int play() {
 	ConfMan.addGameDomain(game->desc.gameId);
 	ConfMan.setActiveDomain(game->desc.gameId);
 	ConfMan.setPath("path", Common::Path(g_options.gamePath, Common::Path::kNativeSeparator), Common::ConfigManager::kTransientDomain);
-	if (!g_options.dataPath.empty())
-		ConfMan.setPath("savepath", Common::Path(g_options.dataPath, Common::Path::kNativeSeparator), Common::ConfigManager::kTransientDomain);
+	ConfMan.setPath("savepath", Common::Path(g_options.dataPath, Common::Path::kNativeSeparator), Common::ConfigManager::kTransientDomain);
 	if (g_options.hasSeed)
 		ConfMan.setInt("random_seed", g_options.seed, Common::ConfigManager::kTransientDomain);
 
@@ -128,7 +129,7 @@ static int play() {
 	SearchMan.clear();
 
 	if (result.getCode() != Common::kNoError && result.getCode() != Common::kUserCanceled) {
-		fprintf(stderr, "The game stopped: %s\n", result.getDesc().c_str());
+		Host::showError(Common::String::format("The game stopped: %s", result.getDesc().c_str()));
 		return 1;
 	}
 	return 0;
@@ -136,11 +137,15 @@ static int play() {
 
 static int run(const Common::StringArray &args) {
 	if (!parseArguments(args)) {
-		usage();
+		Host::showError(kUsage);
 		return 2;
 	}
+	if (g_options.dataPath.empty())
+		g_options.dataPath = Host::defaultDataPath();
+	if (g_options.enginePath.empty())
+		g_options.enginePath = Host::programPath() + "engine-data";
 
-	Host::HeadlessSystem *system = new Host::HeadlessSystem(g_options.fast);
+	Host::System *system = new Host::System(!g_options.headless, g_options.fast);
 	g_system = system;
 	if (!g_options.logFile.empty())
 		system->setLogFile(g_options.logFile);
