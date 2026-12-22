@@ -535,6 +535,8 @@ void Channel::setClean(Sprite *nextSprite, bool partial) {
 		if (_sprite->_puppet || _sprite->_autoPuppet || (!nextSprite->isQDShape() && partial)) {
 			// Updating scripts, etc. does not require a full re-render
 			_sprite->_scriptId = nextSprite->_scriptId;
+			if (partial && !_sprite->_puppet)
+				_sprite->_puppetReleased = false; // already looks like the score
 		} else {
 			previousCastId = _sprite->_castId;
 			replaceSprite(nextSprite);

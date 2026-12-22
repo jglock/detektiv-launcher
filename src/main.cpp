@@ -59,11 +59,16 @@ static const char *const kUsage =
 	"--pictures FOLDER\tfolder for the pictures the script takes\n"
 	"--seed N\tfixed random numbers\n"
 	"--fast\tvirtual clock, as fast as possible, no sound\n"
+	"--dump-scripts\twrite the scripts of the game to the folder dumps\n"
 	"--headless\tno window and no sound";
 
 static bool parseArguments(const Common::StringArray &args) {
 	for (uint i = 1; i < args.size(); i++) {
 		const Common::String &arg = args[i];
+		if (arg == "--dump-scripts") {
+			ConfMan.setBool("dump_scripts", true, Common::ConfigManager::kTransientDomain);
+			continue;
+		}
 		if (arg == "--fast" || arg == "--headless" || arg == "--fullscreen") {
 			(arg == "--fast" ? g_options.fast : arg == "--headless" ? g_options.headless : g_options.fullscreen) = true;
 			continue;

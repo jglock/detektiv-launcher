@@ -481,6 +481,7 @@ klick 10
 film sz25
 # Das gruene Telefon
 klick 12
+zeit 300
 bild v48
 klick 24
 status #Glockner

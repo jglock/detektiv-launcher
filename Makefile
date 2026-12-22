@@ -41,6 +41,7 @@ $(BUILD)/%.o: %.cpp
 
 pruefen: all
 	python tests/durchlauf.py "$(SPIEL)"
+	python tests/fragen.py "$(SPIEL)"
 
 clean:
 	rm -rf $(BUILD)

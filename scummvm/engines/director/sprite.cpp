@@ -41,6 +41,7 @@ Sprite::Sprite(Frame *frame) {
 
 	_matte = nullptr;
 	_puppet = false;
+	_puppetReleased = false;
 	_autoPuppet = kAPNone; // Based on Director in a Nutshell, page 15
 	_cast = nullptr;
 	reset();
@@ -131,6 +132,7 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 	_moveable = sprite._moveable;
 	_editable = sprite._editable;
 	_puppet = sprite._puppet;
+	_puppetReleased = sprite._puppetReleased;
 	_autoPuppet = sprite._autoPuppet;
 	_immediate = sprite._immediate;
 	_backColor = sprite._backColor;
@@ -655,6 +657,12 @@ Common::String Sprite::formatInfo() {
 		_puppet, _moveable);
 }
 
+void Sprite::setPuppet(bool puppet) {
+	if (_puppet != puppet)
+		_puppetReleased = !puppet;
+	_puppet = puppet;
+}
+
 void Sprite::replaceFrom(Sprite *nextSprite) {
 	if (!nextSprite)
 		return;
@@ -673,36 +681,41 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 		return;
 	}
 
+	// A jump forward only marks what the score changed on the way. A channel that
+	// was a puppet until now needs all fields, or its old picture stays on screen.
+	const uint32 copyBackMask = _puppetReleased ? static_cast<uint32>(kSCBNoMask) : nextSprite->_copyBackMask;
+	_puppetReleased = false;
+
 	bool editable = nextSprite->_editable;
 
 	bool immediate = _immediate;
 
 	// Copy over all the sprite fields from one to another.
 	// For D6+, exclude individual fields with autopuppet switched on
-	if (nextSprite->_copyBackMask & kSCBSpriteType)
+	if (copyBackMask & kSCBSpriteType)
 		_spriteType = nextSprite->_spriteType;
 
-	if (nextSprite->_copyBackMask & kSCBEnabled)
+	if (copyBackMask & kSCBEnabled)
 		_enabled = nextSprite->_enabled;
 
-	if (!getAutoPuppet(kAPInk) && (nextSprite->_copyBackMask & kSCBInk)) {
+	if (!getAutoPuppet(kAPInk) && (copyBackMask & kSCBInk)) {
 		_inkData = nextSprite->_inkData;
 		_ink = nextSprite->_ink;
 		_trails = nextSprite->_trails;
 		_stretch = nextSprite->_stretch;
 	}
-	if (!getAutoPuppet(kAPForeColor) && (nextSprite->_copyBackMask & kSCBForeColor)) {
+	if (!getAutoPuppet(kAPForeColor) && (copyBackMask & kSCBForeColor)) {
 		_foreColor = nextSprite->_foreColor;
 		_fgColorB = nextSprite->_fgColorB;
 		_fgColorG = nextSprite->_fgColorG;
 	}
-	if (!getAutoPuppet(kAPBackColor) && (nextSprite->_copyBackMask & kSCBBackColor)) {
+	if (!getAutoPuppet(kAPBackColor) && (copyBackMask & kSCBBackColor)) {
 		_backColor = nextSprite->_backColor;
 		_bgColorB = nextSprite->_bgColorB;
 		_bgColorG = nextSprite->_bgColorG;
 	}
 	if (!getAutoPuppet(kAPCast)) {
-		if (nextSprite->_copyBackMask & kSCBCastId) {
+		if (copyBackMask & kSCBCastId) {
 			_castId = nextSprite->_castId;
 			if (_cast)
 				_cast->decRefCount();
@@ -710,29 +723,29 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 			if (_cast)
 				_cast->incRefCount();
 		}
-		if (nextSprite->_copyBackMask & kSCBSpriteListIdx)
+		if (copyBackMask & kSCBSpriteListIdx)
 			_spriteListIdx = nextSprite->_spriteListIdx;
 	}
-	if (!getAutoPuppet(kAPLoc) && (nextSprite->_copyBackMask & kSCBStartPoint)) {
+	if (!getAutoPuppet(kAPLoc) && (copyBackMask & kSCBStartPoint)) {
 		_startPoint = nextSprite->_startPoint;
 	}
 	// height and width seem to be copied back if the cast ID changes (e.g. intro of sabotenman)
-	if (!getAutoPuppet(kAPHeight) && ((nextSprite->_copyBackMask & kSCBCastId) || (nextSprite->_copyBackMask & kSCBHeight))) {
+	if (!getAutoPuppet(kAPHeight) && ((copyBackMask & kSCBCastId) || (copyBackMask & kSCBHeight))) {
 		_height = nextSprite->_height;
 	}
-	if (!getAutoPuppet(kAPWidth) && ((nextSprite->_copyBackMask & kSCBCastId) || (nextSprite->_copyBackMask & kSCBWidth))) {
+	if (!getAutoPuppet(kAPWidth) && ((copyBackMask & kSCBCastId) || (copyBackMask & kSCBWidth))) {
 		_width = nextSprite->_width;
 	}
-	if (!getAutoPuppet(kAPMoveable) && (nextSprite->_copyBackMask & kSCBMoveable)) {
+	if (!getAutoPuppet(kAPMoveable) && (copyBackMask & kSCBMoveable)) {
 		_colorcode = nextSprite->_colorcode;
 		_editable = nextSprite->_editable;
 		_moveable = nextSprite->_moveable;
 	}
-	if (nextSprite->_copyBackMask & kSCBBlendAmount)
+	if (copyBackMask & kSCBBlendAmount)
 		_blendAmount = nextSprite->_blendAmount;
-	if (nextSprite->_copyBackMask & kSCBThickness)
+	if (copyBackMask & kSCBThickness)
 		_thickness = nextSprite->_thickness;
-	if (nextSprite->_copyBackMask & kSCBPattern)
+	if (copyBackMask & kSCBPattern)
 		_pattern = nextSprite->_pattern;
 
 	// Persist the immediate flag

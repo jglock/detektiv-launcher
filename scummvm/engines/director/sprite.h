@@ -180,7 +180,10 @@ public:
 
 	bool _moveable;
 	bool _editable;
+	void setPuppet(bool puppet);
+
 	bool _puppet;
+	bool _puppetReleased; // the score takes over all fields with the next frame
 	uint32 _autoPuppet; // autopuppet, based upon Director in a Nutshell, page 15
 	bool _immediate;
 	uint32 _backColor;
