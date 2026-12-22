@@ -255,6 +255,8 @@ private:
 
 	// score frame number at the last film loop advance
 	uint32 _filmLoopsLastFrame = 0;
+	CastMemberID _lastFilmLoopSound1;
+	CastMemberID _lastFilmLoopSound2;
 
 	// true when the current frame is held by an explicit jump (e.g. go the
 	// frame) rather than natural playback; in D4 this freezes film loops.

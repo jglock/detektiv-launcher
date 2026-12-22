@@ -48,6 +48,7 @@
 #include "director/window.h"
 #include "director/castmember/castmember.h"
 #include "director/castmember/filmloop.h"
+#include "host/hooks.h"
 #include "director/castmember/movie.h"
 #include "director/castmember/transition.h"
 #include "director/debugger/debugtools.h"
@@ -717,6 +718,7 @@ void Score::update() {
 	debugC(1, kDebugEvents, "###### Current frame: %d, time: %d", _curFrameNumber, g_system->getMillis(false));
 	debugC(1, kDebugEvents, "##############################");
 	g_debugger->frameHook();
+	Host::onFrame(_movie, _curFrameNumber);
 
 	uint32 count = 0;
 
@@ -1858,13 +1860,25 @@ void Score::playSoundChannel(bool puppetOnly, bool sound1Changed, bool sound2Cha
 	DirectorSound *sound = _window->getSoundManager();
 	CastMemberID sound1 = _currentFrame->_mainChannels.sound1;
 	CastMemberID sound2 = _currentFrame->_mainChannels.sound2;
+	// An empty sound cell has member 0, but its cast library may be set (e.g. to -2)
 	for (int i = (int)_channels.size() - 1; i >= 0; i--) {
 		if (_channels[i]->hasSubChannels()) {
-			if (sound1.isNull())
+			if (sound1.member == 0)
 				sound1 = _channels[i]->getSubChannelSound1();
-			if (sound2.isNull())
+			if (sound2.member == 0)
 				sound2 = _channels[i]->getSubChannelSound2();
 		}
+	}
+
+	if (!puppetOnly) {
+		// Film loops keep running while the playhead stays on one frame, so
+		// their sounds can change without a change in the score itself.
+		CastMemberID loopSound1 = _currentFrame->_mainChannels.sound1.member == 0 ? sound1 : CastMemberID();
+		CastMemberID loopSound2 = _currentFrame->_mainChannels.sound2.member == 0 ? sound2 : CastMemberID();
+		sound1Changed |= loopSound1 != _lastFilmLoopSound1;
+		sound2Changed |= loopSound2 != _lastFilmLoopSound2;
+		_lastFilmLoopSound1 = loopSound1;
+		_lastFilmLoopSound2 = loopSound2;
 	}
 
 	debugC(5, kDebugSound, "Score::playSoundChannel(): movie: %s, frame: %d, Sound1: %s [changed: %d, puppet: %d, type: %d, volume: %d], Sound2: %s [changed: %d, puppet: %d, type: %d, volume: %d]",

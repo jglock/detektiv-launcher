@@ -144,6 +144,9 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 		if (src._castId.isNull())
 			continue;
 
+		if (src._castId.castLib == -1 && _cast != nullptr)
+			src._castId.castLib = _cast->_castLibID;
+
 		if (src._cast == nullptr && _cast != nullptr)
 			src.setCast(src._castId);
 
@@ -186,13 +189,26 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 	return &_subchannels;
 }
 
+CastMemberID FilmLoopCastMember::resolveSubChannelSound(CastMemberID sound) const {
+	// Empty sound cells can still carry a cast library number
+	if (!_enableSound || sound.member == 0)
+		return CastMemberID();
+
+	// Cast library -1 means the library the film loop itself is in
+	// (the frame reader stores it unsigned)
+	if ((int16)sound.castLib == -1 && _cast != nullptr)
+		sound.castLib = _cast->_castLibID;
+
+	return sound;
+}
+
 CastMemberID FilmLoopCastMember::getSubChannelSound1(uint frame) {
 	if (!_score || frame >= _score->_scoreCache.size()) {
 		warning("FilmLoopCastMember::getSubChannelSound1(): Film loop frame %d requested, only %d available", frame, _score ? _score->_scoreCache.size() : 0);
 		return CastMemberID();
 	}
 
-	return _score->_scoreCache[frame]->_mainChannels.sound1;
+	return resolveSubChannelSound(_score->_scoreCache[frame]->_mainChannels.sound1);
 }
 
 CastMemberID FilmLoopCastMember::getSubChannelSound2(uint frame) {
@@ -201,7 +217,7 @@ CastMemberID FilmLoopCastMember::getSubChannelSound2(uint frame) {
 		return CastMemberID();
 	}
 
-	return _score->_scoreCache[frame]->_mainChannels.sound2;
+	return resolveSubChannelSound(_score->_scoreCache[frame]->_mainChannels.sound2);
 }
 
 Common::String FilmLoopCastMember::formatInfo() {

@@ -20,6 +20,7 @@
  */
 
 #include "common/system.h"
+#include "host/hooks.h"
 #include "common/memstream.h"
 #include "graphics/macgamma.h"
 #include "graphics/paletteman.h"
@@ -285,6 +286,8 @@ void DirectorEngine::setCursor(DirectorCursor type) {
 }
 
 void DirectorEngine::draw() {
+	if (!Host::wantsPicture())
+		return;
 	_wm->renderZoomBox(true);
 	_wm->draw();
 	g_system->updateScreen();

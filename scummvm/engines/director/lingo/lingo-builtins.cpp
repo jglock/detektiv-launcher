@@ -20,6 +20,7 @@
  */
 
 #include "common/system.h"
+#include "host/hooks.h"
 #include "common/translation.h"
 
 #include "director/types.h"
@@ -679,6 +680,7 @@ void LB::b_random(int nargs) {
 		max = MIN(max, 65535);
 		res = Datum((int)(g_director->_rnd.getRandom(max) + 1));
 	}
+	Host::onRandom(max, res.u.i);
 	g_lingo->push(res);
 }
 
@@ -1973,6 +1975,7 @@ void LB::b_dontPassEvent(int nargs) {
 }
 
 void LB::b_nothing(int nargs) {
+	Host::onIdle();
 	// Noop
 }
 

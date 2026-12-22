@@ -20,6 +20,7 @@
  */
 
 #include "common/events.h"
+#include "host/hooks.h"
 #include "common/keyboard.h"
 #include "common/system.h"
 #include "common/translation.h"
@@ -117,7 +118,7 @@ bool DirectorEngine::processSysEvents(bool captureClick, bool skipWindowManager)
 }
 
 void DirectorEngine::processEventQUIT() {
-	if (g_lingo->_exitLock) {
+	if (g_lingo->_exitLock && !Host::mayQuitAnytime()) {
 		Common::U32String message = _("The game prevents quitting at this moment. Are you sure you want to quit anyway?");
 		GUI::MessageDialog dialog(message, _("Yes"), _("No"));
 
