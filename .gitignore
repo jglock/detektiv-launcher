@@ -1,0 +1,17 @@
+# Bauergebnisse und Testläufe
+/build/
+/laeufe/
+__pycache__/
+
+# Nicht verteilen: Schriften und Oberflächendaten mit ungeklärten Rechten
+/engine-data/
+
+# Niemals Spieldateien einchecken
+*.iso
+*.ISO
+*.dxr
+*.DXR
+*.EX_
+*.cxt
+*.CXT
+*.CST

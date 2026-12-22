@@ -1,0 +1,395 @@
+/* TKKG Launcher - standalone engine for the TKKG adventure games
+ *
+ * Contains code derived from ScummVM. ScummVM is the legal property of its
+ * developers, whose names are listed in scummvm/COPYRIGHT and scummvm/AUTHORS.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#define FORBIDDEN_SYMBOL_EXCEPTION_getenv
+
+#include "test/playthrough.h"
+
+#include "host/hooks.h"
+#include "host/options.h"
+#include "host/system.h"
+
+#include "common/debug.h"
+#include "common/events.h"
+#include "common/file.h"
+#include "common/fs.h"
+#include "common/tokenizer.h"
+
+#include "graphics/macgui/macwindowmanager.h"
+#include "graphics/macgui/macwidget.h"
+
+#include "director/director.h"
+#include "director/cast.h"
+#include "director/castmember/castmember.h"
+#include "director/channel.h"
+#include "director/cursor.h"
+#include "director/lingo/lingo.h"
+#include "director/lingo/lingo-object.h"
+#include "director/lingo/lingo-the.h"
+#include "director/movie.h"
+#include "director/score.h"
+#include "director/sprite.h"
+#include "director/window.h"
+
+static bool g_wantsPicture = false;
+
+namespace Director {
+
+// The story state as one line
+static Common::String tkkgState(Movie *movie) {
+	Common::String state = "movie=" + movie->getMacName();
+	const char *const globals[] = { "gSprache", "gPhase", "gPerson", "gPlace" };
+	for (const char *name : globals) {
+		if (g_lingo->_globalvars.contains(name))
+			state += Common::String::format(" %s=%s", name, g_lingo->_globalvars.getVal(name).asString().c_str());
+	}
+	if (g_lingo->_globalvars.contains("gLevel")) {
+		Datum level = g_lingo->_globalvars.getVal("gLevel");
+		const char *const props[] = { "mLevel1", "mLevel2", "mLevel3", "mKiste", "mKisteTop" };
+		if (level.type == OBJECT) {
+			for (const char *name : props) {
+				if (level.u.obj->hasProp(name))
+					state += Common::String::format(" %s=%s", name, level.u.obj->getProp(name).asString().c_str());
+			}
+		}
+	}
+	return state;
+}
+
+// Plays the script given with --test-script as if the input came from the user.
+// Commands name sprite channels and wait until the game allows the action:
+//   film NAME            wait until the movie name contains NAME
+//   ab N                 wait until frame N or later
+//   marke NAME           wait until the current label is NAME
+//   zeit MS              wait
+//   klick N [CURSOR]     wait until channel N is clickable (and shows CURSOR), then click it
+//   klicke N             the same without asking for a cursor
+//   halte N MS           like klick, but keeps the button pressed
+//   zeige N              move the mouse onto channel N
+//   xy X Y | maus X Y    click / move to a position
+//   tippe TEXT | taste CODE
+//   status SUBSTR        wait until the story state contains SUBSTR
+//   kanaele | bild NAME | frist MS | ende
+// With TKKG_INTERACTIVE set the game stands still at the end of the script until lines are appended.
+static Common::String tkkgCursorName(Channel *ch) {
+	if (ch->_cursor.isEmpty())
+		return "";
+	if (ch->_cursor._cursorType != Graphics::kMacCursorCustom)
+		return ch->_cursor._cursorResId.asString();
+	const Datum &res = ch->_cursor._cursorResId;
+	CastMemberID id;
+	if (res.type == ARRAY && !res.u.farr->arr.empty())
+		id = res.u.farr->arr[0].asMemberID();
+	else if (res.type != ARRAY)
+		id = CastMemberID(res.asInt() & 0xffff, res.asInt() >> 16);
+	CastMemberInfo *info = id.member ? g_director->getCurrentMovie()->getCastMemberInfo(id) : nullptr;
+	return info ? info->name : "#" + id.asString();
+}
+
+static Common::String tkkgLabel(Score *score) {
+	Common::String res;
+	if (score->_labels) {
+		for (auto &l : *score->_labels) {
+			if (l->number <= score->getCurrentFrameNum())
+				res = l->name;
+		}
+	}
+	return res;
+}
+
+// Finds a visible point where a click reaches the channel, as close to its center as possible
+static bool tkkgFindPoint(Score *score, int channel, Common::Point &best) {
+	if (channel <= 0 || channel >= (int)score->_channels.size())
+		return false;
+	Common::Rect r = score->_channels[channel]->getBbox();
+	r.clip(Common::Rect(0, 0, 640, 480));
+	if (r.isEmpty())
+		return false;
+	int cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+	int sx = MAX(1, r.width() / 24), sy = MAX(1, r.height() / 24);
+	int bestDist = -1;
+	for (int y = cy - (cy - r.top) / sy * sy; y < r.bottom; y += sy) {
+		for (int x = cx - (cx - r.left) / sx * sx; x < r.right; x += sx) {
+			int dist = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+			if (bestDist >= 0 && dist >= bestDist)
+				continue;
+			if (score->getMouseSpriteIDFromPos(Common::Point(x, y)) == channel) {
+				bestDist = dist;
+				best = Common::Point(x, y);
+			}
+		}
+	}
+	return bestDist >= 0;
+}
+
+static void tkkgPrintChannels(Movie *movie) {
+	Score *score = movie->getScore();
+	Common::Point m = g_system->getEventManager()->getMousePos();
+	debug("TKKGLAGE t=%u film=%s bild=%d marke=%s maus=%d,%d", g_system->getMillis(true), movie->getMacName().c_str(),
+		score->getCurrentFrameNum(), tkkgLabel(score).c_str(), m.x, m.y);
+	for (uint i = 1; i < score->_channels.size(); i++) {
+		Channel *ch = score->_channels[i];
+		if (ch->_sprite->_castId.member == 0)
+			continue;
+		Common::Rect r = ch->getBbox();
+		CastMemberInfo *info = movie->getCastMemberInfo(ch->_sprite->_castId);
+		Common::Point p;
+		bool hit = tkkgFindPoint(score, i, p);
+		Common::String cur = tkkgCursorName(ch);
+		debug("TKKGKANAL %d '%s' (%d,%d)-(%d,%d) cursor=%s%s%s", i, info ? info->name.c_str() : "", r.left, r.top, r.right, r.bottom,
+			cur.c_str(), ch->_visible ? "" : " unsichtbar", hit ? Common::String::format(" klick=%d,%d", p.x, p.y).c_str() : "");
+		if (ch->_sprite->_cast && ch->_sprite->_cast->_type == kCastText) {
+			Graphics::MacWidget *w = ch->_widget;
+			debug("TKKGTEXT %d text='%s' editable=%d widget=%d wEditable=%d aktiv=%d", i, ch->_sprite->_cast->getField(kTheText).asString().c_str(),
+				ch->_sprite->_cast->getField(kTheEditable).asInt(), w != nullptr, w && w->isEditable(), w && g_director->_wm->getActiveWidget() == w);
+		}
+	}
+}
+
+static void feedTkkgInput() {
+	static const bool interactive = getenv("TKKG_INTERACTIVE") != nullptr;
+	static Common::StringArray lines;
+	static bool loaded = false;
+	static uint pos = 0;
+	static int stage = 0;
+	static uint32 since = 0, wake = 0, limit = 120000;
+	static uint32 hold = 0, stable = 0;
+	static Common::Point at;
+	static Common::String text;
+	static bool busy = false;
+
+	if (Host::g_options.testScript.empty() || busy || !g_director || !g_director->getCurrentWindow() || !g_director->getCurrentMovie())
+		return;
+	Movie *movie = g_director->getCurrentMovie();
+	Score *score = movie->getScore();
+	if (!score || score->_channels.empty())
+		return;
+	busy = true;
+
+	while (!loaded || (interactive && pos >= lines.size())) {
+		bool first = !loaded;
+		loaded = true;
+		if (!first)
+			Host::HeadlessSystem::realSleep(30);
+		Common::File f;
+		if (f.open(Common::FSNode(Common::Path(Host::g_options.testScript, Common::Path::kNativeSeparator)))) {
+			Common::StringArray all;
+			bool marker = false;
+			while (!f.eos()) {
+				Common::String line = f.readLine();
+				line.trim();
+				if (!line.empty())
+					marker = line == ".";
+				if (!line.empty() && line[0] != '#' && line != ".")
+					all.push_back(line);
+			}
+			// A line counts only once the final marker is there, so half-written files do no harm
+			if (!interactive || marker)
+				lines = all;
+		}
+	}
+	if (pos >= lines.size()) {
+		busy = false;
+		return;
+	}
+
+	uint32 now = g_system->getMillis(true);
+	Common::EventManager *em = g_system->getEventManager();
+	Common::Event ev;
+	ev.mouse = at;
+	bool done = false;
+
+	if (stage == 0) {
+		since = now;
+		stage = 1;
+		stable = 0;
+		debug("TKKGBEFEHL t=%u %u: %s [%s:%d]", now, pos + 1, lines[pos].c_str(), movie->getMacName().c_str(), score->getCurrentFrameNum());
+	}
+
+	if (stage == 2) { // press
+		if (now >= wake) {
+			ev.type = Common::EVENT_LBUTTONDOWN;
+			em->pushEvent(ev);
+			wake = now + hold;
+			stage = 3;
+		}
+	} else if (stage == 3) { // release
+		if (now >= wake) {
+			ev.type = Common::EVENT_LBUTTONUP;
+			em->pushEvent(ev);
+			wake = now + 100;
+			stage = 4;
+		}
+	} else if (stage == 5 || stage == 6) { // type like a person: every key stays down for a moment
+		if (text.empty()) {
+			stage = 4;
+		} else if (now >= wake) {
+			ev.type = stage == 5 ? Common::EVENT_KEYDOWN : Common::EVENT_KEYUP;
+			ev.kbd = Common::KeyState((Common::KeyCode)tolower(text[0]), text[0]);
+			em->pushEvent(ev);
+			if (stage == 6)
+				text.deleteChar(0);
+			stage = stage == 5 ? 6 : 5;
+			wake = now + 100;
+		}
+	} else if (stage == 4) { // let the game react
+		done = now >= wake;
+	} else {
+		Common::StringTokenizer tok(lines[pos], " ");
+		Common::String cmd = tok.nextToken();
+		Common::String arg = tok.nextToken();
+		Common::String arg2 = tok.nextToken();
+		int n = atoi(arg.c_str());
+		if (cmd == "film") {
+			Common::String name = movie->getMacName();
+			name.toLowercase();
+			arg.toLowercase();
+			done = name.contains(arg);
+		} else if (cmd == "ab") {
+			done = (int)score->getCurrentFrameNum() >= n;
+		} else if (cmd == "marke") {
+			done = tkkgLabel(score).equalsIgnoreCase(arg);
+		} else if (cmd == "zeit") {
+			done = now - since >= (uint32)n;
+		} else if (cmd == "status") {
+			done = tkkgState(movie).contains(arg);
+		} else if (cmd == "frist") {
+			limit = n;
+			done = true;
+		} else if (cmd == "klick" || cmd == "klicke" || cmd == "halte" || cmd == "zeige") {
+			Common::Point p;
+			bool ok = n > 0 && n < (int)score->_channels.size();
+			if (ok && (cmd == "klick" || cmd == "halte")) {
+				Common::String cur = tkkgCursorName(score->_channels[n]);
+				ok = !cur.empty() && (cmd == "halte" || arg2.empty() || cur == arg2);
+			}
+			ok = ok && tkkgFindPoint(score, n, p);
+			// The game may still be changing scenes: only act on something that stays clickable
+			if (!ok)
+				stable = 0;
+			else if (!stable)
+				stable = now;
+			if (ok && (cmd == "zeige" || now - stable >= 400)) {
+				at = ev.mouse = p;
+				ev.type = Common::EVENT_MOUSEMOVE;
+				em->pushEvent(ev);
+				hold = cmd == "halte" ? atoi(arg2.c_str()) : 120;
+				wake = now + 60;
+				stage = cmd == "zeige" ? 4 : 2;
+			}
+		} else if (cmd == "xy" || cmd == "maus") {
+			at = ev.mouse = Common::Point(n, atoi(arg2.c_str()));
+			ev.type = Common::EVENT_MOUSEMOVE;
+			em->pushEvent(ev);
+			hold = 120;
+			wake = now + 60;
+			stage = cmd == "maus" ? 4 : 2;
+		} else if (cmd == "tippe" || cmd == "taste") {
+			text = cmd == "taste" ? Common::String((char)n) : arg;
+			wake = now;
+			stage = 5;
+		} else if (cmd == "kanaele") {
+			tkkgPrintChannels(movie);
+			debug("TKKGLAGE %s", tkkgState(movie).c_str());
+			done = true;
+		} else if (cmd == "bild") {
+			if (!Host::g_options.picturePath.empty()) {
+				g_wantsPicture = true;
+				g_director->draw();
+				g_wantsPicture = false;
+				const Common::Path file = Common::Path(Host::g_options.picturePath, Common::Path::kNativeSeparator).appendComponent(arg + ".png");
+				if (!static_cast<Host::HeadlessSystem *>(g_system)->saveScreenshot(file))
+					debug("TKKGFEHLER bild %s nicht geschrieben", arg.c_str());
+			}
+			done = true;
+		} else if (cmd == "ende") {
+			ev.type = Common::EVENT_QUIT;
+			em->pushEvent(ev);
+			done = true;
+		} else {
+			debug("TKKGFEHLER unbekannter Befehl %s", cmd.c_str());
+			done = true;
+		}
+
+		if (!done && stage == 1 && now - since > limit) {
+			debug("TKKGFEHLER t=%u Zeile %u: %s", now, pos + 1, lines[pos].c_str());
+			tkkgPrintChannels(movie);
+			debug("TKKGLAGE %s", tkkgState(movie).c_str());
+			if (interactive) {
+				pos = lines.size() - 1; // drop the rest, wait for new orders
+				done = true;
+			} else {
+				ev.type = Common::EVENT_QUIT;
+				em->pushEvent(ev);
+				pos = lines.size();
+				stage = 0;
+			}
+		}
+	}
+	if (done) {
+		pos++;
+		stage = 0;
+		if (interactive && pos >= lines.size())
+			debug("TKKGBEREIT t=%u film=%s bild=%d marke=%s", now, movie->getMacName().c_str(), score->getCurrentFrameNum(), tkkgLabel(score).c_str());
+	}
+	busy = false;
+}
+
+} // End of namespace Director
+
+namespace Test {
+
+void feedInput() {
+	Director::feedTkkgInput();
+}
+
+}
+
+namespace Host {
+
+void onFrame(Director::Movie *movie, int frame) {
+	if (g_options.testScript.empty())
+		return;
+
+	static Common::String last;
+	const Common::String state = Director::tkkgState(movie);
+	if (state != last) {
+		last = state;
+		debug("TKKGSTATE t=%u frame=%d %s", g_system->getMillis(true), frame, state.c_str());
+	}
+}
+
+void onRandom(int max, int result) {
+	if (!g_options.testScript.empty())
+		debug("TKKGRANDOM t=%u random(%d)=%d", g_system->getMillis(true), max, result);
+}
+
+void onIdle() {
+	static_cast<HeadlessSystem *>(g_system)->idle(10);
+}
+
+bool wantsPicture() {
+	return g_wantsPicture;
+}
+
+bool mayQuitAnytime() {
+	return !g_options.testScript.empty();
+}
+
+}

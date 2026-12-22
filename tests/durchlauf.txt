@@ -1,0 +1,520 @@
+# Start: neues Mitglied, deutsche Fassung
+film intro.dxr
+frist 90000
+zeit 1000
+xy 320 240
+film intro_t
+ab 10
+klick 6
+film ausweis
+bild v01
+zeit 1000
+klick 5
+zeit 500
+tippe TEST
+zeit 500
+klick 7
+# Kiosk
+geh Tim Kiosk
+klick 3
+bild v02
+frage links
+klick 16
+zeit 1000
+klick 17
+status #Zeitung
+klick 22
+karte
+geh Tim Kiosk
+klick 3
+bild v03
+frage rechts
+karte
+geh Karl Kiosk
+klick 3
+frage links
+karte
+geh Kloesschen Kiosk
+klick 3
+frage links
+bild v04
+karte
+geh Kloesschen Kiosk
+klick 3
+frage rechts
+karte
+geh Gaby Kiosk
+klick 3
+frage links
+karte
+zeit 3000
+bild v05
+# Peter: jeder vierte Besuch trifft ihn nicht an, dann liegt die Mahnung da
+geh Tim Peter
+klick 16
+klick 3
+frage links
+karte
+geh Tim Peter
+klick 3
+frage rechts
+bild v06
+karte
+geh Kloesschen Peter
+klick 3
+frage links
+karte
+geh Karl Peter
+film sz05e1
+klick 16 Kiste
+status #Mahnung
+bild v07
+klick 11
+karte
+geh Karl Peter
+klick 3
+frage links
+karte
+geh Gaby Peter
+klick 3
+frage links
+bild v08
+karte
+# Schule
+geh Tim Schule
+klick 3
+frage links
+karte
+geh Tim Schule
+klick 3
+frage rechts
+bild v09
+karte
+geh Karl Schule
+klick 3
+frage links
+karte
+geh Kloesschen Schule
+klick 3
+frage links
+karte
+zeit 3000
+bild v10
+geh Gaby Schule
+klick 3
+frage links
+karte
+geh Gaby Schule
+klick 3
+frage links
+status #GQC10
+karte
+zeit 3000
+bild v11
+# Hochhaus: ueberall klingeln. Das belauschte Gespraech am Kiosk kommt nur, wenn vorher genau drei Figuren geklingelt haben
+geh Tim Oma
+klick 16
+zeit 1500
+klick 17
+zeit 1500
+klick 18
+zeit 1500
+klick 19
+bild v12
+zeit 1500
+klick 20
+zeit 1500
+klick 21
+zeit 1500
+karte
+geh Karl Oma
+klick 16
+zeit 1500
+bild v13
+klick 17
+zeit 1500
+klick 18
+zeit 1500
+klick 19
+zeit 1500
+klick 20
+zeit 1500
+klick 21
+bild v14
+zeit 1500
+karte
+geh Kloesschen Oma
+klick 16
+zeit 1500
+klick 17
+zeit 1500
+klick 18
+zeit 1500
+bild v15
+klick 19
+zeit 1500
+klick 20
+zeit 1500
+klick 21
+zeit 1500
+karte
+geh Kloesschen Kiosk
+marke e1
+bild v16
+zeit 3000
+karte
+geh Gaby Oma
+klick 16
+zeit 1500
+klick 17
+zeit 1500
+klick 18
+zeit 1500
+bild v17
+klick 19
+zeit 1500
+klick 20
+zeit 1500
+klick 21
+zeit 1500
+karte
+# Bootshaus: Hund vor der Tuer
+geh Tim Bootshaus
+bild v18
+zeit 3000
+karte
+geh Karl Bootshaus
+zeit 3000
+karte
+geh Kloesschen Bootshaus
+zeit 3000
+karte
+geh Gaby Bootshaus
+bild v19
+zeit 3000
+karte
+# Sports and More
+geh Tim Laeden
+klick 3
+film sz17
+zeit 3000
+karte
+geh Karl Laeden
+bild v20
+klick 3
+film sz17
+zeit 3000
+karte
+geh Kloesschen Laeden
+klick 3
+film sz17
+zeit 3000
+karte
+zeit 3000
+bild v21
+geh Kloesschen Laeden
+klick 3
+film sz17
+zeit 3000
+karte
+# Oma Peper: viermal klingeln, Kuchen, Fotos
+geh Kloesschen Oma
+klick 20
+zeit 2500
+bild v22
+klick 20
+zeit 2500
+klick 20
+zeit 2500
+klick 20
+film sz08
+zeit 1000
+klick 16
+klick 21
+bild v23
+klick 17
+klick 23
+status #WBootshaus
+klick 20
+klick 3
+frage links
+karte
+geh Gaby Oma
+klick 20
+bild v24
+zeit 2500
+klick 20
+zeit 2500
+klick 20
+zeit 2500
+klick 20
+film sz08
+zeit 1000
+klick 16
+bild v25
+klick 3
+frage links
+karte
+# Bootshaus: die Tuer ist frei
+geh Tim Bootshaus
+klick 3
+film sz12
+frist 300000
+film hme
+bild v26
+frist 90000
+# Teil 2: Schokoladenpapier im Bootshaus
+geh Tim Bootshaus
+klick 3
+film sz12e2
+klick 3 Kiste
+status #schokopapier
+zeit 2000
+klicke 21
+bild v27
+karte
+# Villa Sauerlich: Kloesschen fragt nach dem Papier
+geh Kloesschen Sauerlich
+klick 3
+klick 15
+frage links
+film sz20
+klick 3
+frage links
+bild v28
+status #WC20
+karte
+# Sports and More: Jacken, beim zweiten Besuch liegt der Brief in der Handtasche
+geh Gaby Laeden
+klick 3
+film sz17
+klick 16
+karte
+geh Gaby Laeden
+bild v29
+klick 3
+film sz17
+klick 15 Kiste
+status #Botschaft
+klick 21
+karte
+# Sweet Dreams: die zweite Frage links bringt Gaby an den Computer
+geh Gaby Laeden
+klick 4
+bild v30
+film sz21
+klick 3
+frage links
+karte
+geh Gaby Laeden
+klick 4
+film sz21
+klick 3
+frage links
+bild v31
+film sz22
+marke Passwort
+klick 10
+tippe p
+klick 11
+tippe a
+klick 12
+tippe v
+klick 13
+bild v32
+tippe a
+klick 14
+tippe r
+klick 15
+tippe o
+klick 16
+tippe t
+klick 17
+tippe t
+bild v33
+klick 18
+tippe i
+# Computer: OK, Kunden, Liste nach unten halten, Schneider anklicken
+klick 7
+zeit 1000
+klick 8
+zeit 500
+halte 9 3300
+zeit 300
+bild v34
+klick 3 Kiste
+status #Schneider
+film hme
+status gPhase=3
+# Teil 3: Hotel, Schluessel 175 aus dem Schrank nehmen und zur Zimmertuer tragen
+geh - Hotel
+klick 16
+klick 26
+zeit 1000
+bild v35
+maus 590 150
+zeit 500
+xy 590 150
+film sz25
+klick 13
+klick 10
+status #Wasser
+klick 12
+klick 23 Kiste
+bild v36
+status #Ohrring
+klick 22
+film sz28
+# Scheibe: aussen H, innen W, dann beide Ringe drehen und zu jedem Buchstaben die Felder anklicken
+klick 8
+zeit 600
+klick 8
+zeit 600
+klick 8
+bild v37
+zeit 600
+klick 8
+zeit 600
+klick 8
+zeit 600
+klick 8
+zeit 600
+klick 8
+zeit 600
+bild v38
+klick 8
+zeit 600
+klick 8
+zeit 600
+klick 8
+zeit 600
+klick 8
+zeit 600
+klick 8
+bild v39
+zeit 600
+klick 8
+zeit 600
+klick 8
+zeit 600
+klick 8
+zeit 600
+klick 6
+zeit 600
+bild v40
+klick 27
+klick 6
+zeit 600
+klick 14
+klick 6
+zeit 600
+klick 6
+zeit 600
+klick 18
+bild v41
+klick 21
+klick 25
+klick 28
+klick 31
+klick 37
+klick 41
+klick 6
+zeit 600
+klick 23
+bild v42
+klick 6
+zeit 600
+klick 6
+zeit 600
+klick 15
+klick 34
+klick 6
+zeit 600
+klick 32
+bild v43
+klick 6
+zeit 600
+klick 6
+zeit 600
+klick 6
+zeit 600
+klick 16
+klick 22
+klick 38
+bild v44
+klick 40
+klick 6
+zeit 600
+klick 33
+klick 6
+zeit 600
+klick 6
+zeit 600
+klick 35
+bild v45
+klick 39
+klick 6
+zeit 600
+klick 6
+zeit 600
+klick 6
+zeit 600
+klick 26
+klick 6
+bild v46
+zeit 600
+klick 13
+klick 19
+klick 20
+klick 6
+zeit 600
+klick 30
+klick 36
+klick 6
+bild v47
+zeit 600
+klick 17
+klick 24
+klick 29
+status #Dechiffriert
+klick 10
+film sz25
+# Das gruene Telefon
+klick 12
+bild v48
+klick 24
+status #Glockner
+klick 25
+karte
+# Portier: Brief mit dem Schliessfachschluessel, danach geht es von selbst zur Karte
+geh - Hotel
+klick 3
+status #Schluessel
+film hme
+bild v49
+# Bahnhof: Schliessfach 123, Fahrplan, Gleis 4 (beim ersten Versuch immer Gleis 4)
+geh - Bahnhof
+klick 9
+marke Schliess
+zeit 1000
+maus 453 258
+zeit 500
+xy 453 258
+status #Beute
+bild v50
+marke SchliessC
+klick 15
+marke HalleC
+klick 10
+bild tafel
+klick 15
+klick 8
+marke 4C
+klick 4
+bild v51
+film sz29
+frist 400000
+film sz32
+film sz33
+film outro
+bild outro

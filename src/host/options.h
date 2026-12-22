@@ -1,0 +1,43 @@
+/* TKKG Launcher - standalone engine for the TKKG adventure games
+ *
+ * Contains code derived from ScummVM. ScummVM is the legal property of its
+ * developers, whose names are listed in scummvm/COPYRIGHT and scummvm/AUTHORS.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#ifndef TKKG_HOST_OPTIONS_H
+#define TKKG_HOST_OPTIONS_H
+
+#include "common/str.h"
+
+namespace Host {
+
+struct Options {
+	Common::String gamePath;     ///< folder with the game files
+	Common::String dataPath;     ///< folder for saves and logs
+	Common::String enginePath;   ///< folder with engine data such as fonts
+	Common::String logFile;      ///< log file, empty for the console only
+	Common::String testScript;   ///< test script that plays the game
+	Common::String picturePath;  ///< folder for the pictures a test script takes
+	uint32 seed = 0;             ///< fixed random seed, if hasSeed is set
+	bool hasSeed = false;
+	bool fast = false;           ///< virtual clock: time passes as fast as the game runs
+};
+
+extern Options g_options;
+
+}
+
+#endif
