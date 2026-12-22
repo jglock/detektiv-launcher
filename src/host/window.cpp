@@ -99,8 +99,8 @@ void Window::setGameSize(int width, int height) {
 	_texture = SDL_CreateTexture(_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, width, height);
 	if (!_texture)
 		error("SDL: %s", SDL_GetError());
-	// Sharp pixels at every window size
-	SDL_SetTextureScaleMode(_texture, SDL_SCALEMODE_PIXELART);
+	// Sharp pixels at every window size, unless the player likes them soft
+	SDL_SetTextureScaleMode(_texture, g_options.smooth ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_PIXELART);
 	SDL_SetRenderLogicalPresentation(_renderer, width, height, SDL_LOGICAL_PRESENTATION_LETTERBOX);
 	_dirty = true;
 }

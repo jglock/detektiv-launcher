@@ -26,42 +26,34 @@
 #include "launcher/launcher.h"
 
 #include "game/games.h"
+#include "host/fonts.h"
 #include "host/options.h"
 #include "host/window.h"
 
 #include "common/file.h"
 #include "common/formats/ini-file.h"
 #include "common/fs.h"
-#include "common/memstream.h"
 #include "common/ptr.h"
 #include "common/textconsole.h"
 #include "graphics/font.h"
-#include "graphics/fonts/ttf.h"
 #include "graphics/managed_surface.h"
 #include "image/png.h"
-
-// The fonts are part of the program
-#define EMBED(symbol, file) \
-	asm(".section .rdata\n.balign 16\n.global " #symbol "\n" #symbol ":\n.incbin \"" file "\"\n" \
-	    ".global " #symbol "_end\n" #symbol "_end:\n.byte 0\n.text\n"); \
-	extern "C" const byte symbol[]; \
-	extern "C" const byte symbol##_end[];
-
-EMBED(font_regular, "resources/LiberationSans-Regular.ttf")
-EMBED(font_bold, "resources/LiberationSans-Bold.ttf")
 
 using Host::g_options;
 
 namespace Launcher {
 
 static const int kWidth = 680;
-static const int kHeight = 400;
+static const int kHeight = 440;
+static const int kVolumeStep = 5;
 
 enum Control {
 	kPlay,
 	kChooseImage,
 	kChooseFolder,
 	kFullscreen,
+	kSmooth,
+	kVolume,
 	kControls,
 	kNoControl = kControls
 };
@@ -100,6 +92,10 @@ private:
 	bool activate(Control control);
 	bool enabled(Control control) const { return control != kPlay || _status == Game::kPlayable; }
 	void moveFocus(int step);
+	void setVolume(int percent);
+	/** Sets the volume from a mouse position in window coordinates. */
+	void dragVolume(float x);
+	void checkbox(Control control, bool checked, const char *label);
 	Control controlAt(float x, float y) const;
 
 	/** Sends the input of a test through SDL. */
@@ -143,7 +139,9 @@ const Common::Rect Window::kRects[kControls] = {
 	Common::Rect(456, 118, 632, 170),
 	Common::Rect(48, 246, 268, 282),
 	Common::Rect(280, 246, 500, 282),
-	Common::Rect(24, 340, 160, 372)
+	Common::Rect(24, 336, 130, 368),
+	Common::Rect(152, 336, 330, 368),
+	Common::Rect(452, 336, 608, 368)
 };
 
 Window::~Window() {
@@ -183,16 +181,16 @@ void Window::loadFonts() {
 
 	const struct {
 		Common::ScopedPtr<Graphics::Font> &font;
-		const byte *start, *end;
+		bool bold;
 		int size;
 	} fonts[] = {
-		{ _title, font_bold, font_bold_end, 28 },
-		{ _heading, font_bold, font_bold_end, 20 },
-		{ _strong, font_bold, font_bold_end, 17 },
-		{ _normal, font_regular, font_regular_end, 14 }
+		{ _title, true, 28 },
+		{ _heading, true, 20 },
+		{ _strong, true, 17 },
+		{ _normal, false, 14 }
 	};
 	for (const auto &f : fonts) {
-		f.font.reset(Graphics::loadTTFFont(new Common::MemoryReadStream(f.start, f.end - f.start), DisposeAfterUse::YES, px(f.size)));
+		f.font.reset(Host::loadFont(f.bold, px(f.size)));
 		if (!f.font)
 			error("Cannot load the fonts of the launcher");
 	}
@@ -220,6 +218,10 @@ void Window::loadSettings() {
 	Common::String value;
 	if (_settings.getKey("vollbild", "anzeige", value) && value == "ja")
 		g_options.fullscreen = true;
+	if (_settings.getKey("weich", "anzeige", value) && value == "ja")
+		g_options.smooth = true;
+	if (_settings.getKey("lautstaerke", "ton", value))
+		g_options.volume = CLIP(atoi(value.c_str()), 0, 100);
 	Common::String path = g_options.gamePath;
 	if (path.empty())
 		_settings.getKey("cd", "tkkg1", path);
@@ -232,6 +234,8 @@ void Window::saveSettings() {
 	if (_status == Game::kPlayable)
 		_settings.setKey("cd", "tkkg1", _path);
 	_settings.setKey("vollbild", "anzeige", g_options.fullscreen ? "ja" : "nein");
+	_settings.setKey("weich", "anzeige", g_options.smooth ? "ja" : "nein");
+	_settings.setKey("lautstaerke", "ton", Common::String::format("%d", g_options.volume));
 	if (!_settings.saveToFile(_settingsFile))
 		warning("Cannot save the settings");
 }
@@ -289,10 +293,25 @@ bool Window::activate(Control control) {
 		g_options.fullscreen = !g_options.fullscreen;
 		saveSettings();
 		break;
+	case kSmooth:
+		g_options.smooth = !g_options.smooth;
+		saveSettings();
+		break;
 	default:
 		break;
 	}
 	return false;
+}
+
+void Window::setVolume(int percent) {
+	g_options.volume = CLIP(percent, 0, 100);
+	saveSettings();
+}
+
+void Window::dragVolume(float x) {
+	const Common::Rect &bar = kRects[kVolume];
+	const float position = (x * SDL_GetWindowPixelDensity(_window) / _scale - bar.left) / bar.width();
+	g_options.volume = CLIP((int)(position * 100 / kVolumeStep + 0.5f) * kVolumeStep, 0, 100);
 }
 
 void Window::moveFocus(int step) {
@@ -356,6 +375,17 @@ void Window::button(Control control, const char *label) {
 	text(main ? *_strong : *_normal, Common::U32String(label), rect, enabled(control) ? kText : kDim, Graphics::kTextAlignCenter);
 }
 
+void Window::checkbox(Control control, bool checked, const char *label) {
+	const Common::Rect &rect = kRects[control];
+	const Common::Rect check(rect.left, rect.top + 6, rect.left + 20, rect.top + 26);
+	box(check, _hot == control ? kButtonHot : kButton);
+	if (checked)
+		box(Common::Rect(check.left + 5, check.top + 5, check.right - 5, check.bottom - 5), kText);
+	if (_keyboard && _focus == control)
+		frame(Common::Rect(rect.left - 6, rect.top, rect.right, rect.bottom), kFocus);
+	text(*_normal, Common::U32String(label), Common::Rect(check.right + 10, rect.top, rect.right, rect.bottom), kText);
+}
+
 void Window::draw() {
 	_picture.fillRect(Common::Rect(_picture.w, _picture.h), color(kBackground));
 	box(Common::Rect(0, 0, kWidth, 68), kHeader);
@@ -371,16 +401,25 @@ void Window::draw() {
 	button(kChooseImage, "CD-Abbild auswählen");
 	button(kChooseFolder, "Ordner oder CD-Laufwerk");
 
-	const Common::Rect &full = kRects[kFullscreen];
-	const Common::Rect check(full.left, full.top + 6, full.left + 20, full.top + 26);
-	box(check, _hot == kFullscreen ? kButtonHot : kButton);
-	if (g_options.fullscreen)
-		box(Common::Rect(check.left + 5, check.top + 5, check.right - 5, check.bottom - 5), kText);
-	if (_keyboard && _focus == kFullscreen)
-		frame(Common::Rect(full.left - 6, full.top, full.right, full.bottom), kFocus);
-	text(*_normal, Common::U32String("Vollbild"), Common::Rect(check.right + 10, full.top, full.right, full.bottom), kText);
-	text(*_normal, Common::U32String("Du kannst das Abbild auch auf dieses Fenster ziehen."),
-	     Common::Rect(170, full.top, kWidth - 24, full.bottom), kDim, Graphics::kTextAlignRight);
+	checkbox(kFullscreen, g_options.fullscreen, "Vollbild");
+	checkbox(kSmooth, g_options.smooth, "Weiches Bild");
+
+	const Common::Rect &volume = kRects[kVolume];
+	const int middle = (volume.top + volume.bottom) / 2;
+	const int knob = volume.left + volume.width() * g_options.volume / 100;
+	text(*_normal, Common::U32String("Lautstärke"), Common::Rect(volume.left - 112, volume.top, volume.left - 14, volume.bottom), kText, Graphics::kTextAlignRight);
+	box(Common::Rect(volume.left, middle - 3, volume.right, middle + 3), kButton);
+	box(Common::Rect(volume.left, middle - 3, knob, middle + 3), kMain);
+	box(Common::Rect(knob - 5, middle - 10, knob + 5, middle + 10), _hot == kVolume || _pressed == kVolume ? kFocus : kDim);
+	if (_keyboard && _focus == kVolume)
+		frame(Common::Rect(volume.left - 10, volume.top, volume.right + 10, volume.bottom), kFocus);
+	text(*_normal, Common::U32String(Common::String::format("%d %%", g_options.volume)),
+	     Common::Rect(volume.right + 8, volume.top, kWidth - 16, volume.bottom), kDim, Graphics::kTextAlignRight);
+
+	text(*_normal, Common::U32String("Du kannst das CD-Abbild auch auf dieses Fenster ziehen."),
+	     Common::Rect(24, 384, kWidth - 24, 404), kDim);
+	text(*_normal, Common::U32String("Im Spiel wechselt F11 zwischen Fenster und Vollbild."),
+	     Common::Rect(24, 404, kWidth - 24, 424), kDim);
 }
 
 void Window::show() {
@@ -485,6 +524,10 @@ bool Window::run() {
 			_hot = kNoControl;
 			break;
 		case SDL_EVENT_MOUSE_MOTION: {
+			if (_pressed == kVolume) {
+				dragVolume(event.motion.x);
+				break;
+			}
 			const Control hot = controlAt(event.motion.x, event.motion.y);
 			if (hot == _hot)
 				continue;
@@ -496,26 +539,37 @@ bool Window::run() {
 				continue;
 			_keyboard = false;
 			_pressed = controlAt(event.button.x, event.button.y);
+			if (_pressed == kVolume)
+				dragVolume(event.button.x);
 			break;
 		case SDL_EVENT_MOUSE_BUTTON_UP:
 			if (event.button.button != SDL_BUTTON_LEFT)
 				continue;
-			if (_pressed == controlAt(event.button.x, event.button.y))
+			if (_pressed == kVolume)
+				saveSettings();
+			else if (_pressed == controlAt(event.button.x, event.button.y))
 				play = activate(_pressed);
 			_pressed = kNoControl;
 			break;
 		case SDL_EVENT_KEY_DOWN:
-			if (event.key.repeat)
+			if (event.key.repeat && _focus != kVolume)
 				continue;
 			switch (event.key.key) {
 			case SDLK_TAB:
 				moveFocus(event.key.mod & SDL_KMOD_SHIFT ? -1 : 1);
 				break;
 			case SDLK_RIGHT:
+			case SDLK_LEFT: {
+				const int step = event.key.key == SDLK_RIGHT ? 1 : -1;
+				if (_keyboard && _focus == kVolume)
+					setVolume(g_options.volume + step * kVolumeStep);
+				else
+					moveFocus(step);
+				break;
+			}
 			case SDLK_DOWN:
 				moveFocus(1);
 				break;
-			case SDLK_LEFT:
 			case SDLK_UP:
 				moveFocus(-1);
 				break;

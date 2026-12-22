@@ -140,6 +140,7 @@ public:
 	Audio::Mixer *getMixer() override;
 	void quit() override;
 	void fatalError() override;
+	void messageBox(LogMessageType::Type type, const char *message) override;
 	void displayMessageOnOSD(const Common::U32String &msg) override;
 	void displayActivityIconOnOSD(const Graphics::Surface *icon) override {}
 	void logMessage(LogMessageType::Type type, const char *message) override;

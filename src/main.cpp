@@ -30,6 +30,7 @@
 #include "game/games.h"
 #include "launcher/launcher.h"
 
+#include "audio/mixer.h"
 #include "common/archive.h"
 #include "common/config-manager.h"
 #include "common/debug.h"
@@ -54,6 +55,8 @@ static const char *const kUsage =
 	"--game PATH\tCD image (.iso, .cue, .bin) or folder with the files of the CD\n"
 	"--data FOLDER\tfolder for saves and settings\n"
 	"--fullscreen\tstart in full screen mode\n"
+	"--smooth\tsoft instead of sharp pixels\n"
+	"--volume N\tloudness from 0 to 100\n"
 	"--log FILE\twrite the log to a file\n"
 	"--engine-data FOLDER\tfolder with fonts and other engine data\n\n"
 	"For tests:\n"
@@ -69,6 +72,10 @@ static const char *const kUsage =
 static bool parseArguments(const Common::StringArray &args) {
 	for (uint i = 1; i < args.size(); i++) {
 		const Common::String &arg = args[i];
+		if (arg == "--smooth") {
+			g_options.smooth = true;
+			continue;
+		}
 		if (arg == "--dump-scripts") {
 			ConfMan.setBool("dump_scripts", true, Common::ConfigManager::kTransientDomain);
 			continue;
@@ -102,6 +109,8 @@ static bool parseArguments(const Common::StringArray &args) {
 			g_options.launcherPicture = value;
 		} else if (arg == "--pictures") {
 			g_options.picturePath = value;
+		} else if (arg == "--volume") {
+			g_options.volume = CLIP(atoi(value.c_str()), 0, 100);
 		} else if (arg == "--seed") {
 			g_options.seed = (uint32)strtoul(value.c_str(), nullptr, 10);
 			g_options.hasSeed = true;
@@ -114,9 +123,10 @@ static bool parseArguments(const Common::StringArray &args) {
 
 static void registerSettings() {
 	ConfMan.registerDefault("mute", false);
-	ConfMan.registerDefault("music_volume", 192);
-	ConfMan.registerDefault("sfx_volume", 192);
-	ConfMan.registerDefault("speech_volume", 192);
+	const int volume = g_options.volume * Audio::Mixer::kMaxMixerVolume / 100;
+	ConfMan.registerDefault("music_volume", volume);
+	ConfMan.registerDefault("sfx_volume", volume);
+	ConfMan.registerDefault("speech_volume", volume);
 	ConfMan.registerDefault("true_color", false);
 	ConfMan.registerDefault("gamma_correction", false);
 	ConfMan.registerDefault("dump_scripts", false);
@@ -170,6 +180,11 @@ static int run(const Common::StringArray &args) {
 
 	Host::System *system = new Host::System(!g_options.headless, g_options.fast);
 	g_system = system;
+	if (g_options.logFile.empty() && !g_options.headless) {
+		const Common::FSNode data(Common::Path(g_options.dataPath, Common::Path::kNativeSeparator));
+		if (data.exists() || data.createDirectory())
+			g_options.logFile = data.getChild("tkkg-launcher.log").getPath().toString(Common::Path::kNativeSeparator);
+	}
 	if (!g_options.logFile.empty())
 		system->setLogFile(g_options.logFile);
 

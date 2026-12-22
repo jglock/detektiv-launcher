@@ -7,17 +7,19 @@ import shutil
 import subprocess
 import sys
 
+import durchlauf
+
 WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZIEL = os.path.join(WURZEL, "laeufe", "launcher-test")
-SPIELEN, VOLLBILD = "544,144", "60,356"  # Mitte der Knöpfe
+SPIELEN, VOLLBILD, WEICH, LAUT = "544,144", "60,352", "200,352", "530,352"  # Mitte der Knöpfe
 fehler = 0
 
 
 def lauf(eingaben, *mehr):
     umgebung = dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy")
     log = os.path.join(ZIEL, "log.txt")
-    ende = subprocess.run([os.path.join(WURZEL, "build", "tkkg-launcher.exe"), "--data", os.path.join(ZIEL, "daten"),
-                           "--engine-data", os.path.join(WURZEL, "engine-data"), "--log", log,
+    ende = subprocess.run([durchlauf.PROGRAMM, "--data", os.path.join(ZIEL, "daten"),
+                           "--engine-data", durchlauf.SCHRIFTEN, "--log", log,
                            "--launcher-input", "|".join(eingaben), *mehr], env=umgebung, timeout=60).returncode
     with open(log, encoding="utf-8", errors="replace") as datei:
         return ende, "Starting v501 Director game" in datei.read()
@@ -61,6 +63,11 @@ lauf([VOLLBILD])
 pruefe("Vollbild wird gemerkt", "vollbild=ja" in einstellungen())
 lauf(["Down", "Down", "Down", "Space"])
 pruefe("Vollbild mit der Tastatur wieder aus", "vollbild=nein" in einstellungen())
+lauf([WEICH, LAUT])
+pruefe("Weiches Bild wird gemerkt", "weich=ja" in einstellungen())
+pruefe("Lautstärke mit der Maus", "lautstaerke=50" in einstellungen())
+lauf(["Up", "Left", "Left", "Down"])
+pruefe("Lautstärke mit der Tastatur", "lautstaerke=40" in einstellungen())
 pruefe("Escape beendet", lauf(["Escape", "Return"], *spiel) == (0, False))
 os.remove(umlaut)
 pruefe("Verschwundenes Abbild startet nicht", lauf(["Return", SPIELEN], *spiel) == (0, False))

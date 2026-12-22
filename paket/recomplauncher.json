@@ -1,0 +1,132 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "TKKG Launcher",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "TKKG 1: Katjas Geheimnis, Abbild deiner CD (.iso, .cue, .bin, .img, .mdf)",
+      "help": "Ein vollständiges Abbild der Original-CD.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso",
+            "cue",
+            "bin",
+            "img",
+            "mdf"
+          ]
+        }
+      ],
+      "check": {
+        "iso9660": "TKKG1_95.EX_"
+      }
+    }
+  ],
+  "start": {
+    "program": [
+      "TKKG-Launcher.exe"
+    ],
+    "args": [
+      "--game",
+      "{input:game}",
+      "--data",
+      "{data}"
+    ]
+  },
+  "saves": [
+    "{data}/tkkg1-*"
+  ],
+  "folders": {
+    "logs": [
+      {
+        "path": "{data}"
+      }
+    ],
+    "saves": [
+      {
+        "path": "{data}"
+      }
+    ]
+  },
+  "settings": [
+    {
+      "id": "window",
+      "label": "Anzeige",
+      "in": "args",
+      "help": "F11 wechselt auch im Spiel.",
+      "choices": [
+        {
+          "label": "Fenster",
+          "args": []
+        },
+        {
+          "label": "Vollbild",
+          "args": [
+            "--fullscreen"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "picture",
+      "label": "Bild",
+      "in": "args",
+      "help": "Scharfe oder weiche Bildpunkte beim Vergrößern.",
+      "choices": [
+        {
+          "label": "Scharf",
+          "args": []
+        },
+        {
+          "label": "Weich",
+          "args": [
+            "--smooth"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "volume",
+      "label": "Lautstärke",
+      "in": "args",
+      "help": "Zusätzlich gibt es einen Regler im Spiel.",
+      "choices": [
+        {
+          "label": "75 %",
+          "args": []
+        },
+        {
+          "label": "100 %",
+          "args": [
+            "--volume",
+            "100"
+          ]
+        },
+        {
+          "label": "50 %",
+          "args": [
+            "--volume",
+            "50"
+          ]
+        },
+        {
+          "label": "25 %",
+          "args": [
+            "--volume",
+            "25"
+          ]
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Spielstände",
+      "help": "Der Ordner mit deinen Spielständen.",
+      "open": "saves"
+    }
+  ]
+}

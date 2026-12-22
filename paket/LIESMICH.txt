@@ -1,0 +1,31 @@
+﻿TKKG Launcher
+=============
+
+Spielt "TKKG 1: Katjas Geheimnis" auf heutigen Windows-PCs (Windows 10 oder neuer, 64 Bit).
+Das Spiel selbst ist nicht enthalten. Du brauchst deine Original-CD.
+
+So geht es
+----------
+1. Alle Dateien aus der ZIP in einen eigenen Ordner entpacken.
+2. TKKG-Launcher.exe starten.
+3. Das Abbild deiner CD auswählen (ISO, BIN/CUE, IMG oder MDF) oder das CD-Laufwerk.
+4. Auf "Spielen" klicken.
+
+Windows kann beim ersten Start warnen, weil das Programm nicht signiert ist.
+
+Im Spiel
+--------
+F11 oder Alt+Eingabe wechselt zwischen Fenster und Vollbild.
+Die Sprache (Deutsch oder Englisch) wählst du im Spiel über die Flaggen.
+Drucken ist noch nicht möglich.
+
+Spielstände, Einstellungen und Protokoll liegen in
+%APPDATA%\TKKG Launcher
+
+Lizenz
+------
+Freie Software unter der GNU General Public License, Version 3 oder neuer.
+Ohne jede Garantie. Alle Lizenztexte liegen im Ordner "lizenzen".
+Die Engine beruht auf ScummVM, dem Werk des ScummVM-Teams.
+Dieses Projekt gehört nicht zu ScummVM und steht in keiner Verbindung zu den
+Rechteinhabern von TKKG.

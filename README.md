@@ -6,9 +6,9 @@ Spieldateien sind hier nicht enthalten. Man braucht das Originalspiel.
 
 ## Stand
 
-TKKG 1 (deutsche Fassung) läuft vom Start bis zum Abspann in einem eigenen Fenster mit Bild, Ton, Maus und Tastatur. Der automatische Durchlauf verhält sich genau wie in ScummVM.
+TKKG 1 läuft auf Deutsch und Englisch vom Start bis zum Abspann in einem eigenen Fenster mit Bild, Ton, Maus und Tastatur. Der automatische Durchlauf verhält sich genau wie in ScummVM.
 
-Das Programm liest direkt aus dem Abbild der CD, es muss nichts entpackt werden. Es fehlen noch das Drucken und ein fertiges Paket für andere PCs.
+Das Programm liest direkt aus dem Abbild der CD, es muss nichts entpackt werden. Es fehlt noch das Drucken.
 
 ## Spielen
 
@@ -18,7 +18,7 @@ Ohne den Launcher startet das Spiel so:
 
     build\tkkg-launcher.exe --game "C:\Pfad\zu\TKKG 1.iso"
 
-F11 oder Alt+Eingabe schaltet das Vollbild um. Spielstände liegen im Benutzerordner unter `AppData\Roaming\TKKG Launcher`, mit `--data ORDNER` woanders. Alle Schalter stehen in `src/main.cpp`.
+Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du im Launcher ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um. Spielstände liegen im Benutzerordner unter `AppData\Roaming\TKKG Launcher`, mit `--data ORDNER` woanders. Alle Schalter stehen in `src/main.cpp`.
 
 ## Aufbau
 
@@ -28,8 +28,9 @@ F11 oder Alt+Eingabe schaltet das Vollbild um. Spielstände liegen im Benutzeror
 | `src/compat/` | schlanke Ersatzdateien für Teile von ScummVM, die hier fehlen, etwa Menüs und Erkennung |
 | `scummvm/` | Director-Engine und Bibliotheken aus ScummVM, an denselben Pfaden wie dort |
 | `tests/` | automatischer Durchlauf |
-| `engine-data/` | Schriften, nicht im Projekt enthalten (siehe unten) |
-| `resources/` | Schriften des Launchers (Liberation Sans) |
+| `engine-data/` | Mac-Schriften für Vergleiche mit ScummVM, nicht im Projekt enthalten (siehe unten) |
+| `resources/` | Schrift für Launcher und Spiel (Liberation Sans) |
+| `paket/` | Dateien und Skript für das Paket |
 | `sdl3/` | SDL3-Entwicklerpaket, nicht im Projekt enthalten (siehe unten) |
 | `quellen.txt` | ScummVM-Dateien, die gebaut werden |
 
@@ -43,9 +44,13 @@ Unter Windows mit MSYS2 (UCRT64) und den Paketen für GCC, Make, pkgconf, zlib, 
 
     make -j8
 
-Das Programm braucht zum Laufen nur `SDL3.dll` neben sich und den Ordner `engine-data/`, der dort oder über `--engine-data` gefunden wird.
+Das Programm braucht zum Laufen nur `SDL3.dll` neben sich.
 
-Für die Schriften `classicmacfonts.dat` und `macgui.dat` aus dem Ordner `dists/engine-data` von ScummVM nach `engine-data/` kopieren. Sie werden nicht mitgeliefert, weil noch zu klären ist, ob sie weitergegeben werden dürfen.
+    make paket
+
+packt daraus die ZIP-Datei für andere PCs nach `build/paket/`, mit Lizenztexten und der `recomplauncher.json` für RecompLauncher. Die Version steht im `Makefile`. Zu jeder Veröffentlichung gehört der passende Quelltext.
+
+Wer genau dieselbe Schrift wie in ScummVM sehen will, kopiert `classicmacfonts.dat` und `macgui.dat` aus dessen Ordner `dists/engine-data` nach `engine-data/` und übergibt den Ordner mit `--engine-data`. Ohne sie nimmt das Programm Liberation Sans. Mitgeliefert werden sie nicht, weil unklar ist, ob sie weitergegeben werden dürfen.
 
 ## Prüfen
 
@@ -54,6 +59,10 @@ Für die Schriften `classicmacfonts.dat` und `macgui.dat` aus dem Ordner `dists/
 Der Test spielt TKKG 1 zweimal mit verschiedenen Zufallszahlen durch und vergleicht Spielstand, Szenenwechsel und Zufall mit der Referenz aus ScummVM. Protokolle und Bilder liegen danach in `laeufe/`.
 
 `python tests/durchlauf.py ORDNER --fenster` macht dasselbe mit echten Fenstern. Statt des Ordners geht überall auch ein CD-Abbild. Bild und Eingaben gehen dann durch SDL3.
+
+`python tests/durchlauf.py ORDNER --englisch` spielt die englische Fassung. `python tests/wege.py ORDNER` spielt abgelaufene Zeit, falsches Gleis und den zweiten Versuch.
+
+Mit der Umgebungsvariable `TKKG_PROGRAMM` prüfen alle Tests ein anderes Programm, zum Beispiel das entpackte Paket.
 
 `python tests/launcher.py ABBILD` prüft den Launcher, ohne ein Fenster zu zeigen.
 

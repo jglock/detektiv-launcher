@@ -31,9 +31,9 @@ with open(os.path.join(ziel, "skript.txt"), "w", encoding="utf-8") as datei:
     datei.write("\n".join(skript) + "\n")
 
 protokoll = os.path.join(ziel, "log.txt")
-ende = subprocess.run([os.path.join(wurzel, "build", "tkkg-launcher.exe"), "--game", sys.argv[1],
+ende = subprocess.run([durchlauf.PROGRAMM, "--game", sys.argv[1],
                        "--data", os.path.join(ziel, "spielstaende"),
-                       "--engine-data", os.path.join(wurzel, "engine-data"), "--log", protokoll,
+                       "--engine-data", durchlauf.SCHRIFTEN, "--log", protokoll,
                        "--test-script", os.path.join(ziel, "skript.txt"),
                        "--seed", "1234", "--fast", "--headless"], timeout=300).returncode
 with open(protokoll, encoding="utf-8", errors="replace") as datei:

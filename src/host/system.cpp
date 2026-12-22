@@ -425,6 +425,15 @@ void System::quit() {
 	exit(0);
 }
 
+void System::messageBox(LogMessageType::Type type, const char *message) {
+	if (type != LogMessageType::kError)
+		return;
+	Common::String text = Common::String::format("Das Spiel musste wegen eines Fehlers beendet werden.\n\n%s", message);
+	if (!g_options.logFile.empty())
+		text += Common::String::format("\nDas Protokoll liegt hier:\n%s", g_options.logFile.c_str());
+	showError(text);
+}
+
 void System::fatalError() {
 	if (_log)
 		fflush((FILE *)_log);

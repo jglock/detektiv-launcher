@@ -1,10 +1,12 @@
 # Builds the TKKG Launcher with GNU Make and GCC (Windows, MSYS2 UCRT64).
 #   make -j8          program in build/
+#   make paket       ZIP file for other PCs in build/paket/
 #   make pruefen SPIEL=FOLDER    plays the game by script and compares it with
 #                                the reference (needs Python on the PATH)
 
 CXX      ?= g++
 BUILD    := build
+VERSION  := 1.0.0
 PROGRAM  := $(BUILD)/tkkg-launcher.exe
 
 PACKAGES := libpng zlib freetype2 libjpeg
@@ -42,10 +44,15 @@ $(BUILD)/%.o: %.cpp
 pruefen: all
 	python tests/durchlauf.py "$(SPIEL)"
 	python tests/fragen.py "$(SPIEL)"
+	python tests/durchlauf.py "$(SPIEL)" --englisch
+	python tests/wege.py "$(SPIEL)"
+
+paket: all
+	python paket/paket.py $(VERSION) "$(shell cygpath -m /ucrt64/share/licenses)"
 
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all pruefen clean
+.PHONY: all paket pruefen clean
 
 -include $(OBJECTS:.o=.d)

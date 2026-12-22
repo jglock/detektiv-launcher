@@ -18,6 +18,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "host/fonts.h"
+
 #include "common/archive.h"
 #include "common/stream.h"
 #include "common/compression/unzip.h"
@@ -597,6 +599,14 @@ const Font *MacFontManager::getFont(MacFont *macFont) {
 		}
 	}
 #endif
+
+	// The classic Mac fonts may not be passed on, so the host brings its own
+	if (!font) {
+		const Common::String key = "host-" + macFont->getName();
+		if (!_uniFontRegistry.contains(key))
+			_uniFontRegistry.setVal(key, Host::loadFont((macFont->getSlant() & kMacFontBold) != 0, macFont->getSize(), _ttfRenderMode));
+		font = _uniFontRegistry[key];
+	}
 
 	// We found no font, so switching to a safe fallback
 	if (!font) {

@@ -17,8 +17,11 @@ import sys
 import time
 
 PROJEKT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PROGRAMM = os.path.join(PROJEKT, "build", "tkkg-launcher.exe")
+# TKKG_PROGRAMM prüft ein anderes Programm, zum Beispiel das fertige Paket ohne Schriftordner
+PROGRAMM = os.environ.get("TKKG_PROGRAMM") or os.path.join(PROJEKT, "build", "tkkg-launcher.exe")
+SCHRIFTEN = os.path.join(os.path.dirname(PROGRAMM) if "TKKG_PROGRAMM" in os.environ else PROJEKT, "engine-data")
 FRIST = 300  # Sekunden
+ENGLISCH = "--englisch" in sys.argv
 ZUSATZ = [] if "--fenster" in sys.argv else ["--headless"]
 
 # Startzahl für den Zufall: (Szenenwechsel, Prüfsumme Zustand, Prüfsumme Zufall)
@@ -58,6 +61,20 @@ def entfalten(text):
     return aus
 
 
+# Buchstaben der Lösung (A = 0), aus dem Skript der Szene 28
+GEHEIMTEXT_ENGLISCH = [10, 4, 24, 5, 14, 17, 11, 14, 14, 19, 8, 13, 7, 14, 19, 4, 11, 9, 14, 4]
+
+
+def scheibe(loesung):
+    """Dreht die Scheibe durch das Alphabet und klickt bei jedem Buchstaben seine Felder an"""
+    aus, stellung = [], 0
+    for buchstabe in sorted(set(loesung)):
+        aus += ["klick 6", "zeit 600"] * (buchstabe - stellung)
+        stellung = buchstabe
+        aus += [f"klick {13 + i}" for i, b in enumerate(loesung) if b == buchstabe]
+    return aus
+
+
 def starten(spiel, zahl):
     ordner = os.path.join(PROJEKT, "laeufe", f"durchlauf-{zahl}")
     if os.path.exists(ordner):
@@ -66,7 +83,12 @@ def starten(spiel, zahl):
     os.makedirs(os.path.join(ordner, "bilder"))
     skript = os.path.join(ordner, "skript.txt")
     with open(os.path.join(PROJEKT, "tests", "durchlauf.txt"), encoding="utf-8") as f:
-        schritte = entfalten(f.read())
+        zeilen = f.read().split("\n")
+    if ENGLISCH:
+        zeilen[zeilen.index("klick 6")] = "klick 7"  # die britische Flagge
+        # Der Geheimtext auf der Scheibe ist ein anderer
+        zeilen[zeilen.index("film sz28") + 1:zeilen.index("status #Dechiffriert")] = scheibe(GEHEIMTEXT_ENGLISCH)
+    schritte = entfalten("\n".join(zeilen))
     with open(skript, "w", encoding="utf-8") as f:
         f.write("\n".join(schritte) + "\n")
     umgebung = dict(os.environ)
@@ -74,7 +96,7 @@ def starten(spiel, zahl):
     ausgabe = open(os.path.join(ordner, "ausgabe.txt"), "w")
     return ordner, subprocess.Popen(
         [PROGRAMM, "--game", spiel, "--data", os.path.join(ordner, "spielstaende"),
-         "--engine-data", os.path.join(PROJEKT, "engine-data"), "--log", os.path.join(ordner, "log.txt"),
+         "--engine-data", SCHRIFTEN, "--log", os.path.join(ordner, "log.txt"),
          "--test-script", skript, "--pictures", os.path.join(ordner, "bilder"), "--seed", str(zahl), "--fast"] + ZUSATZ,
         env=umgebung, stdout=ausgabe, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, cwd=ordner)
 
@@ -87,6 +109,8 @@ def auswerten(ordner, zahl, ende):
     with open(os.path.join(ordner, "log.txt"), errors="replace") as f:
         log = f.read().splitlines()
     zustand = [re.sub(r".*TKKGSTATE t=\d+ frame=\d+ ", "", z) for z in log if "TKKGSTATE" in z]
+    if ENGLISCH:  # bis auf die Sprache muss alles gleich ablaufen
+        zustand = [z.replace(" gSprache=e ", " gSprache=d ") for z in zustand]
     zufall = [re.sub(r".*TKKGRANDOM t=\d+ ", "", z) for z in log if "TKKGRANDOM" in z]
     fehler = [z for z in log if "TKKGFEHLER" in z]
     with open(os.path.join(ordner, "zustand.txt"), "w") as f:
