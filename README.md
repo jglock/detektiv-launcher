@@ -30,6 +30,8 @@ Ohne den Launcher startet das Spiel so:
 
 Mit "Mehrere Fragen bei einem Besuch stellen" kannst du Personen in TKKG 1 mehrmals befragen, ohne den Ort neu zu besuchen. Ohne den Haken verhält sich das Spiel wie das Original.
 
+Das Spiel lässt sich auch mit einem Controller bedienen: Der linke Stick bewegt den Mauszeiger schnell, der rechte und das Steuerkreuz langsam. Die untere Taste (A), der rechte Trigger und RB klicken, B ist die rechte Maustaste, Y öffnet auf dem Steam Deck und unter Windows die Bildschirmtastatur, und Start schaltet das Vollbild um. Im Launcher wählt das Steuerkreuz oder der linke Stick aus.
+
 Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du im Launcher ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um, auf dem Mac Cmd+F. Spielstände liegen im Benutzerordner unter `AppData\Roaming\Detektiv Launcher` oder in einem Ordner `spielstaende` neben der EXE, falls es ihn gibt, mit `--data ORDNER` woanders. Auf dem Mac ist es `~/Library/Application Support/Detektiv Launcher`, unter Linux `~/.local/share/Detektiv Launcher`. Den Ordner `TKKG Launcher` aus Versionen bis 1.1.0 übernimmt das Programm beim ersten Start. Alle Schalter stehen in `src/main.cpp`.
 
 ## Updates
@@ -112,6 +114,8 @@ Die App ist nicht von Apple geprüft. Wie man sie beim ersten Start freigibt, st
 Der Test spielt TKKG 1 zweimal mit verschiedenen Zufallszahlen durch und vergleicht Spielstand, Szenenwechsel und Zufall mit der Referenz aus ScummVM. Protokolle und Bilder liegen danach in `laeufe/`.
 
 `python tests/durchlauf.py ORDNER --fenster` macht dasselbe mit echten Fenstern. Statt des Ordners geht überall auch ein CD-Abbild. Bild und Eingaben gehen dann durch SDL3.
+
+`python tests/durchlauf.py ORDNER --controller` spielt mit einem nachgebauten Controller.
 
 `python tests/durchlauf.py ORDNER --englisch` spielt die englische Fassung. `python tests/wege.py ORDNER` spielt abgelaufene Zeit, falsches Gleis und den zweiten Versuch.
 

@@ -20,8 +20,11 @@
 #ifndef TKKG_HOST_WINDOW_H
 #define TKKG_HOST_WINDOW_H
 
+#include "host/gamepad.h"
+
 #include "common/events.h"
 #include "common/path.h"
+#include "common/ptr.h"
 #include "common/mutex.h"
 #include "common/str-array.h"
 #include "common/ustr.h"
@@ -74,6 +77,8 @@ public:
 	void warpMouse(int x, int y);
 	/** Sends test input through the window as if it came from mouse and keyboard. */
 	void inject(const Common::Event &event);
+	/** False while the simulated controller of a test still moves the pointer to its target. */
+	bool arrived() const { return !_testMoving; }
 
 	/** Shows a message with buttons and returns the number of the pressed one. */
 	int showMessage(const Common::U32String &text, const Common::U32StringArray &buttons);
@@ -81,6 +86,12 @@ public:
 private:
 	void handle(SDL_Event &event, Common::EventManager &events);
 	void toggleFullscreen();
+	/** Takes the input of controllers. */
+	void handleGamepad(const SDL_Event &event, Common::EventManager &events);
+	/** Moves the pointer as far as the sticks want since the last call. */
+	void movePointer(Common::EventManager &events);
+	void steerTestPad();
+	void showKeyboard();
 	Common::Point toGame(float x, float y) const;
 
 	SDL_Window *_window = nullptr;
@@ -93,6 +104,11 @@ private:
 	uint64 _lastPresent = 0;
 	Common::Point _mouse;
 	bool _mouseInside = false;
+	Common::ScopedPtr<Gamepad> _gamepad;
+	float _pointerX = 0, _pointerY = 0; ///< exact place of the pointer while a controller moves it
+	uint32 _pointerTime = 0;
+	bool _testMoving = false;
+	Common::Point _testTarget;
 };
 
 /** Sound output. The mixer runs in SDL's audio thread. */

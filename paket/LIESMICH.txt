@@ -23,6 +23,17 @@ Spielstände, Einstellungen und Protokoll liegen in
 %APPDATA%\Detektiv Launcher
 Legst du neben die EXE einen Ordner "spielstaende" an, liegt alles dort.
 
+Controller
+----------
+Linker Stick: Mauszeiger schnell bewegen
+Rechter Stick oder Steuerkreuz: Mauszeiger langsam bewegen
+A (untere Taste), RB oder rechter Trigger: klicken
+B: rechte Maustaste
+Y: Bildschirmtastatur von Windows öffnen
+Start: Vollbild an und aus
+Im Launcher wählst du mit Steuerkreuz oder linkem Stick aus, A bestätigt.
+Ein Controller kann auch erst während des Spiels angeschlossen werden.
+
 Updates
 -------
 Der Launcher fragt beim Start auf GitHub nach einer neuen Version und zeigt sie

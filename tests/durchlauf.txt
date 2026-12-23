@@ -495,6 +495,8 @@ film hme
 bild v49
 # Bahnhof: Schliessfach 123, Fahrplan, Gleis 4 (beim ersten Versuch immer Gleis 4)
 geh - Bahnhof
+# Am Anfang der Szene verschluckt das Spiel manchmal einen Klick
+ab 21
 klick 9
 marke Schliess
 zeit 1000

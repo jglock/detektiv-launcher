@@ -28,6 +28,7 @@
 
 #include "game/games.h"
 #include "host/fonts.h"
+#include "host/gamepad.h"
 #include "host/options.h"
 #include "host/window.h"
 
@@ -158,6 +159,7 @@ private:
 	Common::String _seenVersion;  ///< last version whose notes were shown
 	bool _updateCheck = true;  ///< look for updates at the start
 	Common::ScopedPtr<Update> _update;
+	Common::ScopedPtr<Host::Gamepad> _gamepad;
 	float _scale = 1;
 	Graphics::ManagedSurface _picture;
 	Common::ScopedPtr<Graphics::Font> _title, _heading, _normal, _strong;
@@ -186,6 +188,7 @@ const Common::Rect Window::kRects[kControls] = {
 };
 
 Window::~Window() {
+	_gamepad.reset();
 	if (_texture)
 		SDL_DestroyTexture(_texture);
 	if (_renderer)
@@ -213,6 +216,7 @@ bool Window::open() {
 	_testEndEvent = _chosenEvent + 1;
 	_updateEvent = _chosenEvent + 2;
 	_update.reset(new Update(_updateEvent));
+	_gamepad.reset(new Host::Gamepad());
 	return true;
 }
 
@@ -687,7 +691,8 @@ void Window::draw() {
 	text(*_normal, Common::U32String(Common::String::format("%d %%", g_options.volume)),
 	     Common::Rect(volume.right + 8, volume.top, kWidth - 16, volume.bottom), kDim, Graphics::kTextAlignRight);
 
-	text(*_normal, Common::U32String("Du kannst das CD-Abbild auch auf dieses Fenster ziehen."),
+	text(*_normal, Common::U32String(_gamepad->connected() ? "Controller: Stick bewegt den Zeiger, A klickt, Y öffnet die Tastatur, Start das Vollbild."
+	                                                       : "Du kannst das CD-Abbild auch auf dieses Fenster ziehen."),
 	     Common::Rect(24, 454, kWidth - 24, 474), kDim);
 #ifdef MACOSX
 	const char *const fullscreen = "Im Spiel wechselt Cmd+F zwischen Fenster und Vollbild.";
@@ -740,6 +745,14 @@ void Window::sendTestInput() {
 			event.button.y = px(y) / density;
 			SDL_PushEvent(&event);
 			event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+			SDL_PushEvent(&event);
+		} else if (step.hasPrefix("Pad ")) {
+			event.gbutton.button = SDL_GetGamepadButtonFromString(step.c_str() + 4);
+			event.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+			event.gbutton.down = true;
+			SDL_PushEvent(&event);
+			event.type = SDL_EVENT_GAMEPAD_BUTTON_UP;
+			event.gbutton.down = false;
 			SDL_PushEvent(&event);
 		} else if (!step.empty()) {
 			event.type = SDL_EVENT_KEY_DOWN;
@@ -807,6 +820,13 @@ bool Window::run() {
 			savePicture();
 			return false;
 		}
+		if (_gamepad->connection(event)) {
+			_keyboard = _keyboard || _gamepad->connected(); // show where the controller is
+			show();
+			continue;
+		}
+		if (_gamepad->toKey(event) && event.key.key == SDLK_ESCAPE && !_showNotes)
+			continue; // too easy to press by accident
 		switch (event.type) {
 		case SDL_EVENT_QUIT:
 			return false;

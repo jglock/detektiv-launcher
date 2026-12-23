@@ -43,6 +43,7 @@ static const uint64 kPresentInterval = 8000000;
 // --- Window ---------------------------------------------------------------
 
 Window::~Window() {
+	_gamepad.reset();
 	_frame.free();
 	if (_texture)
 		SDL_DestroyTexture(_texture);
@@ -73,7 +74,7 @@ bool Window::open(bool fullscreen) {
 		factor = CLIP(MIN((desktop.w - 20) / 640, (desktop.h - 60) / 480), 1, 4);
 
 	SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-	if (fullscreen)
+	if (fullscreen || inGamingMode())
 		flags |= SDL_WINDOW_FULLSCREEN;
 	_window = SDL_CreateWindow("Detektiv Launcher", 640 * factor, 480 * factor, flags);
 	if (_window)
@@ -84,6 +85,9 @@ bool Window::open(bool fullscreen) {
 	}
 	SDL_SetWindowMinimumSize(_window, 320, 240);
 	debug("Window: %d x %d, %s", 640 * factor, 480 * factor, SDL_GetRendererName(_renderer));
+	// A test script must not be disturbed by a real controller
+	if (g_options.testScript.empty() || g_options.testPad)
+		_gamepad.reset(new Gamepad(g_options.testPad));
 	return true;
 }
 
@@ -449,14 +453,103 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 	}
 
 	default:
+		if (_gamepad && !_gamepad->connection(event))
+			handleGamepad(event, events);
 		break;
 	}
+}
+
+void Window::handleGamepad(const SDL_Event &event, Common::EventManager &events) {
+	bool down = false;
+	Common::Event out;
+	switch (_gamepad->action(event, down)) {
+	case Gamepad::kClick:
+		out.type = down ? Common::EVENT_LBUTTONDOWN : Common::EVENT_LBUTTONUP;
+		break;
+	case Gamepad::kRightClick:
+		out.type = down ? Common::EVENT_RBUTTONDOWN : Common::EVENT_RBUTTONUP;
+		break;
+	case Gamepad::kKeyboard:
+		if (down)
+			showKeyboard();
+		return;
+	case Gamepad::kFullscreen:
+		if (down && !inGamingMode())
+			toggleFullscreen();
+		return;
+	default:
+		return;
+	}
+	out.mouse = _mouse;
+	events.pushEvent(out);
+}
+
+void Window::movePointer(Common::EventManager &events) {
+	const uint32 now = g_system->getMillis(true);
+	// After a pause such as a scene change the pointer must not jump
+	const float seconds = MIN<uint32>(now - _pointerTime, 50) / 1000.0f;
+	_pointerTime = now;
+	if (!_gamepad || !_gamepad->connected())
+		return;
+	if (_testMoving)
+		steerTestPad();
+	float x, y;
+	_gamepad->speed(x, y);
+	if ((x == 0 && y == 0) || seconds == 0)
+		return;
+	// The mouse may have moved in between
+	if (!_mouseInside && _mouse == Common::Point(0, 0))
+		_mouse = Common::Point(_width / 2, _height / 2);
+	if (toGame(_pointerX, _pointerY) != _mouse) {
+		_pointerX = _mouse.x + 0.5f;
+		_pointerY = _mouse.y + 0.5f;
+	}
+	_pointerX = CLIP<float>(_pointerX + x * seconds, 0, _width - 0.5f);
+	_pointerY = CLIP<float>(_pointerY + y * seconds, 0, _height - 0.5f);
+	const Common::Point place = toGame(_pointerX, _pointerY);
+	if (place == _mouse && _mouseInside)
+		return;
+	if (!_mouseInside)
+		SDL_HideCursor();
+	_mouseInside = true;
+	_dirty = true;
+	Common::Event out;
+	out.type = Common::EVENT_MOUSEMOVE;
+	out.mouse = _mouse = place;
+	events.pushEvent(out);
+}
+
+void Window::steerTestPad() {
+	const float x = _testTarget.x - _mouse.x, y = _testTarget.y - _mouse.y;
+	const float distance = SDL_sqrtf(x * x + y * y);
+	if (distance < 1 && _mouseInside) {
+		_gamepad->steer(0, 0, 0, 0);
+		_testMoving = false;
+	} else if (distance < 1) {
+		_gamepad->steer(0, 0, 0.6f, 0); // only to make the pointer appear
+	} else if (distance > 40) {
+		const float tilt = distance > 120 ? 1 : 0.6f;
+		_gamepad->steer(tilt * x / distance, tilt * y / distance, 0, 0);
+	} else {
+		const float tilt = distance > 8 ? 1 : 0.6f;
+		_gamepad->steer(0, 0, tilt * x / distance, tilt * y / distance);
+	}
+}
+
+void Window::showKeyboard() {
+	// Steam and Windows have one that the controller can use. It types like a real one.
+	SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "1");
+	if (SDL_TextInputActive(_window))
+		SDL_StopTextInput(_window);
+	if (!SDL_StartTextInput(_window))
+		warning("SDL: %s", SDL_GetError());
 }
 
 void Window::pump(Common::EventManager &events) {
 	SDL_Event event;
 	while (SDL_PollEvent(&event))
 		handle(event, events);
+	movePointer(events);
 }
 
 void Window::warpMouse(int x, int y) {
@@ -473,6 +566,15 @@ void Window::inject(const Common::Event &event) {
 	const SDL_WindowID window = SDL_GetWindowID(_window);
 	float x, y;
 	SDL_RenderCoordinatesToWindow(_renderer, event.mouse.x + 0.5f, event.mouse.y + 0.5f, &x, &y);
+	if (g_options.testPad && event.type == Common::EVENT_MOUSEMOVE) {
+		_testTarget = event.mouse;
+		_testMoving = true;
+		return;
+	}
+	if (g_options.testPad && (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP)) {
+		_gamepad->press(event.type == Common::EVENT_LBUTTONDOWN);
+		return;
+	}
 
 	switch (event.type) {
 	case Common::EVENT_MOUSEMOVE:

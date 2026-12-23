@@ -1,10 +1,12 @@
 """Spielt TKKG 1 per Skript vom Start bis zum Abspann und vergleicht mit der Referenz.
 
-    python tests/durchlauf.py [SPIELORDNER] [--fenster]
+    python tests/durchlauf.py [SPIELORDNER] [--fenster | --controller]
 
 Ohne Angabe wird der Ordner aus der Umgebungsvariable TKKG_SPIEL genommen. Die
 Ergebnisse liegen danach in laeufe/. Mit --fenster laufen Bild und Eingaben
-durch echte Fenster statt nur im Speicher. Die Referenz stammt aus ScummVM: Alle
+durch echte Fenster statt nur im Speicher. Mit --controller bewegt dazu ein
+nachgebauter Controller den Zeiger und klickt. Auf dem Weg streift er andere Orte
+der Karte, und das Spiel merkt sich den letzten, deshalb zählt der Ort dort nicht. Die Referenz stammt aus ScummVM: Alle
 Spielstandswerte müssen in derselben Reihenfolge durchlaufen werden und alle
 Zufallszahlen gleich sein.
 """
@@ -22,13 +24,16 @@ PROGRAMM = os.environ.get("TKKG_PROGRAMM") or os.path.join(PROJEKT, "build", "de
 SCHRIFTEN = os.path.join(os.path.dirname(PROGRAMM) if "TKKG_PROGRAMM" in os.environ else PROJEKT, "engine-data")
 FRIST = int(os.environ.get("TKKG_FRIST", 300))  # Sekunden, ohne Grafikkarte dauert --fenster länger
 ENGLISCH = "--englisch" in sys.argv
-ZUSATZ = [] if "--fenster" in sys.argv else ["--headless"]
+CONTROLLER = "--controller" in sys.argv
+ZUSATZ = ["--test-pad"] if CONTROLLER else [] if "--fenster" in sys.argv else ["--headless"]
 
 # Startzahl für den Zufall: (Szenenwechsel, Prüfsumme Zustand, Prüfsumme Zufall)
 REFERENZ = {
     1234: (182, "8ef7e6ef", "6e3e5c21"),
     77: (182, "8ef7e6ef", "52cfd7e2"),
 }
+# Dieselbe Handlung ohne den Ort, den der Zeiger auf der Karte berührt
+REFERENZ_CONTROLLER = {zahl: (160, "218e98c7", zufall) for zahl, (_, _, zufall) in REFERENZ.items()}
 
 PERSON = {"Tim": (6, "t"), "Karl": (7, "k"), "Kloesschen": (8, "w"), "Gaby": (9, "g")}
 ORT = {"Kiosk": 21, "Peter": 22, "Oma": 23, "Schule": 24, "Bootshaus": 25,
@@ -112,12 +117,15 @@ def auswerten(ordner, zahl, ende):
     zustand = [re.sub(r".*TKKGSTATE t=\d+ frame=\d+ ", "", z) for z in log if "TKKGSTATE" in z]
     if ENGLISCH:  # bis auf die Sprache muss alles gleich ablaufen
         zustand = [z.replace(" gSprache=e ", " gSprache=d ") for z in zustand]
+    if CONTROLLER:
+        zustand = [re.sub(r" gPlace=\w*", "", z) for z in zustand]
+        zustand = [z for i, z in enumerate(zustand) if i == 0 or z != zustand[i - 1]]
     zufall = [re.sub(r".*TKKGRANDOM t=\d+ ", "", z) for z in log if "TKKGRANDOM" in z]
     fehler = [z for z in log if "TKKGFEHLER" in z]
     with open(os.path.join(ordner, "zustand.txt"), "w") as f:
         f.write("\n".join(zustand))
     ergebnis = (len(zustand), summe(zustand), summe(zufall))
-    gut = ende == 0 and not fehler and ergebnis == REFERENZ[zahl]
+    gut = ende == 0 and not fehler and ergebnis == (REFERENZ_CONTROLLER if CONTROLLER else REFERENZ)[zahl]
     print(f"{'GLEICH    ' if gut else 'ABWEICHUNG'} Zufall {zahl}: Ende {ende}, {ergebnis[0]} Szenenwechsel, "
           f"Zustand {ergebnis[1]}, Zufall {ergebnis[2]}, {len(fehler)} Fehler")
     if not gut:

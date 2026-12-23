@@ -26,8 +26,10 @@ Steam Deck
 2. Den Launcher dort einmal starten und das Abbild auswählen. Er merkt es sich.
 3. In Steam "Spiel hinzufügen > Steam-fremdes Spiel hinzufügen" wählen und
    "detektiv-launcher" aussuchen. Danach steht er auch im Spielmodus bereit.
-Gespielt wird mit der Maus, also mit Trackpad oder Touchscreen. Für den Namen im
-Ausweis öffnest du die Bildschirmtastatur mit STEAM + X.
+4. Als Steuerung in Steam die Vorlage "Gamepad" wählen, am besten die mit
+   Maus-Trackpad. Welche Taste was macht, steht unten unter "Controller".
+Für den Namen im Ausweis öffnet Y die Bildschirmtastatur. Klappt das nicht, geht
+auch STEAM + X.
 
 Im Spiel
 --------
@@ -40,6 +42,17 @@ Spielstände, Einstellungen und Protokoll liegen in deinem Benutzerordner unter
 oder in einem Ordner "spielstaende" neben dem Programm, falls du dort einen anlegst.
 
 Wenn etwas nicht klappt, hilft die Datei "detektiv-launcher.log" aus diesem Ordner.
+
+Controller
+----------
+Linker Stick: Mauszeiger schnell bewegen
+Rechter Stick oder Steuerkreuz: Mauszeiger langsam bewegen
+A (untere Taste), RB oder rechter Trigger: klicken
+B: rechte Maustaste
+Y: Bildschirmtastatur öffnen (Steam Deck)
+Start: Vollbild an und aus
+Im Launcher wählst du mit Steuerkreuz oder linkem Stick aus, A bestätigt.
+Ein Controller kann auch erst während des Spiels angeschlossen werden.
 
 Updates
 -------

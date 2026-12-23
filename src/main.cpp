@@ -64,12 +64,13 @@ static const char *const kUsage =
 	"For tests:\n"
 	"--test-script FILE\tplay the game by script\n"
 	"--pictures FOLDER\tfolder for the pictures the script takes\n"
-	"--launcher-input LIST\tkeys (Down), clicks (320,240) and files (=PATH) for the launcher, separated by |; Wait waits for the update check or download\n"
+	"--launcher-input LIST\tkeys (Down), controller buttons (Pad a), clicks (320,240) and files (=PATH) for the launcher, separated by |; Wait waits for the update check or download\n"
 	"--launcher-picture FILE\tsave a picture of the launcher and quit\n"
 	"--update-url URL\tlook there for updates instead of GitHub\n"
 	"--seed N\tfixed random numbers\n"
 	"--fast\tvirtual clock, as fast as possible, no sound\n"
 	"--dump-scripts\twrite the scripts of the game to the folder dumps\n"
+	"--test-pad\tthe script plays with a simulated controller, needs a window\n"
 	"--headless\tno window and no sound";
 
 static bool parseArguments(const Common::StringArray &args) {
@@ -81,6 +82,10 @@ static bool parseArguments(const Common::StringArray &args) {
 		}
 		if (arg == "--more-questions") {
 			g_options.moreQuestions = true;
+			continue;
+		}
+		if (arg == "--test-pad") {
+			g_options.testPad = true;
 			continue;
 		}
 		if (arg == "--dump-scripts") {

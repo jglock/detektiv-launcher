@@ -170,6 +170,11 @@ static void send(const Common::Event &event) {
 		g_system->getEventManager()->pushEvent(event);
 }
 
+static bool arrived() {
+	Host::Window *window = static_cast<Host::System *>(g_system)->getWindow();
+	return !window || window->arrived();
+}
+
 static void feedTkkgInput() {
 	static const bool interactive = getenv("TKKG_INTERACTIVE") != nullptr;
 	static Common::StringArray lines;
@@ -229,7 +234,9 @@ static void feedTkkgInput() {
 		debug("TKKGBEFEHL t=%u %u: %s [%s:%d]", now, pos + 1, lines[pos].c_str(), movie->getMacName().c_str(), score->getCurrentFrameNum());
 	}
 
-	if (stage == 2) { // press
+	if (!arrived()) {
+		wake = now + 60; // a controller needs a moment to move the pointer
+	} else if (stage == 2) { // press
 		if (now >= wake) {
 			ev.type = Common::EVENT_LBUTTONDOWN;
 			send(ev);
@@ -400,7 +407,8 @@ bool wantsPicture() {
 }
 
 bool mayQuitAnytime() {
-	return !g_options.testScript.empty();
+	// Steam has already asked, and nobody could press the buttons of our question there
+	return !g_options.testScript.empty() || inGamingMode();
 }
 
 }
