@@ -45,6 +45,8 @@ static const char kDownloads[] = "https://github.com/";
 // Every system takes only its own package
 #ifdef WIN32
 static const char kPackageEnd[] = "-Windows-x64.zip";
+#elif defined(__linux__)
+static const char kPackageEnd[] = "-Linux-x64.tar.gz";
 #else
 static const char kPackageEnd[] = "-macOS.zip";
 #endif

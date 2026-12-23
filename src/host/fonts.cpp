@@ -29,8 +29,13 @@
 	extern "C" const byte symbol[]; \
 	extern "C" const byte symbol##_end[];
 #else
+#ifdef __linux__
+#define READ_ONLY ".rodata"
+#else
+#define READ_ONLY ".rdata"
+#endif
 #define EMBED(symbol, file) \
-	asm(".section .rdata\n.balign 16\n.global " #symbol "\n" #symbol ":\n.incbin \"" file "\"\n" \
+	asm(".section " READ_ONLY "\n.balign 16\n.global " #symbol "\n" #symbol ":\n.incbin \"" file "\"\n" \
 	    ".global " #symbol "_end\n" #symbol "_end:\n.byte 0\n.text\n"); \
 	extern "C" const byte symbol[]; \
 	extern "C" const byte symbol##_end[];

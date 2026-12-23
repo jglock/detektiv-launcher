@@ -1,5 +1,6 @@
 # Builds the Detektiv Launcher with GNU Make and GCC (Windows, MSYS2 UCRT64).
-# On macOS paket/mac.sh calls it once for every kind of processor.
+# On macOS paket/mac.sh calls it once for every kind of processor, on Linux
+# paket/linux.sh calls it.
 #   make -j8          program in build/
 #   make exe         Detektiv-Launcher.exe in this folder, ready for a double click
 #   make paket       ZIP file for other PCs in build/paket/
@@ -15,7 +16,9 @@ CPPFLAGS += -DHAVE_CONFIG_H -Isrc -Isrc/compat -Iscummvm -Iscummvm/engines
 CXXFLAGS ?= -O2 -g
 SCUMMVM  := $(shell cat quellen.txt)
 
-ifeq ($(shell uname -s),Darwin)
+SYSTEM   := $(shell uname -s)
+
+ifeq ($(SYSTEM),Darwin)
 
 # LIBS is the folder with the libraries that paket/mac.sh has built
 PROGRAM  := $(BUILD)/detektiv-launcher
@@ -24,6 +27,21 @@ CXXFLAGS += -std=gnu++11 -fno-operator-names $(WARNINGS) -Wno-undefined-var-temp
 LDLIBS   += $(LIBS)/lib/libSDL3.a $(LIBS)/lib/libfreetype.a $(LIBS)/lib/libpng16.a $(LIBS)/lib/libjpeg.a -lz -lcurl \
             $(filter-out -lSDL3 -L%,$(shell sed -n 's/^Libs[.a-z]*://p' $(LIBS)/lib/pkgconfig/sdl3.pc))
 # Only for Windows or for Intel processors
+SCUMMVM  := $(filter-out %/windows-fs.cpp %/windows-fs-factory.cpp %/win32_wrapper.cpp %/blit-sse2.cpp %/blit-avx2.cpp,$(SCUMMVM)) \
+            $(wildcard scummvm/backends/fs/posix/*.cpp)
+
+else ifeq ($(SYSTEM),Linux)
+
+# LIBS is the folder with the libraries that paket/linux.sh has built. They go
+# into the program, only what every Linux has stays outside (tests/linux.py).
+PROGRAM  := $(BUILD)/detektiv-launcher
+CPPFLAGS += -DPOSIX -isystem $(LIBS)/include -isystem $(LIBS)/include/freetype2
+CXXFLAGS += -std=gnu++11 -fno-operator-names $(WARNINGS) \
+            -Wno-address-of-packed-member -Wno-stringop-overflow -Wno-stringop-truncation
+LDFLAGS  += -static-libstdc++ -static-libgcc
+LDLIBS   += $(LIBS)/lib/libSDL3.a $(LIBS)/lib/libfreetype.a $(LIBS)/lib/libpng16.a $(LIBS)/lib/libjpeg.a -lz \
+            -ldl -lpthread -lm
+# Only for Windows
 SCUMMVM  := $(filter-out %/windows-fs.cpp %/windows-fs-factory.cpp %/win32_wrapper.cpp %/blit-sse2.cpp %/blit-avx2.cpp,$(SCUMMVM)) \
             $(wildcard scummvm/backends/fs/posix/*.cpp)
 
@@ -47,7 +65,7 @@ endif
 OWN      := $(sort $(wildcard src/*.cpp src/*/*.cpp))
 OBJECTS  := $(patsubst %.cpp,$(BUILD)/%.o,$(OWN) $(SCUMMVM))
 
-ifeq ($(shell uname -s),Darwin)
+ifneq ($(filter Darwin Linux,$(SYSTEM)),)
 all: $(PROGRAM)
 else
 all: $(PROGRAM) $(BUILD)/SDL3.dll

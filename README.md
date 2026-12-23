@@ -10,6 +10,7 @@ Die fertigen Programme liegen unter [Releases](https://github.com/jglock/detekti
 
 - **Windows 10 oder neuer:** `Detektiv-Launcher-v…-Windows-x64.zip` laden, alles in einen eigenen Ordner entpacken und `Detektiv-Launcher.exe` starten. Windows kann beim ersten Start warnen, weil das Programm nicht signiert ist.
 - **Mac:** `Detektiv-Launcher-v…-macOS.zip` laden. macOS blockiert den ersten Start, die Freigabe erklärt `LIESMICH.txt` in der ZIP. Das Spiel selbst wurde noch nicht auf einem echten Mac getestet.
+- **Linux (64 Bit, ab Ubuntu 22.04 oder ähnlich neu):** `Detektiv-Launcher-v…-Linux-x64.tar.gz` laden, entpacken und `detektiv-launcher` starten. Hinweise zum Steam Deck stehen in `LIESMICH.txt`, auf einem echten Deck wurde es noch nicht getestet.
 
 Danach wählst du im Launcher das Abbild deiner eigenen Spiel-CD aus. "Source code" ist nur der Quelltext und zum Spielen nicht nötig.
 
@@ -29,7 +30,7 @@ Ohne den Launcher startet das Spiel so:
 
 Mit "Mehrere Fragen bei einem Besuch stellen" kannst du Personen in TKKG 1 mehrmals befragen, ohne den Ort neu zu besuchen. Ohne den Haken verhält sich das Spiel wie das Original.
 
-Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du im Launcher ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um, auf dem Mac Cmd+F. Spielstände liegen im Benutzerordner unter `AppData\Roaming\Detektiv Launcher` oder in einem Ordner `spielstaende` neben der EXE, falls es ihn gibt, mit `--data ORDNER` woanders. Auf dem Mac ist es `~/Library/Application Support/Detektiv Launcher`. Den Ordner `TKKG Launcher` aus Versionen bis 1.1.0 übernimmt das Programm beim ersten Start. Alle Schalter stehen in `src/main.cpp`.
+Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du im Launcher ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um, auf dem Mac Cmd+F. Spielstände liegen im Benutzerordner unter `AppData\Roaming\Detektiv Launcher` oder in einem Ordner `spielstaende` neben der EXE, falls es ihn gibt, mit `--data ORDNER` woanders. Auf dem Mac ist es `~/Library/Application Support/Detektiv Launcher`, unter Linux `~/.local/share/Detektiv Launcher`. Den Ordner `TKKG Launcher` aus Versionen bis 1.1.0 übernimmt das Programm beim ersten Start. Alle Schalter stehen in `src/main.cpp`.
 
 ## Updates
 
@@ -37,14 +38,14 @@ Der Launcher fragt beim Start auf GitHub nach dem neuesten Release. Gibt es eine
 
 Der Launcher prüft die geladene Datei mit der Prüfsumme von GitHub. Ersetzt werden nur Dateien aus dem Paket, jede in einem Schritt und das Programm zuletzt. Nach einem Abbruch startet also immer eine vollständige Version, und das Update wird wieder angeboten. Spielstände und Einstellungen fasst es nicht an.
 
-Auf dem Mac lädt der Knopf die neue Version mit dem Browser, und der Spieler ersetzt die App selbst. Jedes System bietet nur sein eigenes Paket an.
+Auf dem Mac lädt der Knopf die neue Version mit dem Browser, und der Spieler ersetzt die App selbst. Unter Linux ist es genauso mit dem entpackten Ordner. Jedes System bietet nur sein eigenes Paket an.
 
 So entsteht ein Release, das der Launcher findet (nur in einem öffentlichen Repository, denn er meldet sich nicht an):
 
 1. Version in `src/version.h` erhöhen und `paket/NEUES.md` neu schreiben.
 2. `make paket` ausführen.
 3. Auf GitHub ein Release mit dem Tag `v` und der Version anlegen, zum Beispiel `v1.2.0`, und die ZIP-Datei unter ihrem Namen anhängen. Als Beschreibung den Text aus `paket/NEUES.md` einfügen. Vorabversionen bietet der Launcher nicht an.
-4. Für den Mac zusätzlich `Detektiv-Launcher-v…-macOS.zip` unter ihrem Namen anhängen, sonst bietet der Launcher dort kein Update an.
+4. Für den Mac zusätzlich `Detektiv-Launcher-v…-macOS.zip` unter ihrem Namen anhängen, sonst bietet der Launcher dort kein Update an. Dasselbe gilt für Linux und `Detektiv-Launcher-v…-Linux-x64.tar.gz`.
 
 Den Text des Releases zeigt der Launcher unter "Neu in Version ..." an, nach einem Update einmal von selbst. Er versteht einfaches Markdown: Überschriften, Listen, Fettdruck und Links. Der Text für die aktuelle Version steht in `paket/NEUES.md`.
 
@@ -98,6 +99,12 @@ Das geht, sobald `mac.yml` im Hauptzweig liegt. In einem privaten Repository zä
 
 Die App ist nicht von Apple geprüft. Wie man sie beim ersten Start freigibt, steht in `paket/LIESMICH-Mac.txt`.
 
+### Linux
+
+`paket/linux.sh` baut unter Ubuntu 22.04 das Archiv `Detektiv-Launcher-v…-Linux-x64.tar.gz`, auch in WSL. Ein neueres System geht auch, dann läuft das Programm aber nicht mehr auf älteren. SDL3, FreeType, libpng und libjpeg-turbo lädt das Skript selbst als Quelltext. Diese Pakete müssen vorher da sein:
+
+    apt-get install --no-install-recommends build-essential cmake git ca-certificates pkg-config python3 xvfb xauth zlib1g-dev libcurl4-openssl-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libdrm-dev libgbm-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev
+
 ## Prüfen
 
     make pruefen SPIEL="C:/Pfad/zu/TKKG 1"
@@ -117,6 +124,8 @@ Mit der Umgebungsvariable `TKKG_PROGRAMM` prüfen alle Tests ein anderes Program
 `make pruefen-update` prüft die Updates mit einem nachgebauten GitHub auf dem eigenen PC, auch mit kaputten Paketen und Abbrüchen mittendrin.
 
 `python3 tests/mac.py APP ORDNER` prüft auf einem Mac das fertige Paket ohne Spieldateien. GitHub macht das nach jedem Bau auf beiden Prozessoren.
+
+`xvfb-run -a python3 tests/linux.py PROGRAMM ORDNER` prüft das fertige Linux-Paket ohne Spieldateien. Mit `TKKG_PROGRAMM` laufen dort auch alle Tests, die das Spiel brauchen.
 
 ## Lizenz
 

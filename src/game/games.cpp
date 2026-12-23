@@ -59,6 +59,19 @@ bool DirectorEngine::hasFeature(EngineFeature f) const { return false; }
 
 namespace Game {
 
+// Linux shows the names of some CDs in small letters and tells them apart
+static Common::FSNode findFile(const Common::FSNode &dir, const char *name) {
+	const Common::FSNode file = dir.getChild(name);
+	Common::FSList files;
+	if (file.exists() || !dir.getChildren(files, Common::FSNode::kListFilesOnly))
+		return file;
+	for (const Common::FSNode &other : files) {
+		if (other.getName().equalsIgnoreCase(name))
+			return other;
+	}
+	return file;
+}
+
 const Director::DirectorGameDescription *identify(const Common::String &path) {
 	const Common::FSNode dir(Common::Path(path, Common::Path::kNativeSeparator));
 	if (!dir.isDirectory())
@@ -66,7 +79,7 @@ const Director::DirectorGameDescription *identify(const Common::String &path) {
 
 	for (const Director::DirectorGameDescription &game : Director::supportedGames) {
 		const ADGameFileDescription &wanted = game.desc.filesDescriptions[0];
-		const Common::FSNode program = dir.getChild(wanted.fileName);
+		const Common::FSNode program = findFile(dir, wanted.fileName);
 		Common::File file;
 		if (!program.exists() || !file.open(program) || file.size() != wanted.fileSize)
 			continue;
@@ -94,7 +107,7 @@ Status open(const Common::String &path) {
 	if (identify(path))
 		return kPlayable;
 	const Common::FSNode dir(Common::Path(path, Common::Path::kNativeSeparator));
-	return dir.getChild("TKKG1_95.EX_").exists() || dir.getChild("TKKG1_31.EX_").exists() ? kUnknownVersion : kNoGame;
+	return findFile(dir, "TKKG1_95.EX_").exists() || findFile(dir, "TKKG1_31.EX_").exists() ? kUnknownVersion : kNoGame;
 }
 
 const char *describe(Status status) {

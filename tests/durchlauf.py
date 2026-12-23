@@ -18,7 +18,7 @@ import time
 
 PROJEKT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # TKKG_PROGRAMM prüft ein anderes Programm, zum Beispiel das fertige Paket ohne Schriftordner
-PROGRAMM = os.environ.get("TKKG_PROGRAMM") or os.path.join(PROJEKT, "build", "detektiv-launcher.exe")
+PROGRAMM = os.environ.get("TKKG_PROGRAMM") or os.path.join(PROJEKT, "build", "detektiv-launcher" + (".exe" if os.name == "nt" else ""))
 SCHRIFTEN = os.path.join(os.path.dirname(PROGRAMM) if "TKKG_PROGRAMM" in os.environ else PROJEKT, "engine-data")
 FRIST = 300  # Sekunden
 ENGLISCH = "--englisch" in sys.argv
@@ -92,7 +92,8 @@ def starten(spiel, zahl):
     with open(skript, "w", encoding="utf-8") as f:
         f.write("\n".join(schritte) + "\n")
     umgebung = dict(os.environ)
-    umgebung["PATH"] = os.environ.get("UCRT64", r"C:\Repo\msys64\ucrt64\bin") + os.pathsep + umgebung["PATH"]
+    if os.name == "nt":
+        umgebung["PATH"] = os.environ.get("UCRT64", r"C:\Repo\msys64\ucrt64\bin") + os.pathsep + umgebung["PATH"]
     ausgabe = open(os.path.join(ordner, "ausgabe.txt"), "w")
     return ordner, subprocess.Popen(
         [PROGRAMM, "--game", spiel, "--data", os.path.join(ordner, "spielstaende"),

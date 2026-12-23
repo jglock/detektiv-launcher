@@ -21,7 +21,7 @@ https://repo.msys2.org/mingw/sources/mingw-w64-libiconv-1.19-1.src.tar.zst
 SDL3.dll, Version 3.4.22 (Windows)
 https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
 
-Mac (paket/mac.sh lädt genau diese Stände)
+Mac und Linux (paket/mac.sh und paket/linux.sh laden genau diese Stände)
 https://github.com/libsdl-org/SDL/tree/4efb4a0d95e8187a77f2574d197e6843e483c5bf
 https://github.com/pnggroup/libpng/tree/3061454d980de7d53608f594194cfac722721d2a
 https://github.com/freetype/freetype/tree/0a0221a1347e2f1e07c395263540026e9a0aa7c7

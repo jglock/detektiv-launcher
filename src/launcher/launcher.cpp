@@ -310,8 +310,10 @@ static void SDLCALL dialogClosed(void *userdata, const char *const *files, int f
 	SDL_Event event;
 	SDL_zero(event);
 	event.type = (Uint32)(uintptr)userdata;
-	if (!files)
+	if (!files) {
 		SDL_Log("File dialog: %s", SDL_GetError());
+		event.user.code = 1;
+	}
 	event.user.data1 = files && files[0] ? SDL_strdup(files[0]) : nullptr;
 	SDL_PushEvent(&event);
 }
@@ -403,7 +405,7 @@ Common::String Window::updateLabel() const {
 	case Update::kCheckFailed:
 		return "Update-Suche fehlgeschlagen";
 	case Update::kAvailable:
-#ifdef MACOSX
+#ifndef WIN32
 		return "Update auf " + _update->newVersion() + " laden";
 #else
 		return "Update auf " + _update->newVersion() + " installieren";
@@ -787,6 +789,8 @@ bool Window::run() {
 				SDL_free(event.user.data1);
 			}
 			show();
+			if (event.user.code == 1) // for example on Linux without a desktop portal and zenity
+				Host::showError("Das Auswahlfenster lässt sich nicht öffnen. Du kannst das CD-Abbild stattdessen auf das Fenster des Launchers ziehen.");
 			continue;
 		}
 		if (event.type == _updateEvent) {

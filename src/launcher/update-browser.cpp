@@ -18,9 +18,10 @@
  */
 
 
-// Updates on macOS: the launcher looks for them and lets the browser load the
-// package. An app from the internet that is not signed by Apple cannot replace
-// itself reliably, so the player does that.
+// Updates on macOS and Linux: the launcher looks for them and lets the browser
+// load the package. An app from the internet that is not signed by Apple cannot
+// replace itself reliably, so the player does that. On Linux the folder can be
+// anywhere, so it works the same way there.
 
 #ifndef WIN32
 
@@ -28,6 +29,9 @@
 #define SDL_MAIN_HANDLED
 
 #include <curl/curl.h>
+#ifdef __linux__
+#include <dlfcn.h>
+#endif
 
 #include <atomic>
 #include <memory>
@@ -80,8 +84,62 @@ static size_t receive(char *data, size_t size, size_t count, void *user) {
 	return size * count;
 }
 
+#ifdef __linux__
+// Every distribution has libcurl, but under different names and with different
+// symbol versions. Without it the launcher works, it only finds no updates.
+struct Curl {
+	decltype(&::curl_global_init) globalInit = nullptr;
+	decltype(&::curl_easy_init) init = nullptr;
+	decltype(&::curl_easy_setopt) setopt = nullptr;
+	decltype(&::curl_easy_perform) perform = nullptr;
+	decltype(&::curl_easy_getinfo) getinfo = nullptr;
+	decltype(&::curl_easy_cleanup) cleanup = nullptr;
+	bool loaded = false;
+
+	Curl() {
+		void *library = nullptr;
+		for (const char *name : { "libcurl.so.4", "libcurl-gnutls.so.4", "libcurl-nss.so.4" }) {
+			library = dlopen(name, RTLD_NOW | RTLD_LOCAL);
+			if (library)
+				break;
+		}
+		if (!library)
+			return;
+		loaded = find(library, "curl_global_init", globalInit) && find(library, "curl_easy_init", init)
+			&& find(library, "curl_easy_setopt", setopt) && find(library, "curl_easy_perform", perform)
+			&& find(library, "curl_easy_getinfo", getinfo) && find(library, "curl_easy_cleanup", cleanup);
+	}
+
+private:
+	template<class T>
+	static bool find(void *library, const char *name, T &function) {
+		function = (T)dlsym(library, name);
+		return function != nullptr;
+	}
+};
+
+static const Curl &library() {
+	static const Curl curl;
+	return curl;
+}
+
+// The macros of curl.h that check the arguments would hide these names
+#undef curl_easy_setopt
+#undef curl_easy_getinfo
+#define curl_global_init library().globalInit
+#define curl_easy_init library().init
+#define curl_easy_setopt library().setopt
+#define curl_easy_perform library().perform
+#define curl_easy_getinfo library().getinfo
+#define curl_easy_cleanup library().cleanup
+#endif
+
 void Update::Job::Shared::run() {
+#ifdef __linux__
+	CURL *curl = library().loaded ? curl_easy_init() : nullptr;
+#else
 	CURL *curl = curl_easy_init();
+#endif
 	if (curl) {
 		curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
 		curl_easy_setopt(curl, CURLOPT_USERAGENT, kProgramVersion); // GitHub wants a name from every program
@@ -106,6 +164,12 @@ void Update::Job::Shared::run() {
 
 Update::Update(uint32 event) : _job(new Job) {
 	_job->shared->event = event;
+#ifdef __linux__
+	if (!library().loaded) {
+		warning("libcurl not found, no search for updates");
+		return;
+	}
+#endif
 	curl_global_init(CURL_GLOBAL_DEFAULT);
 }
 
@@ -169,8 +233,12 @@ void Update::load() {
 	if (SDL_OpenURL(_url.c_str())) {
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Detektiv Launcher",
 			"Dein Browser lädt jetzt die neue Version.\n\n"
+#ifdef __linux__
+			"Beende danach den Detektiv Launcher, entpacke die geladene Datei und nimm ab jetzt den neuen Ordner. "
+#else
 			"Beende danach den Detektiv Launcher, öffne die geladene ZIP-Datei und ersetze die alte App durch die neue. "
 			"Beim ersten Start musst du sie wieder in den Systemeinstellungen freigeben, wie in der Anleitung beschrieben. "
+#endif
 			"Deine Spielstände bleiben erhalten.", nullptr);
 	} else {
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Detektiv Launcher", "Der Browser lässt sich nicht öffnen.", nullptr);

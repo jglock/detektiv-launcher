@@ -1,0 +1,60 @@
+Detektiv Launcher für Linux
+===========================
+
+Inoffizielles Programm. Spielt "TKKG 1: Katjas Geheimnis" auf heutigen PCs mit Linux
+(64 Bit, Ubuntu 22.04 oder ähnlich neu). Für das Steam Deck ist es gedacht, wurde
+dort aber noch nicht ausprobiert.
+Das Spiel selbst ist nicht enthalten. Du brauchst deine Original-CD.
+
+Spielen
+-------
+1. Das Archiv in einen eigenen Ordner entpacken.
+2. "detektiv-launcher" starten, mit einem Doppelklick oder im Terminal mit
+   ./detektiv-launcher
+   Fragt das System nach, wähle "Ausführen".
+3. Das Abbild deiner CD auswählen (ISO, BIN/CUE, IMG oder MDF) oder ins Fenster
+   ziehen. Mit "Ordner oder CD-Laufwerk" geht auch eine eingelegte CD.
+4. Auf "Spielen" klicken.
+
+Öffnet sich kein Fenster zum Auswählen, starte das Spiel so:
+./detektiv-launcher --game "/Pfad/zu/TKKG 1.iso"
+
+Steam Deck
+----------
+1. In den Desktop-Modus wechseln, das Archiv und das Abbild deiner CD aufs Deck
+   kopieren und das Archiv entpacken.
+2. Den Launcher dort einmal starten und das Abbild auswählen. Er merkt es sich.
+3. In Steam "Spiel hinzufügen > Steam-fremdes Spiel hinzufügen" wählen und
+   "detektiv-launcher" aussuchen. Danach steht er auch im Spielmodus bereit.
+Gespielt wird mit der Maus, also mit Trackpad oder Touchscreen. Für den Namen im
+Ausweis öffnest du die Bildschirmtastatur mit STEAM + X.
+
+Im Spiel
+--------
+F11 oder Alt+Eingabe wechselt zwischen Fenster und Vollbild.
+Die Sprache (Deutsch oder Englisch) wählst du im Spiel über die Flaggen.
+Drucken ist noch nicht möglich.
+
+Spielstände, Einstellungen und Protokoll liegen in deinem Benutzerordner unter
+.local/share/Detektiv Launcher
+oder in einem Ordner "spielstaende" neben dem Programm, falls du dort einen anlegst.
+
+Wenn etwas nicht klappt, hilft die Datei "detektiv-launcher.log" aus diesem Ordner.
+
+Updates
+-------
+Der Launcher fragt beim Start auf GitHub nach einer neuen Version und zeigt sie
+oben rechts an. Der Knopf lädt sie mit deinem Browser, danach entpackst du sie und
+nimmst den neuen Ordner. Spielstände und Einstellungen im Benutzerordner bleiben
+dabei erhalten, einen Ordner "spielstaende" kopierst du in den neuen Ordner.
+Die Suche beim Start kannst du im Launcher abschalten.
+
+Lizenz
+------
+Freie Software unter der GNU General Public License, Version 3 oder neuer.
+Ohne jede Garantie. Alle Lizenztexte liegen im Ordner "lizenzen".
+Die Engine beruht auf ScummVM, dem Werk des ScummVM-Teams.
+Teile dieser Software: Copyright The FreeType Project (www.freetype.org).
+Diese Software beruht zum Teil auf der Arbeit der Independent JPEG Group.
+Dieses Projekt gehört nicht zu ScummVM und steht in keiner Verbindung zu den
+Rechteinhabern von TKKG.
