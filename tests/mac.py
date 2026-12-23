@@ -96,5 +96,6 @@ GitHub.paket = "Windows-x64"
 ende, log = lauf("update-windows", ["Wait", "540,34"], "--update-url", adresse)
 pruefe("Das Windows-Paket wird nicht angeboten", ende == 0 and "Update: " not in log and "failed" not in log, (ende, log))
 ende, log = lauf("update-github", ["Wait"], "--update-url", GITHUB)
-pruefe("Das echte GitHub antwortet", ende == 0 and "failed" not in log, (ende, log))
+# 403 und 429 heißen, dass von dieser Adresse schon zu viele Anfragen kamen. Die Rechner von GitHub teilen sich ihre.
+pruefe("Das echte GitHub antwortet", ende == 0 and ("failed" not in log or "status 403" in log or "status 429" in log), (ende, log))
 sys.exit(1 if fehler else 0)
