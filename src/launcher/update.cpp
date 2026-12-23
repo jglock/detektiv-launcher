@@ -442,6 +442,10 @@ void Update::readRelease(const std::string &answer) {
 		tag.deleteChar(0);
 	if (tag.empty() || strspn(tag.c_str(), "0123456789.") != tag.size() || tag.size() > 20)
 		return;
+	if (tag == version()) {
+		_notes = textOf(release, "body");
+		_notesVersion = tag;
+	}
 	if (!newer(tag.c_str(), version().c_str())) {
 		_state = kCurrent;
 		return;
@@ -467,6 +471,8 @@ void Update::readRelease(const std::string &answer) {
 		_digest = digest.substr(7);
 		_digest.toLowercase();
 		_newVersion = tag;
+		_notes = textOf(release, "body");
+		_notesVersion = tag;
 		_state = kAvailable;
 		return;
 	}

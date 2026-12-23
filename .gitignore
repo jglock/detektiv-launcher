@@ -25,3 +25,8 @@ __pycache__/
 /SDL3.dll
 /spielstaende/
 /tkkg-update-temp/
+/Update ausprobieren.bat
+# Kommen mit einem Update in diesen Ordner
+/LIESMICH.txt
+/recomplauncher.json
+/lizenzen/

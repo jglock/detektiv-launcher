@@ -34,7 +34,7 @@ ORDNER = os.path.join(ZIEL, "TKKG für Übung")
 PROGRAMM = os.path.join(ORDNER, "TKKG-Launcher.exe")
 BIBLIOTHEK = os.path.join(ORDNER, "SDL3.dll")
 TEMP = os.path.join(ORDNER, "tkkg-update-temp")
-UPDATE, SUCHEN = "540,34", "100,424"  # Mitte der Knöpfe
+UPDATE, SUCHEN, NOTIZEN = "540,34", "100,424", "540,424"  # Mitte der Knöpfe
 fehler = 0
 KERNEL = ctypes.WinDLL("kernel32")
 KERNEL.OpenProcess.restype = ctypes.c_void_p
@@ -63,6 +63,9 @@ DLL_NEU = DLL_ALT + b"neu"
 DATEN = {"spielstaende/einstellungen.ini": "[tkkg1]\r\ncd=C:\\Spiele\\Müller\\TKKG 1.iso\r\n[anzeige]\r\nvollbild=ja\r\n".encode(),
          "spielstaende/tkkg1-SCORE.DXR": bytes(range(256)) * 500,
          "Eigene Notiz.txt": b"bleibt"}
+
+
+NEUES = """## Größere Änderungen\r\n\r\n- **Fett** und `Code` und ein [Verweis](https://example.com/x) in einem Punkt, der lang genug ist, um in die nächste Zeile zu rutschen\r\n  - Unterpunkt 🎉\r\n\r\n\r\nEin Absatz.\r\n""" + "".join(f"- Punkt {i}\r\n" for i in range(1, 30))
 
 
 class GitHub(http.server.BaseHTTPRequestHandler):
@@ -106,7 +109,7 @@ def paket(*mehr, version="9.9.9", ohne=(), pruefsumme=None):
                 archiv.writestr(name, inhalt)
     GitHub.paket = lies(datei)
     GitHub.status, GitHub.haenger = 200, False
-    GitHub.antwort = json.dumps({"tag_name": "v" + version, "name": "Ä", "assets": [
+    GitHub.antwort = json.dumps({"tag_name": "v" + version, "name": "Ä", "body": NEUES, "assets": [
         {"name": "Quelltext.zip", "size": 1, "browser_download_url": "x"},
         {"name": f"TKKG-Launcher-v{version}-Windows-x64.zip", "size": len(GitHub.paket), "browser_download_url": ADRESSE + "/paket",
          "digest": "sha256:" + (pruefsumme or hashlib.sha256(GitHub.paket).hexdigest())}]}).encode()
@@ -176,9 +179,16 @@ def stand():
             "alt" if dll == DLL_ALT else "neu" if dll == DLL_NEU else "kaputt")
 
 
+def bild(name):
+    return lies(os.path.join(ZIEL, name))
+
+
 def daten_gut():
-    # Der Launcher ergänzt seine Einstellungen nur, wenn man etwas umstellt
-    return all(lies(os.path.join(ORDNER, name)) == inhalt for name, inhalt in DATEN.items())
+    # Seine eigenen Einstellungen darf der Launcher ergänzen, aber keine verlieren
+    def gleich(name, inhalt):
+        jetzt = lies(os.path.join(ORDNER, name))
+        return set(inhalt.split()) <= set(jetzt.split()) if name.endswith(".ini") else jetzt == inhalt
+    return all(gleich(name, inhalt) for name, inhalt in DATEN.items())
 
 
 def pruefe(name, gut):
@@ -196,6 +206,11 @@ def funktionen():
     installiere()
     paket()
     lauf(["Wait"], bild="verfuegbar.png")
+    lauf(["Wait", NOTIZEN], bild="notizen.png")
+    lauf(["Wait", NOTIZEN, "End"], bild="notizen-ende.png")
+    lauf(["Wait", NOTIZEN, "Escape"], bild="notizen-zu.png")
+    pruefe("Neuigkeiten öffnen, blättern und schließen", bild("notizen.png") != bild("notizen-ende.png")
+           and bild("notizen-zu.png") == bild("verfuegbar.png"))
     pruefe("Neue Version wird nur gemeldet", stand() == ("alt", "alt") and [a for a, _ in GitHub.anfragen] == ["/latest"])
     pruefe("Anfrage enthält nur Programm und Version", GitHub.anfragen[0][1] == "TKKG-Launcher/" + VERSION.decode())
     lauf(["Wait", UPDATE, "Wait"], bild="danach.png")
@@ -204,6 +219,13 @@ def funktionen():
     pruefe("Neues Programm startet danach und sucht selbst", GitHub.anfragen[-1] == ("/latest", "TKKG-Launcher/9.9.9"))
     pruefe("Spielstände, Einstellungen und eigene Dateien unverändert", daten_gut())
     pruefe("Temporärer Ordner ist weg", not os.path.exists(TEMP))
+
+    lauf(["Wait"], bild="spaeter.png")
+    schreib(os.path.join(ORDNER, "spielstaende/einstellungen.ini"), DATEN["spielstaende/einstellungen.ini"])
+    lauf(["Wait"], bild="erster-start.png")
+    lauf(["Wait"], bild="zweiter-start.png")
+    pruefe("Neuigkeiten erscheinen nach dem Update genau einmal", bild("erster-start.png") != bild("zweiter-start.png")
+           and bild("spaeter.png") == bild("zweiter-start.png") and b"gesehen=9.9.9" in lies(os.path.join(ORDNER, "spielstaende/einstellungen.ini")))
 
     installiere()
     for name, version in ("Gleiche Version", VERSION.decode()), ("Ältere Version", "0.9.12"):

@@ -57,6 +57,7 @@ enum Control {
 	kSmooth,
 	kVolume,
 	kUpdateCheck,
+	kNotes,
 	kUpdate,
 	kControls,
 	kNoControl = kControls
@@ -81,6 +82,18 @@ static const Color kDim        = { 178, 178, 188 };
 static const Color kGood       = { 140, 214, 130 };
 static const Color kBad        = { 255, 170, 110 };
 static const Color kFocus      = { 255, 255, 255 };
+
+/** A line of the release notes, already wrapped. */
+struct NoteLine {
+	Common::U32String text;
+	bool heading;
+	bool bullet;    ///< first line of a list item
+	int indent;
+};
+
+static const Common::Rect kNotesText(48, 160, 632, 380);
+static const int kNotesLine = 20;
+static const int kNotesVisible = 11;
 
 class Window {
 public:
@@ -112,6 +125,12 @@ private:
 	void savePicture();
 
 	void draw();
+	void openNotes();
+	void closeNotes();
+	/** Turns the Markdown of the release notes into lines that fit the window. */
+	void layOutNotes();
+	void scrollNotes(int lines);
+	void drawNotes();
 	void show();
 	int px(int value) const { return (int)(value * _scale + 0.5f); }
 	uint32 color(const Color &c) const { return _picture.format.RGBToColor(c.r, c.g, c.b); }
@@ -133,6 +152,10 @@ private:
 	Uint32 _updateEvent = 0;
 	uint _testPosition = 0;
 	bool _testWaiting = false;
+	bool _showNotes = false;
+	Common::Array<NoteLine> _noteLines;
+	int _noteTop = 0;
+	Common::String _seenVersion;  ///< last version whose notes were shown
 	bool _updateCheck = true;  ///< look for updates at the start
 	Common::ScopedPtr<Update> _update;
 	float _scale = 1;
@@ -158,6 +181,7 @@ const Common::Rect Window::kRects[kControls] = {
 	Common::Rect(152, 372, 330, 404),
 	Common::Rect(452, 372, 608, 404),
 	Common::Rect(24, 408, 330, 440),
+	Common::Rect(424, 408, 656, 440),
 	Common::Rect(424, 18, 656, 50)
 };
 
@@ -245,6 +269,10 @@ void Window::loadSettings() {
 		_updateCheck = false;
 	if (_settings.getKey("lautstaerke", "ton", value))
 		g_options.volume = CLIP(atoi(value.c_str()), 0, 100);
+	// The first version that remembers this is 1.1.0, so settings without it come from before an update
+	_seenVersion = Update::version();
+	if (file.exists() && !_settings.getKey("gesehen", "updates", _seenVersion))
+		_seenVersion.clear();
 	Common::String path = g_options.gamePath;
 	if (path.empty())
 		_settings.getKey("cd", "tkkg1", path);
@@ -260,6 +288,7 @@ void Window::saveSettings() {
 	_settings.setKey("vollbild", "anzeige", g_options.fullscreen ? "ja" : "nein");
 	_settings.setKey("weich", "anzeige", g_options.smooth ? "ja" : "nein");
 	_settings.setKey("suchen", "updates", _updateCheck ? "ja" : "nein");
+	_settings.setKey("gesehen", "updates", _seenVersion);
 	_settings.setKey("lautstaerke", "ton", Common::String::format("%d", g_options.volume));
 	if (!_settings.saveToFile(_settingsFile))
 		warning("Cannot save the settings");
@@ -330,6 +359,12 @@ bool Window::activate(Control control) {
 		_updateCheck = !_updateCheck;
 		saveSettings();
 		break;
+	case kNotes:
+		if (_showNotes)
+			closeNotes();
+		else
+			openNotes();
+		break;
 	case kUpdate:
 		if (_update->state() == Update::kAvailable)
 			_update->load();
@@ -343,7 +378,11 @@ bool Window::activate(Control control) {
 }
 
 bool Window::enabled(Control control) const {
+	if (_showNotes && control != kNotes && control != kUpdate)
+		return false; // hidden behind the notes
 	switch (control) {
+	case kNotes:
+		return _showNotes || !_update->notes().empty();
 	case kPlay:
 		return _status == Game::kPlayable && _update->state() != Update::kLoading;
 	case kUpdateCheck:
@@ -380,11 +419,133 @@ bool Window::updateChanged() {
 		if (problem.empty())
 			return true;
 	}
+	// Once after an update, as soon as GitHub has answered
+	if (_seenVersion != Update::version() && _update->notesVersion() == Update::version()) {
+		_seenVersion = Update::version();
+		saveSettings();
+		openNotes();
+	}
 	if (!problem.empty()) {
 		show();
 		Host::showError(problem);
 	}
 	return false;
+}
+
+// --- Release notes --------------------------------------------------------------
+
+void Window::openNotes() {
+	if (_update->notes().empty())
+		return;
+	_showNotes = true;
+	_focus = kNotes;
+	_noteTop = 0;
+	layOutNotes();
+}
+
+void Window::closeNotes() {
+	_showNotes = false;
+}
+
+/** Leaves out marks for bold text and code and keeps only the words of a link. */
+static Common::U32String plainText(const Common::U32String &source) {
+	Common::U32String result;
+	for (uint i = 0; i < source.size(); i++) {
+		const uint32 c = source[i];
+		if (c == '`' || (c == '*' && i + 1 < source.size() && source[i + 1] == '*')) {
+			i += c == '*';
+			continue;
+		}
+		if (c == '[') {
+			uint end = i + 1;
+			while (end < source.size() && source[end] != ']')
+				end++;
+			uint close = end + 1;
+			if (close < source.size() && source[close] == '(') {
+				while (close < source.size() && source[close] != ')')
+					close++;
+				if (close < source.size()) {
+					result += plainText(source.substr(i + 1, end - i - 1));
+					i = close;
+					continue;
+				}
+			}
+		}
+		// The font has no emoji
+		if (c >= 32 && c < 0x10000 && c != 0xFE0F && c != 0x200D)
+			result += c;
+	}
+	return result;
+}
+
+void Window::layOutNotes() {
+	_noteLines.clear();
+	const Common::U32String notes = _update->notes().decode();
+	Common::U32String source;
+	for (uint i = 0; i <= notes.size() && _noteLines.size() < 2000; i++) {
+		if (i < notes.size() && notes[i] != '\n') {
+			if (notes[i] != '\r')
+				source += notes[i];
+			continue;
+		}
+		uint start = 0;
+		while (start < source.size() && source[start] == ' ')
+			start++;
+		NoteLine line = { Common::U32String(), false, false, 0 };
+		uint marks = start;
+		while (marks < source.size() && source[marks] == '#')
+			marks++;
+		if (marks > start && marks < source.size() && source[marks] == ' ') {
+			line.heading = true;
+			start = marks + 1;
+		} else if (start + 1 < source.size() && (source[start] == '-' || source[start] == '*' || source[start] == '+') && source[start + 1] == ' ') {
+			line.bullet = true;
+			line.indent = 16 + (start >= 2 ? 16 : 0);
+			start += 2;
+		}
+		const Common::U32String text = plainText(source.substr(start));
+		source.clear();
+		Common::Array<Common::U32String> wrapped;
+		if (!text.empty())
+			(line.heading ? *_strong : *_normal).wordWrapText(text, px(kNotesText.width() - line.indent - 16), wrapped);
+		// One empty line is enough, and none at the start
+		if (wrapped.empty() && (_noteLines.empty() || _noteLines.back().text.empty()))
+			continue;
+		if (wrapped.empty())
+			_noteLines.push_back(line);
+		for (const Common::U32String &part : wrapped) {
+			line.text = part;
+			_noteLines.push_back(line);
+			line.bullet = false;
+		}
+	}
+	while (!_noteLines.empty() && _noteLines.back().text.empty())
+		_noteLines.pop_back();
+	scrollNotes(0);
+}
+
+void Window::scrollNotes(int lines) {
+	_noteTop = CLIP<int>(_noteTop + lines, 0, MAX<int>(0, (int)_noteLines.size() - kNotesVisible));
+}
+
+void Window::drawNotes() {
+	box(Common::Rect(24, 92, kWidth - 24, 392), kCard);
+	text(*_heading, Common::U32String("Neu in Version " + _update->notesVersion()), Common::Rect(48, 110, kWidth - 48, 140), kText);
+	for (int i = 0; i < kNotesVisible && _noteTop + i < (int)_noteLines.size(); i++) {
+		const NoteLine &line = _noteLines[_noteTop + i];
+		const Common::Rect rect(kNotesText.left + line.indent, kNotesText.top + i * kNotesLine,
+		                        kNotesText.right - 16, kNotesText.top + (i + 1) * kNotesLine);
+		if (line.bullet)
+			box(Common::Rect(rect.left - 12, rect.top + 8, rect.left - 7, rect.top + 13), kDim);
+		text(line.heading ? *_strong : *_normal, line.text, rect, kText);
+	}
+	const int count = _noteLines.size();
+	if (count > kNotesVisible) {
+		const int height = kNotesText.height();
+		const int top = kNotesText.top + height * _noteTop / count;
+		box(Common::Rect(kNotesText.right - 6, kNotesText.top, kNotesText.right, kNotesText.bottom), kButton);
+		box(Common::Rect(kNotesText.right - 6, top, kNotesText.right, top + height * kNotesVisible / count), kDim);
+	}
 }
 
 void Window::setVolume(int percent) {
@@ -481,6 +642,15 @@ void Window::draw() {
 	else
 		text(*_normal, Common::U32String("Updates über RecompLauncher"), kRects[kUpdate], kText, Graphics::kTextAlignRight);
 
+	if (enabled(kNotes))
+		button(kNotes, _showNotes ? "Zurück" : ("Neu in Version " + _update->notesVersion()).c_str());
+	text(*_normal, Common::U32String("Version " + Update::version()),
+	     Common::Rect(500, 474, kWidth - 24, 494), kDim, Graphics::kTextAlignRight);
+	if (_showNotes) {
+		drawNotes();
+		return;
+	}
+
 	box(Common::Rect(24, 92, kWidth - 24, 342), kCard);
 	text(*_heading, Common::U32String("TKKG 1: Katjas Geheimnis"), Common::Rect(48, 114, 440, 144), kText);
 	text(*_normal, Common::U32String(Game::describe(_status)), Common::Rect(48, 148, 440, 170),
@@ -515,8 +685,6 @@ void Window::draw() {
 	     Common::Rect(24, 454, kWidth - 24, 474), kDim);
 	text(*_normal, Common::U32String("Im Spiel wechselt F11 zwischen Fenster und Vollbild."),
 	     Common::Rect(24, 474, kWidth - 24, 494), kDim);
-	text(*_normal, Common::U32String("Version " + Update::version()),
-	     Common::Rect(500, 474, kWidth - 24, 494), kDim, Graphics::kTextAlignRight);
 }
 
 void Window::show() {
@@ -630,15 +798,23 @@ bool Window::run() {
 		case SDL_EVENT_QUIT:
 			return false;
 		case SDL_EVENT_DROP_FILE:
+			closeNotes();
 			choose(event.drop.data);
 			break;
 		case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
 			loadFonts();
+			if (_showNotes)
+				layOutNotes();
 			break;
 		case SDL_EVENT_WINDOW_EXPOSED:
 			break;
 		case SDL_EVENT_WINDOW_MOUSE_LEAVE:
 			_hot = kNoControl;
+			break;
+		case SDL_EVENT_MOUSE_WHEEL:
+			if (!_showNotes)
+				continue;
+			scrollNotes(event.wheel.y > 0 ? -3 : event.wheel.y < 0 ? 3 : 0);
 			break;
 		case SDL_EVENT_MOUSE_MOTION: {
 			if (_pressed == kVolume) {
@@ -656,6 +832,8 @@ bool Window::run() {
 				continue;
 			_keyboard = false;
 			_pressed = controlAt(event.button.x, event.button.y);
+			if (!enabled(_pressed))
+				_pressed = kNoControl;
 			if (_pressed == kVolume)
 				dragVolume(event.button.x);
 			break;
@@ -669,6 +847,27 @@ bool Window::run() {
 			_pressed = kNoControl;
 			break;
 		case SDL_EVENT_KEY_DOWN:
+			if (_showNotes) {
+				int lines = 0;
+				switch (event.key.key) {
+				case SDLK_UP: lines = -1; break;
+				case SDLK_DOWN: lines = 1; break;
+				case SDLK_PAGEUP: lines = 1 - kNotesVisible; break;
+				case SDLK_PAGEDOWN: lines = kNotesVisible - 1; break;
+				case SDLK_HOME: lines = -10000; break;
+				case SDLK_END: lines = 10000; break;
+				case SDLK_ESCAPE:
+					closeNotes();
+					show();
+					continue;
+				default: break;
+				}
+				if (lines) {
+					scrollNotes(lines);
+					show();
+					continue;
+				}
+			}
 			if (event.key.repeat && _focus != kVolume)
 				continue;
 			switch (event.key.key) {

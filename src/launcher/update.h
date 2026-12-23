@@ -62,6 +62,10 @@ public:
 	int progress() const;
 	const Common::String &newVersion() const { return _newVersion; }
 
+	/** What is new in the version of notesVersion(), as Markdown; empty if unknown. */
+	const Common::String &notes() const { return _notes; }
+	const Common::String &notesVersion() const { return _notesVersion; }
+
 	/** Removes what an earlier update left behind and looks for a release if wanted. */
 	void check(bool look);
 	void load();
@@ -78,7 +82,7 @@ private:
 	Job *_job;
 	State _state = kIdle;
 	bool _busy = false;
-	Common::String _newVersion, _url, _digest;
+	Common::String _newVersion, _url, _digest, _notes, _notesVersion;
 	int64 _size = 0;
 };
 

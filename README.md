@@ -30,9 +30,13 @@ Der Launcher prüft die geladene Datei mit der Prüfsumme von GitHub. Ersetzt we
 
 So entsteht ein Release, das der Launcher findet (nur in einem öffentlichen Repository, denn er meldet sich nicht an):
 
-1. Version in `src/version.h` erhöhen.
+1. Version in `src/version.h` erhöhen und `paket/NEUES.md` neu schreiben.
 2. `make paket` ausführen.
-3. Auf GitHub ein Release mit dem Tag `v` und der Version anlegen, zum Beispiel `v1.1.0`, und die ZIP-Datei unter ihrem Namen anhängen. Vorabversionen bietet der Launcher nicht an.
+3. Auf GitHub ein Release mit dem Tag `v` und der Version anlegen, zum Beispiel `v1.1.0`, und die ZIP-Datei unter ihrem Namen anhängen. Als Beschreibung den Text aus `paket/NEUES.md` einfügen. Vorabversionen bietet der Launcher nicht an.
+
+Den Text des Releases zeigt der Launcher unter "Neu in Version ..." an, nach einem Update einmal von selbst. Er versteht einfaches Markdown: Überschriften, Listen, Fettdruck und Links. Der Text für die aktuelle Version steht in `paket/NEUES.md`.
+
+`python tests/ausprobieren.py` startet den Launcher mit einem nachgebauten GitHub, das die Version aus `build/paket/` anbietet. So lässt sich ein Update ohne Release von Hand ausprobieren.
 
 ## Aufbau
 
