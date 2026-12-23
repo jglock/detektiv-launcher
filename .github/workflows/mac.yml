@@ -18,7 +18,7 @@ jobs:
         with:
           persist-credentials: false
       - run: bash paket/mac.sh
-      - run: python3 tests/mac.py "$(echo build/paket/*/TKKG\ Launcher.app)" build/pruefung
+      - run: python3 tests/mac.py "$(echo build/paket/*/Detektiv\ Launcher.app)" build/pruefung
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
@@ -42,7 +42,7 @@ jobs:
           name: mac-paket
           path: paket
       - run: ditto -x -k paket/paket/*.zip entpackt
-      - run: python3 tests/mac.py "$(echo entpackt/*/TKKG\ Launcher.app)" build/pruefung
+      - run: python3 tests/mac.py "$(echo entpackt/*/Detektiv\ Launcher.app)" build/pruefung
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
