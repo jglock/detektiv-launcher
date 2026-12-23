@@ -20,7 +20,7 @@ Ohne den Launcher startet das Spiel so:
 
 Mit "Mehrere Fragen bei einem Besuch stellen" kannst du Personen in TKKG 1 mehrmals befragen, ohne den Ort neu zu besuchen. Ohne den Haken verhält sich das Spiel wie das Original.
 
-Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du im Launcher ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um. Spielstände liegen im Benutzerordner unter `AppData\Roaming\TKKG Launcher` oder in einem Ordner `spielstaende` neben der EXE, falls es ihn gibt, mit `--data ORDNER` woanders. Alle Schalter stehen in `src/main.cpp`.
+Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du im Launcher ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um, auf dem Mac Cmd+F. Spielstände liegen im Benutzerordner unter `AppData\Roaming\TKKG Launcher` oder in einem Ordner `spielstaende` neben der EXE, falls es ihn gibt, mit `--data ORDNER` woanders. Auf dem Mac ist es `~/Library/Application Support/TKKG Launcher`. Alle Schalter stehen in `src/main.cpp`.
 
 ## Updates
 
@@ -28,11 +28,14 @@ Der Launcher fragt beim Start auf GitHub nach dem neuesten Release. Gibt es eine
 
 Der Launcher prüft die geladene Datei mit der Prüfsumme von GitHub. Ersetzt werden nur Dateien aus dem Paket, jede in einem Schritt und das Programm zuletzt. Nach einem Abbruch startet also immer eine vollständige Version, und das Update wird wieder angeboten. Spielstände und Einstellungen fasst es nicht an.
 
+Auf dem Mac lädt der Knopf die neue Version mit dem Browser, und der Spieler ersetzt die App selbst. Jedes System bietet nur sein eigenes Paket an.
+
 So entsteht ein Release, das der Launcher findet (nur in einem öffentlichen Repository, denn er meldet sich nicht an):
 
 1. Version in `src/version.h` erhöhen und `paket/NEUES.md` neu schreiben.
 2. `make paket` ausführen.
 3. Auf GitHub ein Release mit dem Tag `v` und der Version anlegen, zum Beispiel `v1.1.0`, und die ZIP-Datei unter ihrem Namen anhängen. Als Beschreibung den Text aus `paket/NEUES.md` einfügen. Vorabversionen bietet der Launcher nicht an.
+4. Für den Mac zusätzlich `TKKG-Launcher-v…-macOS.zip` unter ihrem Namen anhängen, sonst bietet der Launcher dort kein Update an.
 
 Den Text des Releases zeigt der Launcher unter "Neu in Version ..." an, nach einem Update einmal von selbst. Er versteht einfaches Markdown: Überschriften, Listen, Fettdruck und Links. Der Text für die aktuelle Version steht in `paket/NEUES.md`.
 
@@ -74,6 +77,18 @@ packt daraus die ZIP-Datei für andere PCs nach `build/paket/`, mit Lizenztexten
 
 Wer genau dieselbe Schrift wie in ScummVM sehen will, kopiert `classicmacfonts.dat` und `macgui.dat` aus dessen Ordner `dists/engine-data` nach `engine-data/` und übergibt den Ordner mit `--engine-data`. Ohne sie nimmt das Programm Liberation Sans. Mitgeliefert werden sie nicht, weil unklar ist, ob sie weitergegeben werden dürfen.
 
+### Mac
+
+`paket/mac.sh` baut auf einem Mac die ZIP-Datei `TKKG-Launcher-v…-macOS.zip`. Die App darin läuft auf Apple Silicon (ab macOS 11) und Intel (ab macOS 10.13). Das Skript lädt die Bibliotheken selbst als Quelltext und braucht nur die Befehlszeilenwerkzeuge von Xcode und CMake.
+
+Ohne eigenen Mac baut GitHub das Paket, danach liegt es bei dem Lauf unter "Artifacts":
+
+    gh workflow run mac.yml --ref ZWEIG
+
+Das geht, sobald `mac.yml` im Hauptzweig liegt. In einem privaten Repository zählt jede Minute zum Freikontingent von GitHub, deshalb startet der Bau nur von Hand.
+
+Die App ist nicht von Apple geprüft. Wie man sie beim ersten Start freigibt, steht in `paket/LIESMICH-Mac.txt`.
+
 ## Prüfen
 
     make pruefen SPIEL="C:/Pfad/zu/TKKG 1"
@@ -91,6 +106,8 @@ Mit der Umgebungsvariable `TKKG_PROGRAMM` prüfen alle Tests ein anderes Program
 `python tests/launcher.py ABBILD` prüft den Launcher, ohne ein Fenster zu zeigen.
 
 `make pruefen-update` prüft die Updates mit einem nachgebauten GitHub auf dem eigenen PC, auch mit kaputten Paketen und Abbrüchen mittendrin.
+
+`python3 tests/mac.py APP ORDNER` prüft auf einem Mac das fertige Paket ohne Spieldateien. GitHub macht das nach jedem Bau auf beiden Prozessoren.
 
 ## Lizenz
 
