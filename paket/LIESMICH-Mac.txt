@@ -1,4 +1,4 @@
-TKKG Launcher für den Mac
+﻿TKKG Launcher für den Mac
 =========================
 
 Spielt "TKKG 1: Katjas Geheimnis" auf heutigen Macs, mit Apple-Chip (ab macOS 11)

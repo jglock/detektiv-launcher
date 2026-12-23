@@ -20,7 +20,7 @@ ifeq ($(shell uname -s),Darwin)
 # LIBS is the folder with the libraries that paket/mac.sh has built
 PROGRAM  := $(BUILD)/tkkg-launcher
 CPPFLAGS += -DPOSIX -DMACOSX -isystem $(LIBS)/include -isystem $(LIBS)/include/freetype2
-CXXFLAGS += -std=gnu++11 -fno-operator-names $(WARNINGS)
+CXXFLAGS += -std=gnu++11 -fno-operator-names $(WARNINGS) -Wno-undefined-var-template
 LDLIBS   += $(LIBS)/lib/libSDL3.a $(LIBS)/lib/libfreetype.a $(LIBS)/lib/libpng16.a $(LIBS)/lib/libjpeg.a -lz -lcurl \
             $(filter-out -lSDL3 -L%,$(shell sed -n 's/^Libs[.a-z]*://p' $(LIBS)/lib/pkgconfig/sdl3.pc))
 # Only for Windows or for Intel processors
