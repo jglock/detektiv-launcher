@@ -1,4 +1,4 @@
-/* TKKG Launcher - standalone engine for the TKKG adventure games
+/* Detektiv Launcher - standalone engine for the TKKG adventure games
  *
  * Contains code derived from ScummVM. ScummVM is the legal property of its
  * developers, whose names are listed in scummvm/COPYRIGHT and scummvm/AUTHORS.
@@ -21,4 +21,4 @@
 #include "version.h"
 
 // In a file of its own, so that tests find the text exactly once in the program
-const char kProgramVersion[] = "TKKG-Launcher/" TKKG_VERSION;
+const char kProgramVersion[] = "Detektiv-Launcher/" TKKG_VERSION;

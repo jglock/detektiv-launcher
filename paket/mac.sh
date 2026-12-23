@@ -45,16 +45,16 @@ for ART in arm64 x86_64; do
 		touch "$LIBS/fertig"
 	fi
 	make -j "$KERNE" BUILD="build/$ART" LIBS="$LIBS" CXX="clang++ -arch $ART"
-	PROGRAMME+=("$BAU/tkkg-launcher")
+	PROGRAMME+=("$BAU/detektiv-launcher")
 done
 
-NAME=TKKG-Launcher-v$VERSION-macOS
+NAME=Detektiv-Launcher-v$VERSION-macOS
 ORDNER=$WURZEL/build/paket/$NAME
-APP="$ORDNER/TKKG Launcher.app"
+APP="$ORDNER/Detektiv Launcher.app"
 rm -rf "$ORDNER" "$ORDNER.zip"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$ORDNER/lizenzen/scummvm" "$ORDNER/lizenzen/bibliotheken"
-lipo -create "${PROGRAMME[@]}" -output "$APP/Contents/MacOS/TKKG Launcher"
-strip -S -x "$APP/Contents/MacOS/TKKG Launcher"
+lipo -create "${PROGRAMME[@]}" -output "$APP/Contents/MacOS/Detektiv Launcher"
+strip -S -x "$APP/Contents/MacOS/Detektiv Launcher"
 sed "s/@VERSION@/$VERSION/g" paket/Info.plist > "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist"
 

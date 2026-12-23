@@ -1,6 +1,6 @@
 """Prüft das Mac-Paket ohne Spieldateien: Start, Fenster, CD-Abbild lesen, Einstellungen, Updates.
 
-Aufruf auf einem Mac: python3 tests/mac.py "PFAD/TKKG Launcher.app" ZIELORDNER
+Aufruf auf einem Mac: python3 tests/mac.py "PFAD/Detektiv Launcher.app" ZIELORDNER
 
 Im Zielordner liegen danach die Bilder des Launchers. Ein kleines selbst gemachtes
 Abbild ersetzt die CD. Ob das Spiel läuft, lässt sich so nicht prüfen.
@@ -16,8 +16,8 @@ import threading
 
 APP = os.path.abspath(sys.argv[1])
 ZIEL = os.path.abspath(sys.argv[2])
-PROGRAMM = os.path.join(APP, "Contents", "MacOS", "TKKG Launcher")
-GITHUB = "https://api.github.com/repos/jglock/tkkg-launcher/releases/latest"
+PROGRAMM = os.path.join(APP, "Contents", "MacOS", "Detektiv Launcher")
+GITHUB = "https://api.github.com/repos/jglock/detektiv-launcher/releases/latest"
 fehler = 0
 
 
@@ -48,7 +48,7 @@ class GitHub(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         antwort = json.dumps({"tag_name": "v9.0.0", "body": "## Test\n\n- Für den **Mac**", "assets": [{
-            "name": f"TKKG-Launcher-v9.0.0-{self.paket}.zip", "size": 1000, "digest": "sha256:" + "0" * 64,
+            "name": f"Detektiv-Launcher-v9.0.0-{self.paket}.zip", "size": 1000, "digest": "sha256:" + "0" * 64,
             "browser_download_url": f"http://127.0.0.1/TKKG-{self.paket}.zip"}]}).encode()
         self.send_response(200)
         self.end_headers()

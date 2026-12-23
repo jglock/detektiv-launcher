@@ -1,4 +1,4 @@
-/* TKKG Launcher - standalone engine for the TKKG adventure games
+/* Detektiv Launcher - standalone engine for the TKKG adventure games
  *
  * Contains code derived from ScummVM. ScummVM is the legal property of its
  * developers, whose names are listed in scummvm/COPYRIGHT and scummvm/AUTHORS.
@@ -51,7 +51,7 @@ Options g_options;
 using Host::g_options;
 
 static const char *const kUsage =
-	"TKKG Launcher\n\n"
+	"Detektiv Launcher\n\n"
 	"Without --game the launcher opens.\n\n"
 	"--game PATH\tCD image (.iso, .cue, .bin) or folder with the files of the CD\n"
 	"--data FOLDER\tfolder for saves and settings\n"
@@ -211,7 +211,7 @@ static int run(const Common::StringArray &args) {
 	if (g_options.logFile.empty() && !g_options.headless) {
 		const Common::FSNode data(Common::Path(g_options.dataPath, Common::Path::kNativeSeparator));
 		if (data.exists() || data.createDirectory())
-			g_options.logFile = data.getChild("tkkg-launcher.log").getPath().toString(Common::Path::kNativeSeparator);
+			g_options.logFile = data.getChild("detektiv-launcher.log").getPath().toString(Common::Path::kNativeSeparator);
 	}
 	if (!g_options.logFile.empty())
 		system->setLogFile(g_options.logFile);

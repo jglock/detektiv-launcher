@@ -20,9 +20,9 @@ import time
 
 WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ORDNER = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else WURZEL
-PROGRAMM = os.path.join(ORDNER, "TKKG-Launcher.exe")
+PROGRAMM = os.path.join(ORDNER, "Detektiv-Launcher.exe")
 SICHERUNG = os.path.join(ORDNER, "laeufe", "alte-version")
-DATEIEN = ["TKKG-Launcher.exe", "SDL3.dll"]
+DATEIEN = ["Detektiv-Launcher.exe", "SDL3.dll"]
 KERNEL = ctypes.WinDLL("kernel32")
 KERNEL.OpenProcess.restype = ctypes.c_void_p
 KERNEL.CloseHandle.argtypes = [ctypes.c_void_p]
@@ -35,13 +35,13 @@ def lies(*pfad):
 
 
 def melde(text, frage=False):
-    return ctypes.windll.user32.MessageBoxW(None, text, "TKKG Launcher: Update ausprobieren", 0x24 if frage else 0x40) == 6
+    return ctypes.windll.user32.MessageBoxW(None, text, "Detektiv Launcher: Update ausprobieren", 0x24 if frage else 0x40) == 6
 
 
 def laeuft():
     nummern, groesse = (ctypes.c_ulong * 4096)(), ctypes.c_ulong()
     ctypes.windll.psapi.EnumProcesses(nummern, ctypes.sizeof(nummern), ctypes.byref(groesse))
-    pfade = [PROGRAMM, os.path.join(ORDNER, "tkkg-update-temp", "neu", "TKKG-Launcher.exe")]
+    pfade = [PROGRAMM, os.path.join(ORDNER, "tkkg-update-temp", "neu", "Detektiv-Launcher.exe")]
     gefunden = False
     for nummer in nummern[:groesse.value // 4]:
         prozess = KERNEL.OpenProcess(0x1000, False, nummer)
@@ -54,13 +54,13 @@ def laeuft():
 
 
 def version(pfad):
-    return re.search(rb"TKKG-Launcher/([0-9.]+)\0", lies(pfad)).group(1).decode()
+    return re.search(rb"Detektiv-Launcher/([0-9.]+)\0", lies(pfad)).group(1).decode()
 
 
 NEU = re.search(r'TKKG_VERSION "(.*)"', lies(WURZEL, "src", "version.h").decode()).group(1)
-NAME = f"TKKG-Launcher-v{NEU}-Windows-x64.zip"
+NAME = f"Detektiv-Launcher-v{NEU}-Windows-x64.zip"
 if laeuft():
-    melde("Der TKKG Launcher ist schon geöffnet. Schließe ihn und versuche es noch einmal.")
+    melde("Der Detektiv Launcher ist schon geöffnet. Schließe ihn und versuche es noch einmal.")
     sys.exit(1)
 if not os.path.exists(os.path.join(WURZEL, "build", "paket", NAME)):
     melde(f"Das Paket {NAME} fehlt. Es entsteht mit \"make paket\".")

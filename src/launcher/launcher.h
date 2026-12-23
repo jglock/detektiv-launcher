@@ -1,4 +1,4 @@
-/* TKKG Launcher - standalone engine for the TKKG adventure games
+/* Detektiv Launcher - standalone engine for the TKKG adventure games
  *
  * Contains code derived from ScummVM. ScummVM is the legal property of its
  * developers, whose names are listed in scummvm/COPYRIGHT and scummvm/AUTHORS.
@@ -17,8 +17,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef TKKG_LAUNCHER_LAUNCHER_H
-#define TKKG_LAUNCHER_LAUNCHER_H
+#ifndef DETEKTIV_LAUNCHER_LAUNCHER_H
+#define DETEKTIV_LAUNCHER_LAUNCHER_H
 
 namespace Launcher {
 

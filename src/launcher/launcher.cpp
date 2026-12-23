@@ -1,4 +1,4 @@
-/* TKKG Launcher - standalone engine for the TKKG adventure games
+/* Detektiv Launcher - standalone engine for the TKKG adventure games
  *
  * Contains code derived from ScummVM. ScummVM is the legal property of its
  * developers, whose names are listed in scummvm/COPYRIGHT and scummvm/AUTHORS.
@@ -202,7 +202,7 @@ bool Window::open() {
 		return false;
 	}
 	_scale = MAX(1.0f, SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay()));
-	_window = SDL_CreateWindow("TKKG Launcher", px(kWidth), px(kHeight), SDL_WINDOW_HIGH_PIXEL_DENSITY);
+	_window = SDL_CreateWindow("Detektiv Launcher", px(kWidth), px(kHeight), SDL_WINDOW_HIGH_PIXEL_DENSITY);
 	if (_window)
 		_renderer = SDL_CreateRenderer(_window, nullptr);
 	if (!_renderer) {
@@ -640,7 +640,7 @@ void Window::checkbox(Control control, bool checked, const char *label) {
 void Window::draw() {
 	_picture.fillRect(Common::Rect(_picture.w, _picture.h), color(kBackground));
 	box(Common::Rect(0, 0, kWidth, 68), kHeader);
-	text(*_title, Common::U32String("TKKG Launcher"), Common::Rect(24, 0, 400, 68), kText);
+	text(*_title, Common::U32String("Detektiv Launcher"), Common::Rect(24, 0, 400, 68), kText);
 	if (Update::allowed())
 		button(kUpdate, updateLabel().c_str());
 	else

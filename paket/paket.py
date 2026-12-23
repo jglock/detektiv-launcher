@@ -15,7 +15,7 @@ BIBLIOTHEKEN = ["freetype", "harfbuzz", "glib2", "graphite2", "brotli", "bzip2",
 
 
 def main(version, lizenzen):
-    name = f"TKKG-Launcher-v{version}-Windows-x64"
+    name = f"Detektiv-Launcher-v{version}-Windows-x64"
     ordner = os.path.join(WURZEL, "build", "paket", name)
     shutil.rmtree(ordner, ignore_errors=True)
     os.makedirs(ordner)
@@ -25,8 +25,8 @@ def main(version, lizenzen):
         os.makedirs(os.path.dirname(ziel), exist_ok=True)
         shutil.copyfile(os.path.join(WURZEL, quelle), ziel)
 
-    subprocess.run(["strip", "-o", os.path.join(ordner, "TKKG-Launcher.exe"),
-                    os.path.join(WURZEL, "build", "tkkg-launcher.exe")], check=True)
+    subprocess.run(["strip", "-o", os.path.join(ordner, "Detektiv-Launcher.exe"),
+                    os.path.join(WURZEL, "build", "detektiv-launcher.exe")], check=True)
     lege("build/SDL3.dll", "SDL3.dll")
     lege("paket/recomplauncher.json", "recomplauncher.json")
     lege("paket/LIESMICH.txt", "LIESMICH.txt")

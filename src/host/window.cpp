@@ -1,4 +1,4 @@
-/* TKKG Launcher - standalone engine for the TKKG adventure games
+/* Detektiv Launcher - standalone engine for the TKKG adventure games
  *
  * Contains code derived from ScummVM. ScummVM is the legal property of its
  * developers, whose names are listed in scummvm/COPYRIGHT and scummvm/AUTHORS.
@@ -75,7 +75,7 @@ bool Window::open(bool fullscreen) {
 	SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 	if (fullscreen)
 		flags |= SDL_WINDOW_FULLSCREEN;
-	_window = SDL_CreateWindow("TKKG Launcher", 640 * factor, 480 * factor, flags);
+	_window = SDL_CreateWindow("Detektiv Launcher", 640 * factor, 480 * factor, flags);
 	if (_window)
 		_renderer = SDL_CreateRenderer(_window, nullptr);
 	if (!_renderer) {
@@ -202,7 +202,7 @@ int Window::showMessage(const Common::U32String &text, const Common::U32StringAr
 	SDL_zero(box);
 	box.flags = SDL_MESSAGEBOX_INFORMATION | SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT;
 	box.window = _window;
-	box.title = "TKKG Launcher";
+	box.title = "Detektiv Launcher";
 	box.message = message.c_str();
 	box.numbuttons = data.size();
 	box.buttons = data.begin();
@@ -552,9 +552,19 @@ void preciseSleep(uint32 ms) {
 }
 
 Common::String defaultDataPath() {
-	char *path = SDL_GetPrefPath(nullptr, "TKKG Launcher");
+	char *path = SDL_GetPrefPath(nullptr, "Detektiv Launcher");
 	const Common::String result = path ? path : "";
 	SDL_free(path);
+	if (result.empty())
+		return result;
+	// Up to version 1.1.0 the program had another name. Take over its folder with the
+	// saves as long as the new one is empty, only then can it be removed.
+	const Common::String folder(result.c_str(), result.size() - 1);
+	const Common::String old = Common::String(folder.c_str(), folder.size() - strlen("Detektiv Launcher")) + "TKKG Launcher";
+	SDL_PathInfo info;
+	if (SDL_GetPathInfo(old.c_str(), &info) && info.type == SDL_PATHTYPE_DIRECTORY && SDL_RemovePath(folder.c_str())
+	    && !SDL_RenamePath(old.c_str(), folder.c_str()))
+		return old + result.lastChar();
 	return result;
 }
 
@@ -566,7 +576,7 @@ Common::String programPath() {
 void showError(const Common::String &text) {
 	fprintf(stderr, "%s\n", text.c_str());
 	if (!g_options.headless && g_options.testScript.empty() && g_options.launcherInput.empty())
-		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "TKKG Launcher", text.c_str(), nullptr);
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Detektiv Launcher", text.c_str(), nullptr);
 }
 
 class ThreadMutex final : public Common::MutexInternal {

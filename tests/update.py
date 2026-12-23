@@ -31,7 +31,7 @@ SAAT = sys.argv[3] if len(sys.argv) > 3 else ""
 WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZIEL = os.path.join(WURZEL, "laeufe", f"update-{TEIL}{SAAT}")
 ORDNER = os.path.join(ZIEL, "TKKG für Übung")
-PROGRAMM = os.path.join(ORDNER, "TKKG-Launcher.exe")
+PROGRAMM = os.path.join(ORDNER, "Detektiv-Launcher.exe")
 BIBLIOTHEK = os.path.join(ORDNER, "SDL3.dll")
 TEMP = os.path.join(ORDNER, "tkkg-update-temp")
 UPDATE, SUCHEN, NOTIZEN = "540,34", "100,424", "540,424"  # Mitte der Knöpfe
@@ -55,9 +55,9 @@ def schreib(pfad, inhalt):
 
 
 ALT = lies(durchlauf.PROGRAMM)
-VERSION = re.search(rb"TKKG-Launcher/([0-9.]+)\0", ALT).group(1)
-assert len(VERSION) == 5 and ALT.count(b"TKKG-Launcher/" + VERSION) == 1, "Der Test braucht eine Version wie 1.0.0"
-NEU = ALT.replace(b"TKKG-Launcher/" + VERSION, b"TKKG-Launcher/9.9.9")
+VERSION = re.search(rb"Detektiv-Launcher/([0-9.]+)\0", ALT).group(1)
+assert len(VERSION) == 5 and ALT.count(b"Detektiv-Launcher/" + VERSION) == 1, "Der Test braucht eine Version wie 1.0.0"
+NEU = ALT.replace(b"Detektiv-Launcher/" + VERSION, b"Detektiv-Launcher/9.9.9")
 DLL_ALT = lies(os.path.join(os.path.dirname(durchlauf.PROGRAMM), "SDL3.dll"))
 DLL_NEU = DLL_ALT + b"neu"
 DATEN = {"spielstaende/einstellungen.ini": "[tkkg1]\r\ncd=C:\\Spiele\\Müller\\TKKG 1.iso\r\n[anzeige]\r\nvollbild=ja\r\n".encode(),
@@ -100,7 +100,7 @@ ADRESSE = f"http://127.0.0.1:{server.server_port}"
 
 
 def paket(*mehr, version="9.9.9", ohne=(), pruefsumme=None):
-    dateien = {"TKKG-Launcher.exe": NEU, "SDL3.dll": DLL_NEU, "LIESMICH.txt": b"neu", "lizenzen/neu/x.txt": b"neu"}
+    dateien = {"Detektiv-Launcher.exe": NEU, "SDL3.dll": DLL_NEU, "LIESMICH.txt": b"neu", "lizenzen/neu/x.txt": b"neu"}
     dateien.update(mehr)
     datei = os.path.join(ZIEL, "paket.zip")
     with zipfile.ZipFile(datei, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as archiv:
@@ -111,7 +111,7 @@ def paket(*mehr, version="9.9.9", ohne=(), pruefsumme=None):
     GitHub.status, GitHub.haenger = 200, False
     GitHub.antwort = json.dumps({"tag_name": "v" + version, "name": "Ä", "body": NEUES, "assets": [
         {"name": "Quelltext.zip", "size": 1, "browser_download_url": "x"},
-        {"name": f"TKKG-Launcher-v{version}-Windows-x64.zip", "size": len(GitHub.paket), "browser_download_url": ADRESSE + "/paket",
+        {"name": f"Detektiv-Launcher-v{version}-Windows-x64.zip", "size": len(GitHub.paket), "browser_download_url": ADRESSE + "/paket",
          "digest": "sha256:" + (pruefsumme or hashlib.sha256(GitHub.paket).hexdigest())}]}).encode()
 
 
@@ -121,7 +121,7 @@ def installiere():
         if not os.path.exists(ORDNER):
             break
         time.sleep(0.1)
-    for name, inhalt in {"TKKG-Launcher.exe": ALT, "SDL3.dll": DLL_ALT, "LIESMICH.txt": b"alt", **DATEN}.items():
+    for name, inhalt in {"Detektiv-Launcher.exe": ALT, "SDL3.dll": DLL_ALT, "LIESMICH.txt": b"alt", **DATEN}.items():
         schreib(os.path.join(ORDNER, name), inhalt)
 
 
@@ -212,11 +212,11 @@ def funktionen():
     pruefe("Neuigkeiten öffnen, blättern und schließen", bild("notizen.png") != bild("notizen-ende.png")
            and bild("notizen-zu.png") == bild("verfuegbar.png"))
     pruefe("Neue Version wird nur gemeldet", stand() == ("alt", "alt") and [a for a, _ in GitHub.anfragen] == ["/latest"])
-    pruefe("Anfrage enthält nur Programm und Version", GitHub.anfragen[0][1] == "TKKG-Launcher/" + VERSION.decode())
+    pruefe("Anfrage enthält nur Programm und Version", GitHub.anfragen[0][1] == "Detektiv-Launcher/" + VERSION.decode())
     lauf(["Wait", UPDATE, "Wait"], bild="danach.png")
     pruefe("Update wird installiert", stand() == ("neu", "neu") and lies(os.path.join(ORDNER, "lizenzen/neu/x.txt")) == b"neu"
            and lies(os.path.join(ORDNER, "LIESMICH.txt")) == b"neu")
-    pruefe("Neues Programm startet danach und sucht selbst", GitHub.anfragen[-1] == ("/latest", "TKKG-Launcher/9.9.9"))
+    pruefe("Neues Programm startet danach und sucht selbst", GitHub.anfragen[-1] == ("/latest", "Detektiv-Launcher/9.9.9"))
     pruefe("Spielstände, Einstellungen und eigene Dateien unverändert", daten_gut())
     pruefe("Temporärer Ordner ist weg", not os.path.exists(TEMP))
 

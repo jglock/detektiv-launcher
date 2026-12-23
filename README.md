@@ -1,15 +1,15 @@
-# TKKG Launcher
+# Detektiv Launcher
 
-Eigenständige Engine für die TKKG-Abenteuer. Ziel ist ein Programm, das die Spieldaten von der eigenen CD oder ISO liest und die Spiele auf heutigen PCs ohne Zusatzprogramme abspielt.
+Inoffizielle, eigenständige Engine für TKKG 1: Katjas Geheimnis. Weitere TKKG-Spiele sollen folgen. Ziel ist ein Programm, das die Spieldaten von der eigenen CD oder ISO liest und die Spiele auf heutigen PCs ohne Zusatzprogramme abspielt.
 
 Spieldateien sind hier nicht enthalten. Man braucht das Originalspiel.
 
 ## Herunterladen
 
-Die fertigen Programme liegen unter [Releases](https://github.com/jglock/tkkg-launcher/releases/latest) im Abschnitt "Assets":
+Die fertigen Programme liegen unter [Releases](https://github.com/jglock/detektiv-launcher/releases/latest) im Abschnitt "Assets":
 
-- **Windows 10 oder neuer:** `TKKG-Launcher-v…-Windows-x64.zip` laden, alles in einen eigenen Ordner entpacken und `TKKG-Launcher.exe` starten. Windows kann beim ersten Start warnen, weil das Programm nicht signiert ist.
-- **Mac:** `TKKG-Launcher-v…-macOS.zip` laden. macOS blockiert den ersten Start, die Freigabe erklärt `LIESMICH.txt` in der ZIP. Das Spiel selbst wurde noch nicht auf einem echten Mac getestet.
+- **Windows 10 oder neuer:** `Detektiv-Launcher-v…-Windows-x64.zip` laden, alles in einen eigenen Ordner entpacken und `Detektiv-Launcher.exe` starten. Windows kann beim ersten Start warnen, weil das Programm nicht signiert ist.
+- **Mac:** `Detektiv-Launcher-v…-macOS.zip` laden. macOS blockiert den ersten Start, die Freigabe erklärt `LIESMICH.txt` in der ZIP. Das Spiel selbst wurde noch nicht auf einem echten Mac getestet.
 
 Danach wählst du im Launcher das Abbild deiner eigenen Spiel-CD aus. "Source code" ist nur der Quelltext und zum Spielen nicht nötig.
 
@@ -25,11 +25,11 @@ Nach dem Start öffnet sich der Launcher. Dort wählst du das Abbild deiner Spie
 
 Ohne den Launcher startet das Spiel so:
 
-    build\tkkg-launcher.exe --game "C:\Pfad\zu\TKKG 1.iso"
+    build\detektiv-launcher.exe --game "C:\Pfad\zu\TKKG 1.iso"
 
 Mit "Mehrere Fragen bei einem Besuch stellen" kannst du Personen in TKKG 1 mehrmals befragen, ohne den Ort neu zu besuchen. Ohne den Haken verhält sich das Spiel wie das Original.
 
-Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du im Launcher ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um, auf dem Mac Cmd+F. Spielstände liegen im Benutzerordner unter `AppData\Roaming\TKKG Launcher` oder in einem Ordner `spielstaende` neben der EXE, falls es ihn gibt, mit `--data ORDNER` woanders. Auf dem Mac ist es `~/Library/Application Support/TKKG Launcher`. Alle Schalter stehen in `src/main.cpp`.
+Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du im Launcher ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um, auf dem Mac Cmd+F. Spielstände liegen im Benutzerordner unter `AppData\Roaming\Detektiv Launcher` oder in einem Ordner `spielstaende` neben der EXE, falls es ihn gibt, mit `--data ORDNER` woanders. Auf dem Mac ist es `~/Library/Application Support/Detektiv Launcher`. Den Ordner `TKKG Launcher` aus Versionen bis 1.1.0 übernimmt das Programm beim ersten Start. Alle Schalter stehen in `src/main.cpp`.
 
 ## Updates
 
@@ -43,8 +43,8 @@ So entsteht ein Release, das der Launcher findet (nur in einem öffentlichen Rep
 
 1. Version in `src/version.h` erhöhen und `paket/NEUES.md` neu schreiben.
 2. `make paket` ausführen.
-3. Auf GitHub ein Release mit dem Tag `v` und der Version anlegen, zum Beispiel `v1.1.0`, und die ZIP-Datei unter ihrem Namen anhängen. Als Beschreibung den Text aus `paket/NEUES.md` einfügen. Vorabversionen bietet der Launcher nicht an.
-4. Für den Mac zusätzlich `TKKG-Launcher-v…-macOS.zip` unter ihrem Namen anhängen, sonst bietet der Launcher dort kein Update an.
+3. Auf GitHub ein Release mit dem Tag `v` und der Version anlegen, zum Beispiel `v1.2.0`, und die ZIP-Datei unter ihrem Namen anhängen. Als Beschreibung den Text aus `paket/NEUES.md` einfügen. Vorabversionen bietet der Launcher nicht an.
+4. Für den Mac zusätzlich `Detektiv-Launcher-v…-macOS.zip` unter ihrem Namen anhängen, sonst bietet der Launcher dort kein Update an.
 
 Den Text des Releases zeigt der Launcher unter "Neu in Version ..." an, nach einem Update einmal von selbst. Er versteht einfaches Markdown: Überschriften, Listen, Fettdruck und Links. Der Text für die aktuelle Version steht in `paket/NEUES.md`.
 
@@ -78,7 +78,7 @@ Das Programm braucht zum Laufen nur `SDL3.dll` neben sich.
 
     make exe
 
-legt `TKKG-Launcher.exe` zum Doppelklicken in den Projektordner.
+legt `Detektiv-Launcher.exe` zum Doppelklicken in den Projektordner.
 
     make paket
 
@@ -88,7 +88,7 @@ Wer genau dieselbe Schrift wie in ScummVM sehen will, kopiert `classicmacfonts.d
 
 ### Mac
 
-`paket/mac.sh` baut auf einem Mac die ZIP-Datei `TKKG-Launcher-v…-macOS.zip`. Die App darin läuft auf Apple Silicon (ab macOS 11) und Intel (ab macOS 10.13). Das Skript lädt die Bibliotheken selbst als Quelltext und braucht nur die Befehlszeilenwerkzeuge von Xcode und CMake.
+`paket/mac.sh` baut auf einem Mac die ZIP-Datei `Detektiv-Launcher-v…-macOS.zip`. Die App darin läuft auf Apple Silicon (ab macOS 11) und Intel (ab macOS 10.13). Das Skript lädt die Bibliotheken selbst als Quelltext und braucht nur die Befehlszeilenwerkzeuge von Xcode und CMake.
 
 Ohne eigenen Mac baut GitHub das Paket, danach liegt es bei dem Lauf unter "Artifacts":
 

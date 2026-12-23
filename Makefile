@@ -1,7 +1,7 @@
-# Builds the TKKG Launcher with GNU Make and GCC (Windows, MSYS2 UCRT64).
+# Builds the Detektiv Launcher with GNU Make and GCC (Windows, MSYS2 UCRT64).
 # On macOS paket/mac.sh calls it once for every kind of processor.
 #   make -j8          program in build/
-#   make exe         TKKG-Launcher.exe in this folder, ready for a double click
+#   make exe         Detektiv-Launcher.exe in this folder, ready for a double click
 #   make paket       ZIP file for other PCs in build/paket/
 #   make pruefen SPIEL=FOLDER    plays the game by script and compares it with
 #                                the reference (needs Python on the PATH)
@@ -18,7 +18,7 @@ SCUMMVM  := $(shell cat quellen.txt)
 ifeq ($(shell uname -s),Darwin)
 
 # LIBS is the folder with the libraries that paket/mac.sh has built
-PROGRAM  := $(BUILD)/tkkg-launcher
+PROGRAM  := $(BUILD)/detektiv-launcher
 CPPFLAGS += -DPOSIX -DMACOSX -isystem $(LIBS)/include -isystem $(LIBS)/include/freetype2
 CXXFLAGS += -std=gnu++11 -fno-operator-names $(WARNINGS) -Wno-undefined-var-template
 LDLIBS   += $(LIBS)/lib/libSDL3.a $(LIBS)/lib/libfreetype.a $(LIBS)/lib/libpng16.a $(LIBS)/lib/libjpeg.a -lz -lcurl \
@@ -29,7 +29,7 @@ SCUMMVM  := $(filter-out %/windows-fs.cpp %/windows-fs-factory.cpp %/win32_wrapp
 
 else
 
-PROGRAM  := $(BUILD)/tkkg-launcher.exe
+PROGRAM  := $(BUILD)/detektiv-launcher.exe
 PACKAGES := libpng zlib freetype2 libjpeg
 SDL      := sdl3
 CPPFLAGS += -isystem $(SDL)/include $(shell pkg-config --cflags $(PACKAGES))
@@ -75,12 +75,12 @@ pruefen: all
 
 # The update test copies the program a lot, so it takes the small one of the package
 pruefen-update: paket
-	TKKG_PROGRAMM="$(BUILD)/paket/TKKG-Launcher-v$(VERSION)-Windows-x64/TKKG-Launcher.exe" python tests/update.py
-	TKKG_PROGRAMM="$(BUILD)/paket/TKKG-Launcher-v$(VERSION)-Windows-x64/TKKG-Launcher.exe" python tests/update.py belegt
-	TKKG_PROGRAMM="$(BUILD)/paket/TKKG-Launcher-v$(VERSION)-Windows-x64/TKKG-Launcher.exe" python tests/update.py abbruch
+	TKKG_PROGRAMM="$(BUILD)/paket/Detektiv-Launcher-v$(VERSION)-Windows-x64/Detektiv-Launcher.exe" python tests/update.py
+	TKKG_PROGRAMM="$(BUILD)/paket/Detektiv-Launcher-v$(VERSION)-Windows-x64/Detektiv-Launcher.exe" python tests/update.py belegt
+	TKKG_PROGRAMM="$(BUILD)/paket/Detektiv-Launcher-v$(VERSION)-Windows-x64/Detektiv-Launcher.exe" python tests/update.py abbruch
 
 exe: all
-	strip -o TKKG-Launcher.exe $(PROGRAM)
+	strip -o Detektiv-Launcher.exe $(PROGRAM)
 	cp $(BUILD)/SDL3.dll SDL3.dll
 
 paket: all

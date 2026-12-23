@@ -18,7 +18,7 @@ import time
 
 PROJEKT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # TKKG_PROGRAMM prüft ein anderes Programm, zum Beispiel das fertige Paket ohne Schriftordner
-PROGRAMM = os.environ.get("TKKG_PROGRAMM") or os.path.join(PROJEKT, "build", "tkkg-launcher.exe")
+PROGRAMM = os.environ.get("TKKG_PROGRAMM") or os.path.join(PROJEKT, "build", "detektiv-launcher.exe")
 SCHRIFTEN = os.path.join(os.path.dirname(PROGRAMM) if "TKKG_PROGRAMM" in os.environ else PROJEKT, "engine-data")
 FRIST = 300  # Sekunden
 ENGLISCH = "--englisch" in sys.argv

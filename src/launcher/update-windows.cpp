@@ -1,4 +1,4 @@
-/* TKKG Launcher - standalone engine for the TKKG adventure games
+/* Detektiv Launcher - standalone engine for the TKKG adventure games
  *
  * Contains code derived from ScummVM. ScummVM is the legal property of its
  * developers, whose names are listed in scummvm/COPYRIGHT and scummvm/AUTHORS.
@@ -58,7 +58,7 @@ using Host::g_options;
 
 namespace Launcher {
 
-static const wchar_t kExe[] = L"TKKG-Launcher.exe";
+static const wchar_t kExe[] = L"Detektiv-Launcher.exe";
 static const wchar_t kLibrary[] = L"SDL3.dll";
 static const wchar_t kTemporary[] = L"tkkg-update-temp";
 static const wchar_t kInUse[] = L"\\in-arbeit";
@@ -622,7 +622,7 @@ int installUpdate(const Common::StringArray &args) {
 	}
 	const bool good = replaceAll(source, program);
 	if (!good) {
-		Host::showError("Das Update konnte nicht installiert werden. Vielleicht ist der TKKG Launcher noch einmal geöffnet, "
+		Host::showError("Das Update konnte nicht installiert werden. Vielleicht ist der Detektiv Launcher noch einmal geöffnet, "
 		                "oder der Ordner ist schreibgeschützt.\n\nDie bisherige Version startet jetzt wieder. "
 		                "Deine Spielstände sind unverändert.");
 	}

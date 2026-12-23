@@ -1,4 +1,4 @@
-/* TKKG Launcher - standalone engine for the TKKG adventure games
+/* Detektiv Launcher - standalone engine for the TKKG adventure games
  *
  * Contains code derived from ScummVM. ScummVM is the legal property of its
  * developers, whose names are listed in scummvm/COPYRIGHT and scummvm/AUTHORS.
@@ -167,13 +167,13 @@ void Update::load() {
 	if (!g_options.launcherInput.empty())
 		return; // a test must not open the browser
 	if (SDL_OpenURL(_url.c_str())) {
-		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "TKKG Launcher",
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Detektiv Launcher",
 			"Dein Browser lädt jetzt die neue Version.\n\n"
-			"Beende danach den TKKG Launcher, öffne die geladene ZIP-Datei und ersetze die alte App durch die neue. "
+			"Beende danach den Detektiv Launcher, öffne die geladene ZIP-Datei und ersetze die alte App durch die neue. "
 			"Beim ersten Start musst du sie wieder in den Systemeinstellungen freigeben, wie in der Anleitung beschrieben. "
 			"Deine Spielstände bleiben erhalten.", nullptr);
 	} else {
-		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "TKKG Launcher", "Der Browser lässt sich nicht öffnen.", nullptr);
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Detektiv Launcher", "Der Browser lässt sich nicht öffnen.", nullptr);
 	}
 }
 

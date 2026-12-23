@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleName</key><string>TKKG Launcher</string>
-	<key>CFBundleDisplayName</key><string>TKKG Launcher</string>
-	<key>CFBundleExecutable</key><string>TKKG Launcher</string>
-	<key>CFBundleIdentifier</key><string>io.github.jglock.tkkg-launcher</string>
+	<key>CFBundleName</key><string>Detektiv Launcher</string>
+	<key>CFBundleDisplayName</key><string>Detektiv Launcher</string>
+	<key>CFBundleExecutable</key><string>Detektiv Launcher</string>
+	<key>CFBundleIdentifier</key><string>io.github.jglock.detektiv-launcher</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 	<key>CFBundleShortVersionString</key><string>@VERSION@</string>

@@ -1,4 +1,4 @@
-/* TKKG Launcher - standalone engine for the TKKG adventure games
+/* Detektiv Launcher - standalone engine for the TKKG adventure games
  *
  * Contains code derived from ScummVM. ScummVM is the legal property of its
  * developers, whose names are listed in scummvm/COPYRIGHT and scummvm/AUTHORS.
@@ -40,7 +40,7 @@ using Host::g_options;
 
 namespace Launcher {
 
-const char kUpdateReleases[] = "https://api.github.com/repos/jglock/tkkg-launcher/releases/latest";
+const char kUpdateReleases[] = "https://api.github.com/repos/jglock/detektiv-launcher/releases/latest";
 static const char kDownloads[] = "https://github.com/";
 // Every system takes only its own package
 #ifdef WIN32
@@ -98,7 +98,7 @@ void Update::readRelease(const std::string &answer) {
 	const Common::JSONObject::const_iterator assets = release.find("assets");
 	if (assets == release.end() || !assets->_value->isArray())
 		return;
-	const Common::String name = "TKKG-Launcher-v" + tag + kPackageEnd;
+	const Common::String name = "Detektiv-Launcher-v" + tag + kPackageEnd;
 	for (const Common::JSONValue *value : assets->_value->asArray()) {
 		if (!value->isObject() || textOf(value->asObject(), "name") != name)
 			continue;
