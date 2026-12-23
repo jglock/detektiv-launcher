@@ -20,7 +20,7 @@ Ohne den Launcher startet das Spiel so:
 
 Mit "Mehrere Fragen bei einem Besuch stellen" kannst du Personen in TKKG 1 mehrmals befragen, ohne den Ort neu zu besuchen. Ohne den Haken verhält sich das Spiel wie das Original.
 
-Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du im Launcher ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um. Spielstände liegen im Benutzerordner unter `AppData\Roaming\TKKG Launcher`, mit `--data ORDNER` woanders. Alle Schalter stehen in `src/main.cpp`.
+Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du im Launcher ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um. Spielstände liegen im Benutzerordner unter `AppData\Roaming\TKKG Launcher` oder in einem Ordner `spielstaende` neben der EXE, falls es ihn gibt, mit `--data ORDNER` woanders. Alle Schalter stehen in `src/main.cpp`.
 
 ## Aufbau
 
@@ -47,6 +47,10 @@ Unter Windows mit MSYS2 (UCRT64) und den Paketen für GCC, Make, pkgconf, zlib, 
     make -j8
 
 Das Programm braucht zum Laufen nur `SDL3.dll` neben sich.
+
+    make exe
+
+legt `TKKG-Launcher.exe` zum Doppelklicken in den Projektordner.
 
     make paket
 

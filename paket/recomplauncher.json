@@ -119,6 +119,24 @@
           ]
         }
       ]
+    },
+    {
+      "id": "questions",
+      "label": "Mehrere Fragen bei einem Besuch",
+      "in": "args",
+      "help": "Nach einer Antwort kannst du gleich weiterfragen.",
+      "choices": [
+        {
+          "label": "Aus",
+          "args": []
+        },
+        {
+          "label": "An",
+          "args": [
+            "--more-questions"
+          ]
+        }
+      ]
     }
   ],
   "actions": [

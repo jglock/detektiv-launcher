@@ -21,4 +21,6 @@ __pycache__/
 
 # Eigene Startdatei mit persönlichen Pfaden
 /spielen.bat
+/TKKG-Launcher.exe
+/SDL3.dll
 /spielstaende/

@@ -1,5 +1,6 @@
 # Builds the TKKG Launcher with GNU Make and GCC (Windows, MSYS2 UCRT64).
 #   make -j8          program in build/
+#   make exe         TKKG-Launcher.exe in this folder, ready for a double click
 #   make paket       ZIP file for other PCs in build/paket/
 #   make pruefen SPIEL=FOLDER    plays the game by script and compares it with
 #                                the reference (needs Python on the PATH)
@@ -48,12 +49,16 @@ pruefen: all
 	python tests/wege.py "$(SPIEL)"
 	python tests/mehrfragen.py "$(SPIEL)"
 
+exe: all
+	strip -o TKKG-Launcher.exe $(PROGRAM)
+	cp $(BUILD)/SDL3.dll SDL3.dll
+
 paket: all
 	python paket/paket.py $(VERSION) "$(shell cygpath -m /ucrt64/share/licenses)"
 
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all paket pruefen clean
+.PHONY: all exe paket pruefen clean
 
 -include $(OBJECTS:.o=.d)

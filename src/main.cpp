@@ -169,13 +169,19 @@ static int play() {
 	return 0;
 }
 
+// A folder "spielstaende" beside the program keeps everything together there
+static Common::String defaultData() {
+	const Common::String beside = Host::programPath() + "spielstaende";
+	if (Common::FSNode(Common::Path(beside, Common::Path::kNativeSeparator)).isDirectory())
+		return beside;
+	return Host::defaultDataPath();
+}
+
 static int run(const Common::StringArray &args) {
 	if (!parseArguments(args)) {
 		Host::showError(kUsage);
 		return 2;
 	}
-	if (g_options.dataPath.empty())
-		g_options.dataPath = Host::defaultDataPath();
 	if (g_options.enginePath.empty())
 		g_options.enginePath = Host::programPath() + "engine-data";
 	if (g_options.gamePath.empty() && (g_options.headless || (!g_options.testScript.empty() && g_options.launcherInput.empty()))) {
@@ -185,6 +191,8 @@ static int run(const Common::StringArray &args) {
 
 	Host::System *system = new Host::System(!g_options.headless, g_options.fast);
 	g_system = system;
+	if (g_options.dataPath.empty())
+		g_options.dataPath = defaultData();
 	if (g_options.logFile.empty() && !g_options.headless) {
 		const Common::FSNode data(Common::Path(g_options.dataPath, Common::Path::kNativeSeparator));
 		if (data.exists() || data.createDirectory())

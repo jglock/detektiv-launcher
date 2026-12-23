@@ -21,6 +21,7 @@ Drucken ist noch nicht möglich.
 
 Spielstände, Einstellungen und Protokoll liegen in
 %APPDATA%\TKKG Launcher
+Legst du neben die EXE einen Ordner "spielstaende" an, liegt alles dort.
 
 Lizenz
 ------
