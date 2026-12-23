@@ -403,7 +403,11 @@ Common::String Window::updateLabel() const {
 	case Update::kCheckFailed:
 		return "Update-Suche fehlgeschlagen";
 	case Update::kAvailable:
+#ifdef MACOSX
+		return "Update auf " + _update->newVersion() + " laden";
+#else
 		return "Update auf " + _update->newVersion() + " installieren";
+#endif
 	case Update::kLoading:
 	case Update::kLoaded:
 		return Common::String::format("Update wird geladen: %d %%", _update->progress());
@@ -683,7 +687,12 @@ void Window::draw() {
 
 	text(*_normal, Common::U32String("Du kannst das CD-Abbild auch auf dieses Fenster ziehen."),
 	     Common::Rect(24, 454, kWidth - 24, 474), kDim);
-	text(*_normal, Common::U32String("Im Spiel wechselt F11 zwischen Fenster und Vollbild."),
+#ifdef MACOSX
+	const char *const fullscreen = "Im Spiel wechselt Cmd+F zwischen Fenster und Vollbild.";
+#else
+	const char *const fullscreen = "Im Spiel wechselt F11 zwischen Fenster und Vollbild.";
+#endif
+	text(*_normal, Common::U32String(fullscreen),
 	     Common::Rect(24, 474, kWidth - 24, 494), kDim);
 }
 

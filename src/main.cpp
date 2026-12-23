@@ -94,12 +94,14 @@ static bool parseArguments(const Common::StringArray &args) {
 		if (i + 1 >= args.size())
 			return false;
 		Common::String value = args[++i];
+#ifdef WIN32
 		if (arg != "--seed" && arg != "--update-url") {
 			for (uint c = 0; c < value.size(); c++) {
 				if (value[c] == '/')
 					value.setChar('\\', c); // Windows takes both, the engine only this one
 			}
 		}
+#endif
 		if (arg == "--game") {
 			g_options.gamePath = value;
 		} else if (arg == "--data") {

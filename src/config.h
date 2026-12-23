@@ -24,7 +24,9 @@
 // its configure script; here it only lists what the Director engine needs.
 
 #define SCUMM_LITTLE_ENDIAN
+#ifdef __x86_64__
 #define HAVE_AMD64
+#endif
 #define DETECTION_STATIC
 #define USE_RGB_COLOR
 #define USE_HIGHRES
@@ -32,8 +34,10 @@
 #define USE_PNG
 #define USE_JPEG
 #define USE_FREETYPE2
+#ifdef WIN32
 #define SCUMMVM_SSE2
 #define SCUMMVM_AVX2
+#endif
 
 // QuickTime codecs the Director engine asks for (used by later TKKG games)
 #define USE_INDEO3

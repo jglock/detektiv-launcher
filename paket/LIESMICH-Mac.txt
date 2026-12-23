@@ -1,0 +1,61 @@
+TKKG Launcher für den Mac
+=========================
+
+Spielt "TKKG 1: Katjas Geheimnis" auf heutigen Macs, mit Apple-Chip (ab macOS 11)
+und mit Intel-Prozessor (ab macOS 10.13).
+Das Spiel selbst ist nicht enthalten. Du brauchst deine Original-CD.
+
+Erster Start
+------------
+Das Programm ist nicht von Apple geprüft, deshalb blockiert macOS es zuerst.
+Das musst du nur einmal für jede Version freigeben:
+
+1. ZIP öffnen und "TKKG Launcher" in den Ordner "Programme" ziehen.
+2. "TKKG Launcher" doppelklicken. macOS meldet, dass es das Programm nicht prüfen
+   kann. Klicke auf "Fertig" (nicht auf "In den Papierkorb legen").
+3. Systemeinstellungen öffnen, dann "Datenschutz & Sicherheit". Ganz unten steht
+   "TKKG Launcher" mit dem Knopf "Dennoch öffnen". Klicke darauf und bestätige
+   mit deinem Passwort. Der Knopf ist nach Schritt 2 etwa eine Stunde lang da.
+4. Im letzten Fenster noch einmal "Dennoch öffnen" wählen.
+
+Bis macOS 14 reicht es auch, das Programm mit gedrückter ctrl-Taste anzuklicken,
+"Öffnen" zu wählen und das zu bestätigen.
+
+Spielen
+-------
+1. Das Abbild deiner CD auswählen (ISO, BIN/CUE, IMG oder MDF) oder ins Fenster
+   ziehen. Mit "Ordner oder CD-Laufwerk" geht auch eine eingelegte CD.
+2. Auf "Spielen" klicken.
+
+Fragt macOS, ob der Launcher auf einen Ordner zugreifen darf, dann erlaube es.
+Sonst kann er dein Abbild nicht lesen.
+
+Im Spiel
+--------
+Cmd+F wechselt zwischen Fenster und Vollbild.
+Die Sprache (Deutsch oder Englisch) wählst du im Spiel über die Flaggen.
+Drucken ist noch nicht möglich.
+
+Spielstände, Einstellungen und Protokoll liegen in deinem Benutzerordner unter
+Library/Application Support/TKKG Launcher
+Im Finder kommst du dorthin mit "Gehe zu > Gehe zum Ordner" und
+~/Library/Application Support/TKKG Launcher
+
+Wenn etwas nicht klappt, hilft die Datei "tkkg-launcher.log" aus diesem Ordner.
+
+Updates
+-------
+Der Launcher fragt beim Start auf GitHub nach einer neuen Version und zeigt sie
+oben rechts an. Der Knopf lädt sie mit deinem Browser, danach ersetzt du die alte
+App durch die neue. Spielstände und Einstellungen bleiben dabei erhalten.
+Die Suche beim Start kannst du im Launcher abschalten.
+
+Lizenz
+------
+Freie Software unter der GNU General Public License, Version 3 oder neuer.
+Ohne jede Garantie. Alle Lizenztexte liegen im Ordner "lizenzen".
+Die Engine beruht auf ScummVM, dem Werk des ScummVM-Teams.
+Teile dieser Software: Copyright The FreeType Project (www.freetype.org).
+Diese Software beruht zum Teil auf der Arbeit der Independent JPEG Group.
+Dieses Projekt gehört nicht zu ScummVM und steht in keiner Verbindung zu den
+Rechteinhabern von TKKG.

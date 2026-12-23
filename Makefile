@@ -1,4 +1,5 @@
 # Builds the TKKG Launcher with GNU Make and GCC (Windows, MSYS2 UCRT64).
+# On macOS paket/mac.sh calls it once for every kind of processor.
 #   make -j8          program in build/
 #   make exe         TKKG-Launcher.exe in this folder, ready for a double click
 #   make paket       ZIP file for other PCs in build/paket/
@@ -8,14 +9,32 @@
 CXX      ?= g++
 BUILD    := build
 VERSION  := $(shell sed -n 's/.define TKKG_VERSION "\(.*\)"/\1/p' src/version.h)
-PROGRAM  := $(BUILD)/tkkg-launcher.exe
 
+WARNINGS := -Wall -Wno-unused-parameter -Wno-empty-body -Wno-unknown-pragmas -Wno-reorder -Werror=return-type
+CPPFLAGS += -DHAVE_CONFIG_H -Isrc -Isrc/compat -Iscummvm -Iscummvm/engines
+CXXFLAGS ?= -O2 -g
+SCUMMVM  := $(shell cat quellen.txt)
+
+ifeq ($(shell uname -s),Darwin)
+
+# LIBS is the folder with the libraries that paket/mac.sh has built
+PROGRAM  := $(BUILD)/tkkg-launcher
+CPPFLAGS += -DPOSIX -DMACOSX -isystem $(LIBS)/include -isystem $(LIBS)/include/freetype2
+CXXFLAGS += -std=gnu++11 -fno-operator-names $(WARNINGS)
+LDLIBS   += $(LIBS)/lib/libSDL3.a $(LIBS)/lib/libfreetype.a $(LIBS)/lib/libpng16.a $(LIBS)/lib/libjpeg.a -lz -lcurl \
+            $(filter-out -lSDL3 -L%,$(shell sed -n 's/^Libs[.a-z]*://p' $(LIBS)/lib/pkgconfig/sdl3.pc))
+# Only for Windows or for Intel processors
+SCUMMVM  := $(filter-out %/windows-fs.cpp %/windows-fs-factory.cpp %/win32_wrapper.cpp %/blit-sse2.cpp %/blit-avx2.cpp,$(SCUMMVM)) \
+            $(wildcard scummvm/backends/fs/posix/*.cpp)
+
+else
+
+PROGRAM  := $(BUILD)/tkkg-launcher.exe
 PACKAGES := libpng zlib freetype2 libjpeg
 SDL      := sdl3
-CPPFLAGS += -DHAVE_CONFIG_H -Isrc -Isrc/compat -Iscummvm -Iscummvm/engines -isystem $(SDL)/include $(shell pkg-config --cflags $(PACKAGES))
-CXXFLAGS ?= -O2 -g
-CXXFLAGS += -std=gnu++11 -fno-operator-names -Wall -Wno-unused-parameter -Wno-empty-body -Wno-unknown-pragmas -Wno-reorder \
-            -Wno-address-of-packed-member -Wno-stringop-overflow -Wno-stringop-truncation -Werror=return-type
+CPPFLAGS += -isystem $(SDL)/include $(shell pkg-config --cflags $(PACKAGES))
+CXXFLAGS += -std=gnu++11 -fno-operator-names $(WARNINGS) \
+            -Wno-address-of-packed-member -Wno-stringop-overflow -Wno-stringop-truncation
 # Everything but SDL3 goes into the program itself
 LDFLAGS  += -static -mwindows
 LDLIBS   += $(SDL)/lib/libSDL3.dll.a $(shell pkg-config --static --libs $(PACKAGES))
@@ -23,11 +42,16 @@ LDLIBS   += $(SDL)/lib/libSDL3.dll.a $(shell pkg-config --static --libs $(PACKAG
 CPPFLAGS += -DWIN32 -DUNICODE -D_UNICODE
 LDLIBS   += -lole32 -luuid -lshell32 -lwinhttp -lbcrypt
 
+endif
+
 OWN      := $(sort $(wildcard src/*.cpp src/*/*.cpp))
-SCUMMVM  := $(shell cat quellen.txt)
 OBJECTS  := $(patsubst %.cpp,$(BUILD)/%.o,$(OWN) $(SCUMMVM))
 
+ifeq ($(shell uname -s),Darwin)
+all: $(PROGRAM)
+else
 all: $(PROGRAM) $(BUILD)/SDL3.dll
+endif
 
 $(BUILD)/SDL3.dll: $(SDL)/bin/SDL3.dll
 	@mkdir -p $(@D)

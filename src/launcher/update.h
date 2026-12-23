@@ -28,6 +28,10 @@
 
 namespace Launcher {
 
+extern const char kUpdateReleases[];
+static const int64 kMaxUpdateSize = 300 * 1000 * 1000;
+static const size_t kMaxUpdateAnswer = 4 * 1000 * 1000;
+
 /**
  * Looks for a newer release on GitHub and installs it.
  *

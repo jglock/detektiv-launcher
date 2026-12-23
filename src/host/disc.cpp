@@ -308,16 +308,18 @@ bool DiscImage::isComplete(const Entry &directory, int64 fileSize, int depth) {
 
 // --- Files and folders on the image -----------------------------------------
 
+static const char kSeparator = Common::Path::kNativeSeparator;
+
 class DiscNode final : public AbstractFSNode {
 public:
 	DiscNode(const Common::SharedPtr<DiscImage> &image, const Common::String &path) : _image(image) {
-		// Keep the path in one form: single backslashes, none at either end
+		// Keep the path in one form: single separators, none at either end
 		for (uint i = 0; i < path.size(); i++) {
-			const char c = path[i] == '/' ? '\\' : path[i];
-			if (c != '\\' || (!_path.empty() && _path.lastChar() != '\\'))
+			const char c = path[i] == '/' || path[i] == '\\' ? kSeparator : path[i];
+			if (c != kSeparator || (!_path.empty() && _path.lastChar() != kSeparator))
 				_path += c;
 		}
-		if (_path.hasSuffix("\\"))
+		if (!_path.empty() && _path.lastChar() == kSeparator)
 			_path.deleteLastChar();
 		_exists = _image->find(_path, _entry);
 	}
@@ -328,10 +330,10 @@ public:
 	bool isWritable() const override { return false; }
 	Common::U32String getDisplayName() const override { return getName().decode(); }
 	Common::String getName() const override {
-		return _path.empty() ? lastPathComponent(_image->getPath(), '\\') : lastPathComponent(_path, '\\');
+		return _path.empty() ? lastPathComponent(_image->getPath(), kSeparator) : lastPathComponent(_path, kSeparator);
 	}
 	Common::String getPath() const override {
-		return _path.empty() ? _image->getPath() : _image->getPath() + "\\" + _path;
+		return _path.empty() ? _image->getPath() : _image->getPath() + kSeparator + _path;
 	}
 
 	bool getChildren(AbstractFSList &list, ListMode mode, bool hidden) const override {
@@ -352,11 +354,11 @@ public:
 
 protected:
 	AbstractFSNode *getChild(const Common::String &name) const override {
-		return new DiscNode(_image, _path + "\\" + name);
+		return new DiscNode(_image, _path + kSeparator + name);
 	}
 	AbstractFSNode *getParent() const override {
 		uint end = _path.size();
-		while (end > 0 && _path[end - 1] != '\\')
+		while (end > 0 && _path[end - 1] != kSeparator)
 			end--;
 		return new DiscNode(_image, _path.substr(0, end));
 	}
@@ -375,7 +377,7 @@ AbstractFSNode *FileSystem::makeFileNodePath(const Common::String &path) const {
 				(path.size() == root.size() || path[root.size()] == '\\' || path[root.size()] == '/'))
 			return new DiscNode(_image, path.substr(root.size()));
 	}
-	return _files.makeFileNodePath(path);
+	return files().makeFileNodePath(path);
 }
 
 }

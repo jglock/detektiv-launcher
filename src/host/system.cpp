@@ -445,9 +445,13 @@ void System::displayMessageOnOSD(const Common::U32String &msg) {
 }
 
 void System::setLogFile(const Common::String &path) {
+#ifdef WIN32
 	uint16 *wide = path.decode().encodeUTF16Native();
 	_log = _wfopen((const wchar_t *)wide, L"wb");
 	delete[] wide;
+#else
+	_log = fopen(path.c_str(), "wb");
+#endif
 	if (!_log)
 		warning("Cannot write the log file %s", path.c_str());
 }

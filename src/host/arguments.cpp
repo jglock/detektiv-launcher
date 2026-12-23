@@ -19,10 +19,12 @@
 
 #define FORBIDDEN_SYMBOL_ALLOW_ALL
 
+#ifdef WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shellapi.h>
 #undef ARRAYSIZE
+#endif
 
 #include "host/arguments.h"
 
@@ -30,6 +32,7 @@ namespace Host {
 
 Common::StringArray programArguments(int argc, char **argv) {
 	Common::StringArray args;
+#ifdef WIN32
 	// The arguments of main() lose characters outside the system code page
 	int count = 0;
 	wchar_t **wide = CommandLineToArgvW(GetCommandLineW(), &count);
@@ -41,6 +44,10 @@ Common::StringArray programArguments(int argc, char **argv) {
 		delete[] text;
 	}
 	LocalFree(wide);
+#else
+	for (int i = 0; i < argc; i++)
+		args.push_back(argv[i]);
+#endif
 	return args;
 }
 

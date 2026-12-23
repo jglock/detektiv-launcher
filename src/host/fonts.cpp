@@ -21,11 +21,20 @@
 
 #include "common/memstream.h"
 
+#ifdef __APPLE__
+// C names start with an underscore there
+#define EMBED(symbol, file) \
+	asm(".section __TEXT,__const\n.balign 16\n.globl _" #symbol "\n_" #symbol ":\n.incbin \"" file "\"\n" \
+	    ".globl _" #symbol "_end\n_" #symbol "_end:\n.byte 0\n.text\n"); \
+	extern "C" const byte symbol[]; \
+	extern "C" const byte symbol##_end[];
+#else
 #define EMBED(symbol, file) \
 	asm(".section .rdata\n.balign 16\n.global " #symbol "\n" #symbol ":\n.incbin \"" file "\"\n" \
 	    ".global " #symbol "_end\n" #symbol "_end:\n.byte 0\n.text\n"); \
 	extern "C" const byte symbol[]; \
 	extern "C" const byte symbol##_end[];
+#endif
 
 EMBED(font_regular, "resources/LiberationSans-Regular.ttf")
 EMBED(font_bold, "resources/LiberationSans-Bold.ttf")

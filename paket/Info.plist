@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key><string>TKKG Launcher</string>
+	<key>CFBundleDisplayName</key><string>TKKG Launcher</string>
+	<key>CFBundleExecutable</key><string>TKKG Launcher</string>
+	<key>CFBundleIdentifier</key><string>io.github.jglock.tkkg-launcher</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleShortVersionString</key><string>@VERSION@</string>
+	<key>CFBundleVersion</key><string>@VERSION@</string>
+	<key>CFBundleDevelopmentRegion</key><string>de</string>
+	<key>CFBundleLocalizations</key><array><string>de</string></array>
+	<key>LSMinimumSystemVersion</key><string>10.13</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.adventure-games</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>Damit der Launcher dein CD-Abbild lesen kann.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>Damit der Launcher dein CD-Abbild lesen kann.</string>
+	<key>NSDesktopFolderUsageDescription</key><string>Damit der Launcher dein CD-Abbild lesen kann.</string>
+	<key>NSRemovableVolumesUsageDescription</key><string>Damit der Launcher deine Spiel-CD lesen kann.</string>
+	<key>NSNetworkVolumesUsageDescription</key><string>Damit der Launcher dein CD-Abbild lesen kann.</string>
+</dict>
+</plist>

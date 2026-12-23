@@ -429,7 +429,12 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 		if (scripted && event.key.which != kTestDevice)
 			break;
 		const bool down = event.type == SDL_EVENT_KEY_DOWN;
-		if (event.key.key == SDLK_F11 || (event.key.key == SDLK_RETURN && (event.key.mod & SDL_KMOD_ALT))) {
+		bool fullscreen = event.key.key == SDLK_F11 || (event.key.key == SDLK_RETURN && (event.key.mod & SDL_KMOD_ALT));
+#ifdef MACOSX
+		// F11 often belongs to the system. Ctrl+Cmd+F is in the menu that SDL adds.
+		fullscreen = fullscreen || (event.key.key == SDLK_F && (event.key.mod & SDL_KMOD_GUI) && !(event.key.mod & SDL_KMOD_CTRL));
+#endif
+		if (fullscreen) {
 			if (down && !event.key.repeat)
 				toggleFullscreen();
 			break;

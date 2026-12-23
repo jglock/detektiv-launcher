@@ -20,7 +20,11 @@
 #ifndef TKKG_HOST_DISC_H
 #define TKKG_HOST_DISC_H
 
+#ifdef WIN32
 #include "backends/fs/windows/windows-fs-factory.h"
+#else
+#include "backends/fs/posix/posix-fs-factory.h"
+#endif
 
 #include "common/array.h"
 #include "common/fs.h"
@@ -77,15 +81,21 @@ private:
 /** The normal files of the computer, plus one CD image that looks like a folder. */
 class FileSystem final : public FilesystemFactory {
 public:
-	AbstractFSNode *makeRootFileNode() const override { return _files.makeRootFileNode(); }
-	AbstractFSNode *makeCurrentDirectoryFileNode() const override { return _files.makeCurrentDirectoryFileNode(); }
+	AbstractFSNode *makeRootFileNode() const override { return files().makeRootFileNode(); }
+	AbstractFSNode *makeCurrentDirectoryFileNode() const override { return files().makeCurrentDirectoryFileNode(); }
 	AbstractFSNode *makeFileNodePath(const Common::String &path) const override;
 
 	/** From now on the path of the image is a folder with the files on it. */
 	void mount(DiscImage *image) { _image = Common::SharedPtr<DiscImage>(image); }
 
 private:
+	const FilesystemFactory &files() const { return _files; }
+
+#ifdef WIN32
 	WindowsFilesystemFactory _files;
+#else
+	POSIXFilesystemFactory _files;
+#endif
 	Common::SharedPtr<DiscImage> _image;
 };
 

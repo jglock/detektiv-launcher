@@ -1,0 +1,53 @@
+# Baut und prüft das Mac-Paket. Startet nur von Hand, denn in einem privaten
+# Repository zählt jede Minute zum Freikontingent von GitHub:
+#   gh workflow run mac.yml --ref ZWEIG
+name: Mac-Paket
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bauen:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash paket/mac.sh
+      - run: python3 tests/mac.py "$(echo build/paket/*/TKKG\ Launcher.app)" build/pruefung
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: mac-paket
+          path: |
+            build/paket/*.zip
+            build/pruefung/*.png
+            build/pruefung/*.log
+          retention-days: 5
+
+  intel:
+    needs: bauen
+    runs-on: macos-15-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: mac-paket
+          path: paket
+      - run: ditto -x -k paket/paket/*.zip entpackt
+      - run: python3 tests/mac.py "$(echo entpackt/*/TKKG\ Launcher.app)" build/pruefung
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: intel-pruefung
+          path: |
+            build/pruefung/*.png
+            build/pruefung/*.log
+          retention-days: 5
