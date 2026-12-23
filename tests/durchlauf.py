@@ -20,7 +20,7 @@ PROJEKT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # TKKG_PROGRAMM prüft ein anderes Programm, zum Beispiel das fertige Paket ohne Schriftordner
 PROGRAMM = os.environ.get("TKKG_PROGRAMM") or os.path.join(PROJEKT, "build", "detektiv-launcher" + (".exe" if os.name == "nt" else ""))
 SCHRIFTEN = os.path.join(os.path.dirname(PROGRAMM) if "TKKG_PROGRAMM" in os.environ else PROJEKT, "engine-data")
-FRIST = 300  # Sekunden
+FRIST = int(os.environ.get("TKKG_FRIST", 300))  # Sekunden, ohne Grafikkarte dauert --fenster länger
 ENGLISCH = "--englisch" in sys.argv
 ZUSATZ = [] if "--fenster" in sys.argv else ["--headless"]
 
