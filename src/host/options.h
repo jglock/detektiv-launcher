@@ -32,6 +32,7 @@ struct Options {
 	Common::String testScript;   ///< test script that plays the game
 	Common::String launcherInput;   ///< test input for the launcher, see launcher.cpp
 	Common::String launcherPicture; ///< save a picture of the launcher and quit
+	Common::String updateUrl;    ///< other address for the update check, for tests
 	Common::String picturePath;  ///< folder for the pictures a test script takes
 	uint32 seed = 0;             ///< fixed random seed, if hasSeed is set
 	bool hasSeed = false;

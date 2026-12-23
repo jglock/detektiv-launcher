@@ -23,6 +23,13 @@ Spielstände, Einstellungen und Protokoll liegen in
 %APPDATA%\TKKG Launcher
 Legst du neben die EXE einen Ordner "spielstaende" an, liegt alles dort.
 
+Updates
+-------
+Der Launcher fragt beim Start auf GitHub nach einer neuen Version und zeigt sie
+oben rechts an. Installiert wird sie erst, wenn du auf den Knopf klickst.
+Spielstände und Einstellungen bleiben dabei erhalten.
+Die Suche beim Start kannst du im Launcher abschalten.
+
 Lizenz
 ------
 Freie Software unter der GNU General Public License, Version 3 oder neuer.

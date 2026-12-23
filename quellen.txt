@@ -33,6 +33,7 @@ scummvm/common/events.cpp
 scummvm/common/file.cpp
 scummvm/common/formats/cue.cpp
 scummvm/common/formats/ini-file.cpp
+scummvm/common/formats/json.cpp
 scummvm/common/formats/markdown.cpp
 scummvm/common/formats/quicktime.cpp
 scummvm/common/formats/winexe.cpp

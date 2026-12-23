@@ -560,7 +560,7 @@ Common::String programPath() {
 
 void showError(const Common::String &text) {
 	fprintf(stderr, "%s\n", text.c_str());
-	if (!g_options.headless && g_options.testScript.empty())
+	if (!g_options.headless && g_options.testScript.empty() && g_options.launcherInput.empty())
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "TKKG Launcher", text.c_str(), nullptr);
 }
 

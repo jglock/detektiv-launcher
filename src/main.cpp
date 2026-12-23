@@ -29,6 +29,7 @@
 #include "host/window.h"
 #include "game/games.h"
 #include "launcher/launcher.h"
+#include "launcher/update.h"
 
 #include "audio/mixer.h"
 #include "common/archive.h"
@@ -63,8 +64,9 @@ static const char *const kUsage =
 	"For tests:\n"
 	"--test-script FILE\tplay the game by script\n"
 	"--pictures FOLDER\tfolder for the pictures the script takes\n"
-	"--launcher-input LIST\tkeys (Down), clicks (320,240) and files (=PATH) for the launcher, separated by |\n"
+	"--launcher-input LIST\tkeys (Down), clicks (320,240) and files (=PATH) for the launcher, separated by |; Wait waits for the update check or download\n"
 	"--launcher-picture FILE\tsave a picture of the launcher and quit\n"
+	"--update-url URL\tlook there for updates instead of GitHub\n"
 	"--seed N\tfixed random numbers\n"
 	"--fast\tvirtual clock, as fast as possible, no sound\n"
 	"--dump-scripts\twrite the scripts of the game to the folder dumps\n"
@@ -92,7 +94,7 @@ static bool parseArguments(const Common::StringArray &args) {
 		if (i + 1 >= args.size())
 			return false;
 		Common::String value = args[++i];
-		if (arg != "--seed") {
+		if (arg != "--seed" && arg != "--update-url") {
 			for (uint c = 0; c < value.size(); c++) {
 				if (value[c] == '/')
 					value.setChar('\\', c); // Windows takes both, the engine only this one
@@ -112,6 +114,8 @@ static bool parseArguments(const Common::StringArray &args) {
 			g_options.launcherInput = value;
 		} else if (arg == "--launcher-picture") {
 			g_options.launcherPicture = value;
+		} else if (arg == "--update-url") {
+			g_options.updateUrl = value;
 		} else if (arg == "--pictures") {
 			g_options.picturePath = value;
 		} else if (arg == "--volume") {
@@ -178,6 +182,15 @@ static Common::String defaultData() {
 }
 
 static int run(const Common::StringArray &args) {
+	if (args.size() > 1 && args[1] == "--install-update") {
+		// The rest belongs to the program that starts afterwards; it says here if this is a test
+		Common::StringArray rest;
+		rest.push_back(args[0]);
+		for (uint i = 4; i < args.size(); i++)
+			rest.push_back(args[i]);
+		parseArguments(rest);
+		return Launcher::installUpdate(args);
+	}
 	if (!parseArguments(args)) {
 		Host::showError(kUsage);
 		return 2;

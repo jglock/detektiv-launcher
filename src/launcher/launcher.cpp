@@ -24,6 +24,7 @@
 #include <SDL3/SDL_main.h>
 
 #include "launcher/launcher.h"
+#include "launcher/update.h"
 
 #include "game/games.h"
 #include "host/fonts.h"
@@ -44,7 +45,7 @@ using Host::g_options;
 namespace Launcher {
 
 static const int kWidth = 680;
-static const int kHeight = 476;
+static const int kHeight = 510;
 static const int kVolumeStep = 5;
 
 enum Control {
@@ -55,6 +56,8 @@ enum Control {
 	kFullscreen,
 	kSmooth,
 	kVolume,
+	kUpdateCheck,
+	kUpdate,
 	kControls,
 	kNoControl = kControls
 };
@@ -70,6 +73,8 @@ static const Color kButton     = { 74, 74, 86 };
 static const Color kButtonHot  = { 94, 94, 108 };
 static const Color kMain       = { 186, 24, 26 };
 static const Color kMainHot    = { 214, 40, 38 };
+static const Color kUpdateNew  = { 40, 112, 58 };
+static const Color kUpdateHot  = { 52, 136, 72 };
 static const Color kDisabled   = { 62, 62, 70 };
 static const Color kText       = { 244, 244, 246 };
 static const Color kDim        = { 178, 178, 188 };
@@ -91,7 +96,10 @@ private:
 	void showDialog(bool folder);
 	/** Does what a button says; returns true if the launcher is finished. */
 	bool activate(Control control);
-	bool enabled(Control control) const { return control != kPlay || _status == Game::kPlayable; }
+	bool enabled(Control control) const;
+	Common::String updateLabel() const;
+	/** Reacts to the update thread; returns true if the launcher has to end for the new version. */
+	bool updateChanged();
 	void moveFocus(int step);
 	void setVolume(int percent);
 	/** Sets the volume from a mouse position in window coordinates. */
@@ -99,7 +107,7 @@ private:
 	void checkbox(Control control, bool checked, const char *label);
 	Control controlAt(float x, float y) const;
 
-	/** Sends the input of a test through SDL. */
+	/** Sends the input of a test through SDL, up to the next Wait. */
 	void sendTestInput();
 	void savePicture();
 
@@ -122,6 +130,11 @@ private:
 	SDL_Texture *_texture = nullptr;
 	Uint32 _chosenEvent = 0;
 	Uint32 _testEndEvent = 0;
+	Uint32 _updateEvent = 0;
+	uint _testPosition = 0;
+	bool _testWaiting = false;
+	bool _updateCheck = true;  ///< look for updates at the start
+	Common::ScopedPtr<Update> _update;
 	float _scale = 1;
 	Graphics::ManagedSurface _picture;
 	Common::ScopedPtr<Graphics::Font> _title, _heading, _normal, _strong;
@@ -143,7 +156,9 @@ const Common::Rect Window::kRects[kControls] = {
 	Common::Rect(48, 294, 500, 326),
 	Common::Rect(24, 372, 130, 404),
 	Common::Rect(152, 372, 330, 404),
-	Common::Rect(452, 372, 608, 404)
+	Common::Rect(452, 372, 608, 404),
+	Common::Rect(24, 408, 330, 440),
+	Common::Rect(424, 18, 656, 50)
 };
 
 Window::~Window() {
@@ -170,8 +185,10 @@ bool Window::open() {
 		warning("SDL: %s", SDL_GetError());
 		return false;
 	}
-	_chosenEvent = SDL_RegisterEvents(2);
+	_chosenEvent = SDL_RegisterEvents(3);
 	_testEndEvent = _chosenEvent + 1;
+	_updateEvent = _chosenEvent + 2;
+	_update.reset(new Update(_updateEvent));
 	return true;
 }
 
@@ -224,6 +241,8 @@ void Window::loadSettings() {
 		g_options.smooth = true;
 	if (_settings.getKey("mehrfragen", "tkkg1", value) && value == "ja")
 		g_options.moreQuestions = true;
+	if (_settings.getKey("suchen", "updates", value) && value == "nein")
+		_updateCheck = false;
 	if (_settings.getKey("lautstaerke", "ton", value))
 		g_options.volume = CLIP(atoi(value.c_str()), 0, 100);
 	Common::String path = g_options.gamePath;
@@ -240,6 +259,7 @@ void Window::saveSettings() {
 	_settings.setKey("mehrfragen", "tkkg1", g_options.moreQuestions ? "ja" : "nein");
 	_settings.setKey("vollbild", "anzeige", g_options.fullscreen ? "ja" : "nein");
 	_settings.setKey("weich", "anzeige", g_options.smooth ? "ja" : "nein");
+	_settings.setKey("suchen", "updates", _updateCheck ? "ja" : "nein");
 	_settings.setKey("lautstaerke", "ton", Common::String::format("%d", g_options.volume));
 	if (!_settings.saveToFile(_settingsFile))
 		warning("Cannot save the settings");
@@ -306,8 +326,63 @@ bool Window::activate(Control control) {
 		g_options.smooth = !g_options.smooth;
 		saveSettings();
 		break;
+	case kUpdateCheck:
+		_updateCheck = !_updateCheck;
+		saveSettings();
+		break;
+	case kUpdate:
+		if (_update->state() == Update::kAvailable)
+			_update->load();
+		else
+			_update->check(true);
+		break;
 	default:
 		break;
+	}
+	return false;
+}
+
+bool Window::enabled(Control control) const {
+	switch (control) {
+	case kPlay:
+		return _status == Game::kPlayable && _update->state() != Update::kLoading;
+	case kUpdateCheck:
+		return Update::allowed();
+	case kUpdate:
+		return Update::allowed() && !_update->busy();
+	default:
+		return true;
+	}
+}
+
+Common::String Window::updateLabel() const {
+	switch (_update->state()) {
+	case Update::kChecking:
+		return "Suche nach Updates ...";
+	case Update::kCurrent:
+		return "Kein Update verfügbar";
+	case Update::kCheckFailed:
+		return "Update-Suche fehlgeschlagen";
+	case Update::kAvailable:
+		return "Update auf " + _update->newVersion() + " installieren";
+	case Update::kLoading:
+	case Update::kLoaded:
+		return Common::String::format("Update wird geladen: %d %%", _update->progress());
+	default:
+		return "Nach Updates suchen";
+	}
+}
+
+bool Window::updateChanged() {
+	Common::String problem = _update->poll();
+	if (_update->state() == Update::kLoaded) {
+		problem = _update->install();
+		if (problem.empty())
+			return true;
+	}
+	if (!problem.empty()) {
+		show();
+		Host::showError(problem);
 	}
 	return false;
 }
@@ -328,7 +403,8 @@ void Window::moveFocus(int step) {
 	int next = _focus;
 	do {
 		next = (next + step + kControls) % kControls;
-	} while (!enabled((Control)next));
+		// The update button is only disabled for a moment
+	} while (!enabled((Control)next) && (next != kUpdate || !Update::allowed()));
 	_focus = (Control)next;
 }
 
@@ -378,7 +454,8 @@ void Window::button(Control control, const char *label) {
 	const Common::Rect &rect = kRects[control];
 	const bool hot = _hot == control || _pressed == control;
 	const bool main = control == kPlay;
-	box(rect, !enabled(control) ? kDisabled : main ? (hot ? kMainHot : kMain) : (hot ? kButtonHot : kButton));
+	const bool update = control == kUpdate && _update->state() == Update::kAvailable;
+	box(rect, !enabled(control) ? kDisabled : update ? (hot ? kUpdateHot : kUpdateNew) : main ? (hot ? kMainHot : kMain) : (hot ? kButtonHot : kButton));
 	if (_keyboard && _focus == control)
 		frame(rect, kFocus);
 	text(main ? *_strong : *_normal, Common::U32String(label), rect, enabled(control) ? kText : kDim, Graphics::kTextAlignCenter);
@@ -398,7 +475,11 @@ void Window::checkbox(Control control, bool checked, const char *label) {
 void Window::draw() {
 	_picture.fillRect(Common::Rect(_picture.w, _picture.h), color(kBackground));
 	box(Common::Rect(0, 0, kWidth, 68), kHeader);
-	text(*_title, Common::U32String("TKKG Launcher"), Common::Rect(24, 0, kWidth - 24, 68), kText);
+	text(*_title, Common::U32String("TKKG Launcher"), Common::Rect(24, 0, 400, 68), kText);
+	if (Update::allowed())
+		button(kUpdate, updateLabel().c_str());
+	else
+		text(*_normal, Common::U32String("Updates über RecompLauncher"), kRects[kUpdate], kText, Graphics::kTextAlignRight);
 
 	box(Common::Rect(24, 92, kWidth - 24, 342), kCard);
 	text(*_heading, Common::U32String("TKKG 1: Katjas Geheimnis"), Common::Rect(48, 114, 440, 144), kText);
@@ -415,6 +496,9 @@ void Window::draw() {
 	checkbox(kFullscreen, g_options.fullscreen, "Vollbild");
 	checkbox(kSmooth, g_options.smooth, "Weiches Bild");
 
+	if (Update::allowed())
+		checkbox(kUpdateCheck, _updateCheck, "Beim Start nach Updates suchen");
+
 	const Common::Rect &volume = kRects[kVolume];
 	const int middle = (volume.top + volume.bottom) / 2;
 	const int knob = volume.left + volume.width() * g_options.volume / 100;
@@ -428,9 +512,11 @@ void Window::draw() {
 	     Common::Rect(volume.right + 8, volume.top, kWidth - 16, volume.bottom), kDim, Graphics::kTextAlignRight);
 
 	text(*_normal, Common::U32String("Du kannst das CD-Abbild auch auf dieses Fenster ziehen."),
-	     Common::Rect(24, 420, kWidth - 24, 440), kDim);
+	     Common::Rect(24, 454, kWidth - 24, 474), kDim);
 	text(*_normal, Common::U32String("Im Spiel wechselt F11 zwischen Fenster und Vollbild."),
-	     Common::Rect(24, 440, kWidth - 24, 460), kDim);
+	     Common::Rect(24, 474, kWidth - 24, 494), kDim);
+	text(*_normal, Common::U32String("Version " + Update::version()),
+	     Common::Rect(500, 474, kWidth - 24, 494), kDim, Graphics::kTextAlignRight);
 }
 
 void Window::show() {
@@ -447,7 +533,8 @@ void Window::sendTestInput() {
 	const SDL_WindowID window = SDL_GetWindowID(_window);
 	const float density = SDL_GetWindowPixelDensity(_window);
 	Common::String step;
-	for (uint i = 0; i <= g_options.launcherInput.size(); i++) {
+	_testWaiting = false;
+	for (uint i = _testPosition; i <= g_options.launcherInput.size(); i++) {
 		if (i < g_options.launcherInput.size() && g_options.launcherInput[i] != '|') {
 			step += g_options.launcherInput[i];
 			continue;
@@ -455,6 +542,13 @@ void Window::sendTestInput() {
 		SDL_Event event;
 		SDL_zero(event);
 		int x, y;
+		if (step == "Wait") {
+			_testPosition = i + 1;
+			event.type = _updateEvent;
+			event.user.code = 1;
+			SDL_PushEvent(&event);
+			return;
+		}
 		if (step.hasPrefix("=")) {
 			event.type = _chosenEvent;
 			event.user.data1 = SDL_strdup(step.c_str() + 1);
@@ -501,8 +595,10 @@ bool Window::run() {
 	loadFonts();
 	loadSettings();
 
+	const bool test = !g_options.launcherInput.empty() || !g_options.launcherPicture.empty();
+	_update->check(_updateCheck && (!test || !g_options.updateUrl.empty()));
 	show();
-	if (!g_options.launcherInput.empty() || !g_options.launcherPicture.empty())
+	if (test)
 		sendTestInput();
 	SDL_Event event;
 	while (SDL_WaitEvent(&event)) {
@@ -514,6 +610,16 @@ bool Window::run() {
 				SDL_free(event.user.data1);
 			}
 			show();
+			continue;
+		}
+		if (event.type == _updateEvent) {
+			if (updateChanged())
+				return false;
+			show();
+			if (event.user.code == 1)
+				_testWaiting = true;
+			if (_testWaiting && !_update->busy())
+				sendTestInput();
 			continue;
 		}
 		if (event.type == _testEndEvent) {

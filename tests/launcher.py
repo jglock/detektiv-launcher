@@ -70,7 +70,7 @@ pruefe("Mehrere Fragen mit der Tastatur wieder aus", "mehrfragen=nein" in einste
 lauf([WEICH, LAUT])
 pruefe("Weiches Bild wird gemerkt", "weich=ja" in einstellungen())
 pruefe("Lautstärke mit der Maus", "lautstaerke=50" in einstellungen())
-lauf(["Up", "Left", "Left", "Down"])
+lauf(["Up", "Up", "Up", "Left", "Left", "Down"])
 pruefe("Lautstärke mit der Tastatur", "lautstaerke=40" in einstellungen())
 pruefe("Escape beendet", lauf(["Escape", "Return"], *spiel) == (0, False))
 os.remove(umlaut)

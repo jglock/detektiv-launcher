@@ -7,7 +7,7 @@
 
 CXX      ?= g++
 BUILD    := build
-VERSION  := 1.0.0
+VERSION  := $(shell sed -n 's/.define TKKG_VERSION "\(.*\)"/\1/p' src/version.h)
 PROGRAM  := $(BUILD)/tkkg-launcher.exe
 
 PACKAGES := libpng zlib freetype2 libjpeg
@@ -21,7 +21,7 @@ LDFLAGS  += -static -mwindows
 LDLIBS   += $(SDL)/lib/libSDL3.dll.a $(shell pkg-config --static --libs $(PACKAGES))
 
 CPPFLAGS += -DWIN32 -DUNICODE -D_UNICODE
-LDLIBS   += -lole32 -luuid -lshell32
+LDLIBS   += -lole32 -luuid -lshell32 -lwinhttp -lbcrypt
 
 OWN      := $(sort $(wildcard src/*.cpp src/*/*.cpp))
 SCUMMVM  := $(shell cat quellen.txt)
@@ -49,6 +49,12 @@ pruefen: all
 	python tests/wege.py "$(SPIEL)"
 	python tests/mehrfragen.py "$(SPIEL)"
 
+# The update test copies the program a lot, so it takes the small one of the package
+pruefen-update: paket
+	TKKG_PROGRAMM="$(BUILD)/paket/TKKG-Launcher-v$(VERSION)-Windows-x64/TKKG-Launcher.exe" python tests/update.py
+	TKKG_PROGRAMM="$(BUILD)/paket/TKKG-Launcher-v$(VERSION)-Windows-x64/TKKG-Launcher.exe" python tests/update.py belegt
+	TKKG_PROGRAMM="$(BUILD)/paket/TKKG-Launcher-v$(VERSION)-Windows-x64/TKKG-Launcher.exe" python tests/update.py abbruch
+
 exe: all
 	strip -o TKKG-Launcher.exe $(PROGRAM)
 	cp $(BUILD)/SDL3.dll SDL3.dll
@@ -59,6 +65,6 @@ paket: all
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all exe paket pruefen clean
+.PHONY: all exe paket pruefen pruefen-update clean
 
 -include $(OBJECTS:.o=.d)

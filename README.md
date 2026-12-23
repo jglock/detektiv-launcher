@@ -22,6 +22,18 @@ Mit "Mehrere Fragen bei einem Besuch stellen" kannst du Personen in TKKG 1 mehrm
 
 Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du im Launcher ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um. Spielstände liegen im Benutzerordner unter `AppData\Roaming\TKKG Launcher` oder in einem Ordner `spielstaende` neben der EXE, falls es ihn gibt, mit `--data ORDNER` woanders. Alle Schalter stehen in `src/main.cpp`.
 
+## Updates
+
+Der Launcher fragt beim Start auf GitHub nach dem neuesten Release. Gibt es eine neuere Version, erscheint oben rechts ein grüner Knopf, der sie lädt, installiert und den Launcher neu startet. Die Suche beim Start lässt sich im Launcher abschalten. Dabei wird nur der Name und die Version des Programms übertragen. Startet RecompLauncher das Programm, ist die Funktion aus, denn dann kümmert der sich um Updates.
+
+Der Launcher prüft die geladene Datei mit der Prüfsumme von GitHub. Ersetzt werden nur Dateien aus dem Paket, jede in einem Schritt und das Programm zuletzt. Nach einem Abbruch startet also immer eine vollständige Version, und das Update wird wieder angeboten. Spielstände und Einstellungen fasst es nicht an.
+
+So entsteht ein Release, das der Launcher findet (nur in einem öffentlichen Repository, denn er meldet sich nicht an):
+
+1. Version in `src/version.h` erhöhen.
+2. `make paket` ausführen.
+3. Auf GitHub ein Release mit dem Tag `v` und der Version anlegen, zum Beispiel `v1.1.0`, und die ZIP-Datei unter ihrem Namen anhängen. Vorabversionen bietet der Launcher nicht an.
+
 ## Aufbau
 
 | Ordner | Inhalt |
@@ -54,7 +66,7 @@ legt `TKKG-Launcher.exe` zum Doppelklicken in den Projektordner.
 
     make paket
 
-packt daraus die ZIP-Datei für andere PCs nach `build/paket/`, mit Lizenztexten und der `recomplauncher.json` für RecompLauncher. Die Version steht im `Makefile`. Zu jeder Veröffentlichung gehört der passende Quelltext.
+packt daraus die ZIP-Datei für andere PCs nach `build/paket/`, mit Lizenztexten und der `recomplauncher.json` für RecompLauncher. Die Version steht in `src/version.h`. Zu jeder Veröffentlichung gehört der passende Quelltext.
 
 Wer genau dieselbe Schrift wie in ScummVM sehen will, kopiert `classicmacfonts.dat` und `macgui.dat` aus dessen Ordner `dists/engine-data` nach `engine-data/` und übergibt den Ordner mit `--engine-data`. Ohne sie nimmt das Programm Liberation Sans. Mitgeliefert werden sie nicht, weil unklar ist, ob sie weitergegeben werden dürfen.
 
@@ -73,6 +85,8 @@ Der Test spielt TKKG 1 zweimal mit verschiedenen Zufallszahlen durch und verglei
 Mit der Umgebungsvariable `TKKG_PROGRAMM` prüfen alle Tests ein anderes Programm, zum Beispiel das entpackte Paket.
 
 `python tests/launcher.py ABBILD` prüft den Launcher, ohne ein Fenster zu zeigen.
+
+`make pruefen-update` prüft die Updates mit einem nachgebauten GitHub auf dem eigenen PC, auch mit kaputten Paketen und Abbrüchen mittendrin.
 
 ## Lizenz
 
