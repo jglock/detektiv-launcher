@@ -19,6 +19,8 @@
  *
  */
 
+#include "host/hooks.h"
+
 #include "common/punycode.h"
 #include "director/director.h"
 #include "director/cast.h"
@@ -621,6 +623,9 @@ struct ScriptHandlerPatch {
 void LingoArchive::patchScriptHandler(ScriptType type, CastMemberID id) {
 	const ScriptHandlerPatch *patch = scriptHandlerPatches;
 	Common::String movie = g_director->getCurrentPath() + cast->getMacName();
+
+	if (const char *code = Host::scriptPatch(cast->getMacName(), type, id.member))
+		patchCode(Common::U32String(code), type, id.member);
 
 	// So far, we have not many patches, so do linear lookup
 	while (patch->gameId) {

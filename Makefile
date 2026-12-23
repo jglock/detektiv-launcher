@@ -46,6 +46,7 @@ pruefen: all
 	python tests/fragen.py "$(SPIEL)"
 	python tests/durchlauf.py "$(SPIEL)" --englisch
 	python tests/wege.py "$(SPIEL)"
+	python tests/mehrfragen.py "$(SPIEL)"
 
 paket: all
 	python paket/paket.py $(VERSION) "$(shell cygpath -m /ucrt64/share/licenses)"

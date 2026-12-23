@@ -18,6 +18,8 @@ Ohne den Launcher startet das Spiel so:
 
     build\tkkg-launcher.exe --game "C:\Pfad\zu\TKKG 1.iso"
 
+Mit "Mehrere Fragen bei einem Besuch stellen" kannst du Personen in TKKG 1 mehrmals befragen, ohne den Ort neu zu besuchen. Ohne den Haken verhält sich das Spiel wie das Original.
+
 Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du im Launcher ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um. Spielstände liegen im Benutzerordner unter `AppData\Roaming\TKKG Launcher`, mit `--data ORDNER` woanders. Alle Schalter stehen in `src/main.cpp`.
 
 ## Aufbau
@@ -61,6 +63,8 @@ Der Test spielt TKKG 1 zweimal mit verschiedenen Zufallszahlen durch und verglei
 `python tests/durchlauf.py ORDNER --fenster` macht dasselbe mit echten Fenstern. Statt des Ordners geht überall auch ein CD-Abbild. Bild und Eingaben gehen dann durch SDL3.
 
 `python tests/durchlauf.py ORDNER --englisch` spielt die englische Fassung. `python tests/wege.py ORDNER` spielt abgelaufene Zeit, falsches Gleis und den zweiten Versuch.
+
+`python tests/mehrfragen.py ORDNER` stellt an jedem Ort mehrere Fragen und prüft, dass die Handlung mit dieser Option gleich bleibt.
 
 Mit der Umgebungsvariable `TKKG_PROGRAMM` prüfen alle Tests ein anderes Programm, zum Beispiel das entpackte Paket.
 

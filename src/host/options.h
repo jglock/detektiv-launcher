@@ -38,6 +38,7 @@ struct Options {
 	bool headless = false;       ///< no window and no sound
 	bool fullscreen = false;
 	bool smooth = false;         ///< soft instead of sharp pixels
+	bool moreQuestions = false;  ///< TKKG 1: several questions during one visit
 	int volume = 75;             ///< loudness in percent
 	bool fast = false;           ///< virtual clock: time passes as fast as the game runs
 };

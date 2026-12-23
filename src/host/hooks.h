@@ -24,6 +24,7 @@
 // Everything here is cheap and does nothing in normal play.
 
 #include "common/scummsys.h"
+#include "common/str.h"
 
 namespace Director {
 class Movie;
@@ -39,6 +40,9 @@ void onRandom(int max, int result);
 
 /** Lingo executed "nothing", usually inside a loop that waits for something. */
 void onIdle();
+
+/** New handlers for a script of the game, or nullptr to leave it as it is. */
+const char *scriptPatch(const Common::String &movie, int type, int id);
 
 /** Whether anybody looks at the picture. */
 bool wantsPicture();

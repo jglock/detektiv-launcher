@@ -44,13 +44,14 @@ using Host::g_options;
 namespace Launcher {
 
 static const int kWidth = 680;
-static const int kHeight = 440;
+static const int kHeight = 476;
 static const int kVolumeStep = 5;
 
 enum Control {
 	kPlay,
 	kChooseImage,
 	kChooseFolder,
+	kQuestions,
 	kFullscreen,
 	kSmooth,
 	kVolume,
@@ -139,9 +140,10 @@ const Common::Rect Window::kRects[kControls] = {
 	Common::Rect(456, 118, 632, 170),
 	Common::Rect(48, 246, 268, 282),
 	Common::Rect(280, 246, 500, 282),
-	Common::Rect(24, 336, 130, 368),
-	Common::Rect(152, 336, 330, 368),
-	Common::Rect(452, 336, 608, 368)
+	Common::Rect(48, 294, 500, 326),
+	Common::Rect(24, 372, 130, 404),
+	Common::Rect(152, 372, 330, 404),
+	Common::Rect(452, 372, 608, 404)
 };
 
 Window::~Window() {
@@ -220,6 +222,8 @@ void Window::loadSettings() {
 		g_options.fullscreen = true;
 	if (_settings.getKey("weich", "anzeige", value) && value == "ja")
 		g_options.smooth = true;
+	if (_settings.getKey("mehrfragen", "tkkg1", value) && value == "ja")
+		g_options.moreQuestions = true;
 	if (_settings.getKey("lautstaerke", "ton", value))
 		g_options.volume = CLIP(atoi(value.c_str()), 0, 100);
 	Common::String path = g_options.gamePath;
@@ -233,6 +237,7 @@ void Window::loadSettings() {
 void Window::saveSettings() {
 	if (_status == Game::kPlayable)
 		_settings.setKey("cd", "tkkg1", _path);
+	_settings.setKey("mehrfragen", "tkkg1", g_options.moreQuestions ? "ja" : "nein");
 	_settings.setKey("vollbild", "anzeige", g_options.fullscreen ? "ja" : "nein");
 	_settings.setKey("weich", "anzeige", g_options.smooth ? "ja" : "nein");
 	_settings.setKey("lautstaerke", "ton", Common::String::format("%d", g_options.volume));
@@ -288,6 +293,10 @@ bool Window::activate(Control control) {
 	case kChooseImage:
 	case kChooseFolder:
 		showDialog(control == kChooseFolder);
+		break;
+	case kQuestions:
+		g_options.moreQuestions = !g_options.moreQuestions;
+		saveSettings();
 		break;
 	case kFullscreen:
 		g_options.fullscreen = !g_options.fullscreen;
@@ -391,7 +400,7 @@ void Window::draw() {
 	box(Common::Rect(0, 0, kWidth, 68), kHeader);
 	text(*_title, Common::U32String("TKKG Launcher"), Common::Rect(24, 0, kWidth - 24, 68), kText);
 
-	box(Common::Rect(24, 92, kWidth - 24, 306), kCard);
+	box(Common::Rect(24, 92, kWidth - 24, 342), kCard);
 	text(*_heading, Common::U32String("TKKG 1: Katjas Geheimnis"), Common::Rect(48, 114, 440, 144), kText);
 	text(*_normal, Common::U32String(Game::describe(_status)), Common::Rect(48, 148, 440, 170),
 	     _status == Game::kPlayable ? kGood : _status == Game::kNothingChosen ? kDim : kBad);
@@ -400,6 +409,8 @@ void Window::draw() {
 	button(kPlay, "Spielen");
 	button(kChooseImage, "CD-Abbild auswählen");
 	button(kChooseFolder, "Ordner oder CD-Laufwerk");
+
+	checkbox(kQuestions, g_options.moreQuestions, "Mehrere Fragen bei einem Besuch stellen");
 
 	checkbox(kFullscreen, g_options.fullscreen, "Vollbild");
 	checkbox(kSmooth, g_options.smooth, "Weiches Bild");
@@ -417,9 +428,9 @@ void Window::draw() {
 	     Common::Rect(volume.right + 8, volume.top, kWidth - 16, volume.bottom), kDim, Graphics::kTextAlignRight);
 
 	text(*_normal, Common::U32String("Du kannst das CD-Abbild auch auf dieses Fenster ziehen."),
-	     Common::Rect(24, 384, kWidth - 24, 404), kDim);
+	     Common::Rect(24, 420, kWidth - 24, 440), kDim);
 	text(*_normal, Common::U32String("Im Spiel wechselt F11 zwischen Fenster und Vollbild."),
-	     Common::Rect(24, 404, kWidth - 24, 424), kDim);
+	     Common::Rect(24, 440, kWidth - 24, 460), kDim);
 }
 
 void Window::show() {
