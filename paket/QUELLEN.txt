@@ -1,0 +1,28 @@
+Quelltexte zu den fertigen Programmen
+=====================================
+
+Der Quelltext des Programms selbst steht im Release als "Source code".
+Diese Bibliotheken stecken fest in den Programmen, in genau diesen Versionen:
+
+Windows (Pakete von MSYS2, UCRT64)
+https://repo.msys2.org/mingw/sources/mingw-w64-freetype-2.14.3-1.src.tar.zst
+https://repo.msys2.org/mingw/sources/mingw-w64-harfbuzz-14.4.0-1.src.tar.zst
+https://repo.msys2.org/mingw/sources/mingw-w64-glib2-2.88.3-1.src.tar.zst
+https://repo.msys2.org/mingw/sources/mingw-w64-graphite2-1.3.15-1.src.tar.zst
+https://repo.msys2.org/mingw/sources/mingw-w64-brotli-1.2.0-1.src.tar.zst
+https://repo.msys2.org/mingw/sources/mingw-w64-bzip2-1.0.8-4.src.tar.zst
+https://repo.msys2.org/mingw/sources/mingw-w64-libpng-1.6.58-1.src.tar.zst
+https://repo.msys2.org/mingw/sources/mingw-w64-libjpeg-turbo-3.2.0-1.src.tar.zst
+https://repo.msys2.org/mingw/sources/mingw-w64-zlib-1.3.2-2.src.tar.zst
+https://repo.msys2.org/mingw/sources/mingw-w64-pcre2-10.48-3.src.tar.zst
+https://repo.msys2.org/mingw/sources/mingw-w64-gettext-1.0-1.src.tar.zst
+https://repo.msys2.org/mingw/sources/mingw-w64-libiconv-1.19-1.src.tar.zst
+
+SDL3.dll, Version 3.4.22 (Windows)
+https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
+
+Mac (paket/mac.sh lädt genau diese Stände)
+https://github.com/libsdl-org/SDL/tree/4efb4a0d95e8187a77f2574d197e6843e483c5bf
+https://github.com/pnggroup/libpng/tree/3061454d980de7d53608f594194cfac722721d2a
+https://github.com/freetype/freetype/tree/0a0221a1347e2f1e07c395263540026e9a0aa7c7
+https://github.com/libjpeg-turbo/libjpeg-turbo/tree/c85e6b905bf237038faa936dab160ebfc5da0344

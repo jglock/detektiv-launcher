@@ -4,6 +4,15 @@ Eigenständige Engine für die TKKG-Abenteuer. Ziel ist ein Programm, das die Sp
 
 Spieldateien sind hier nicht enthalten. Man braucht das Originalspiel.
 
+## Herunterladen
+
+Die fertigen Programme liegen unter [Releases](https://github.com/jglock/tkkg-launcher/releases/latest) im Abschnitt "Assets":
+
+- **Windows 10 oder neuer:** `TKKG-Launcher-v…-Windows-x64.zip` laden, alles in einen eigenen Ordner entpacken und `TKKG-Launcher.exe` starten. Windows kann beim ersten Start warnen, weil das Programm nicht signiert ist.
+- **Mac:** `TKKG-Launcher-v…-macOS.zip` laden. macOS blockiert den ersten Start, die Freigabe erklärt `LIESMICH.txt` in der ZIP. Das Spiel selbst wurde noch nicht auf einem echten Mac getestet.
+
+Danach wählst du im Launcher das Abbild deiner eigenen Spiel-CD aus. "Source code" ist nur der Quelltext und zum Spielen nicht nötig.
+
 ## Stand
 
 TKKG 1 läuft auf Deutsch und Englisch vom Start bis zum Abspann in einem eigenen Fenster mit Bild, Ton, Maus und Tastatur. Der automatische Durchlauf verhält sich genau wie in ScummVM.
@@ -73,7 +82,7 @@ legt `TKKG-Launcher.exe` zum Doppelklicken in den Projektordner.
 
     make paket
 
-packt daraus die ZIP-Datei für andere PCs nach `build/paket/`, mit Lizenztexten und der `recomplauncher.json` für RecompLauncher. Die Version steht in `src/version.h`. Zu jeder Veröffentlichung gehört der passende Quelltext.
+packt daraus die ZIP-Datei für andere PCs nach `build/paket/`, mit Lizenztexten und der `recomplauncher.json` für RecompLauncher. Die Version steht in `src/version.h`. Zu jeder Veröffentlichung gehört der passende Quelltext. Die Quellen der Bibliotheken stehen in `paket/QUELLEN.txt`, die Datei gehört zu jedem Release und muss zu den verwendeten Versionen passen.
 
 Wer genau dieselbe Schrift wie in ScummVM sehen will, kopiert `classicmacfonts.dat` und `macgui.dat` aus dessen Ordner `dists/engine-data` nach `engine-data/` und übergibt den Ordner mit `--engine-data`. Ohne sie nimmt das Programm Liberation Sans. Mitgeliefert werden sie nicht, weil unklar ist, ob sie weitergegeben werden dürfen.
 
@@ -113,4 +122,6 @@ Mit der Umgebungsvariable `TKKG_PROGRAMM` prüfen alle Tests ein anderes Program
 
 GNU General Public License, Version 3 oder neuer, siehe `COPYING`. Die Director-Engine und die Bibliotheken sind das Werk des ScummVM-Teams, siehe `scummvm/COPYRIGHT` und `scummvm/AUTHORS`. Einzelne Teile stehen unter eigenen Lizenzen, siehe `scummvm/LICENSES`. SDL3 steht unter der zlib-Lizenz, Liberation Sans unter der SIL Open Font License (`scummvm/LICENSES/COPYING.OFL`).
 
-Dieses Projekt gehört nicht zu ScummVM und steht in keiner Verbindung zu den Rechteinhabern von TKKG.
+Die ScummVM-Dateien wurden seit Dezember 2026 für dieses Projekt geändert.
+
+Dies ist ein inoffizielles Fanprojekt. TKKG und andere Namen gehören ihren jeweiligen Inhabern und sagen hier nur, für welches Spiel das Programm gedacht ist. Dieses Projekt gehört nicht zu ScummVM und steht in keiner Verbindung zu den Rechteinhabern von TKKG.
