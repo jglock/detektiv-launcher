@@ -84,6 +84,7 @@ static Common::String tkkgState(Movie *movie) {
 //   zeige N              move the mouse onto channel N
 //   xy X Y | maus X Y    click / move to a position
 //   tippe TEXT | taste CODE
+//   knopf N              press a button of the simulated controller
 //   status SUBSTR        wait until the story state contains SUBSTR
 //   kanaele | bild NAME | frist MS | ende
 // With TKKG_INTERACTIVE set the game stands still at the end of the script until lines are appended.
@@ -222,6 +223,8 @@ static void feedTkkgInput() {
 		return;
 	}
 
+	static int button = 0;
+	Host::Window *window = static_cast<Host::System *>(g_system)->getWindow();
 	uint32 now = g_system->getMillis(true);
 	Common::Event ev;
 	ev.mouse = at;
@@ -261,6 +264,12 @@ static void feedTkkgInput() {
 				text.deleteChar(0);
 			stage = stage == 5 ? 6 : 5;
 			wake = now + 100;
+		}
+	} else if (stage == 7) { // release the button
+		if (now >= wake) {
+			window->pressTestPad(button, false);
+			wake = now + 100;
+			stage = 4;
 		}
 	} else if (stage == 4) { // let the game react
 		done = now >= wake;
@@ -314,6 +323,11 @@ static void feedTkkgInput() {
 			hold = 120;
 			wake = now + 60;
 			stage = cmd == "maus" ? 4 : 2;
+		} else if (cmd == "knopf") {
+			button = n;
+			window->pressTestPad(button, true);
+			wake = now + 100;
+			stage = 7;
 		} else if (cmd == "tippe" || cmd == "taste") {
 			text = cmd == "taste" ? Common::String((char)n) : arg;
 			wake = now;
@@ -330,7 +344,7 @@ static void feedTkkgInput() {
 				const Common::Path file = Common::Path(Host::g_options.picturePath, Common::Path::kNativeSeparator).appendComponent(arg + ".png");
 				if (!static_cast<Host::System *>(g_system)->saveScreenshot(file))
 					debug("TKKGFEHLER bild %s nicht geschrieben", arg.c_str());
-				if (Host::Window *window = static_cast<Host::System *>(g_system)->getWindow()) {
+				if (window) {
 					static_cast<Host::System *>(g_system)->refresh(true);
 					window->saveScreenshot(Common::Path(Host::g_options.picturePath, Common::Path::kNativeSeparator).appendComponent(arg + "-fenster.png"));
 				}

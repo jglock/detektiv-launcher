@@ -135,6 +135,8 @@ void Window::present(const Graphics::Surface &screen, const uint32 *palette, con
 		}
 	}
 
+	if (_keyboard.visible())
+		_keyboard.draw(_frame);
 	if (cursor.visible && cursor.mask && _mouseInside) {
 		for (int y = 0; y < cursor.pixels.h; y++) {
 			const int screenY = _mouse.y - cursor.hotspotY + y;
@@ -424,6 +426,8 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 			break;
 		SDL_ConvertEventToRenderCoordinates(_renderer, &event);
 		_mouse = out.mouse = toGame(event.button.x, event.button.y);
+		if (event.button.button == SDL_BUTTON_LEFT && typeClick(down, events))
+			break;
 		events.pushEvent(out);
 		break;
 	}
@@ -453,7 +457,7 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 	}
 
 	default:
-		if (_gamepad && !_gamepad->connection(event))
+		if (_gamepad && !_gamepad->connection(event) && !typeGamepad(event, events))
 			handleGamepad(event, events);
 		break;
 	}
@@ -464,6 +468,8 @@ void Window::handleGamepad(const SDL_Event &event, Common::EventManager &events)
 	Common::Event out;
 	switch (_gamepad->action(event, down)) {
 	case Gamepad::kClick:
+		if (typeClick(down, events))
+			return;
 		out.type = down ? Common::EVENT_LBUTTONDOWN : Common::EVENT_LBUTTONUP;
 		break;
 	case Gamepad::kRightClick:
@@ -471,7 +477,7 @@ void Window::handleGamepad(const SDL_Event &event, Common::EventManager &events)
 		break;
 	case Gamepad::kKeyboard:
 		if (down)
-			showKeyboard();
+			toggleKeyboard();
 		return;
 	case Gamepad::kFullscreen:
 		if (down && !inGamingMode())
@@ -494,7 +500,7 @@ void Window::movePointer(Common::EventManager &events) {
 	if (_testMoving)
 		steerTestPad();
 	float x, y;
-	_gamepad->speed(x, y);
+	_gamepad->speed(x, y, _keyboard.visible());
 	if ((x == 0 && y == 0) || seconds == 0)
 		return;
 	// The mouse may have moved in between
@@ -527,7 +533,7 @@ void Window::steerTestPad() {
 		_testMoving = false;
 	} else if (distance < 1) {
 		_gamepad->steer(0, 0, 0.6f, 0); // only to make the pointer appear
-	} else if (distance > 40) {
+	} else if (distance > 40 && !_keyboard.visible()) { // which needs the left stick for itself
 		const float tilt = distance > 120 ? 1 : 0.6f;
 		_gamepad->steer(tilt * x / distance, tilt * y / distance, 0, 0);
 	} else {
@@ -536,19 +542,137 @@ void Window::steerTestPad() {
 	}
 }
 
-void Window::showKeyboard() {
-	// Steam and Windows have one that the controller can use. It types like a real one.
-	SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "1");
-	if (SDL_TextInputActive(_window))
-		SDL_StopTextInput(_window);
-	if (!SDL_StartTextInput(_window))
-		warning("SDL: %s", SDL_GetError());
+// --- Keyboard on the screen -----------------------------------------------
+
+void Window::toggleKeyboard() {
+	if (_keyboard.visible())
+		_keyboard.close();
+	else
+		_keyboard.open(_mouse, _width, _height);
+	_dirty = true;
+}
+
+void Window::typeKey(bool down, Common::EventManager &events, bool backspace) {
+	_dirty = true;
+	if (down == _typing)
+		return;
+	if (down && backspace)
+		_typed = Common::KeyState(Common::KEYCODE_BACKSPACE, Common::ASCII_BACKSPACE);
+	else if (down && !_keyboard.press(_typed))
+		return;
+	// The game wants to see a key go down and up like on a real keyboard
+	_typing = down;
+	Common::Event out;
+	out.type = down ? Common::EVENT_KEYDOWN : Common::EVENT_KEYUP;
+	out.kbd = _typed;
+	events.pushEvent(out);
+}
+
+bool Window::typeClick(bool down, Common::EventManager &events) {
+	if (!down) {
+		const bool mine = _typeClicked;
+		_typeClicked = false;
+		if (mine)
+			typeKey(false, events);
+		return mine;
+	}
+	if (!_keyboard.choose(_mouse))
+		return false;
+	_typeClicked = true;
+	typeKey(true, events);
+	return true;
+}
+
+bool Window::typeGamepad(const SDL_Event &event, Common::EventManager &events) {
+	if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || event.type == SDL_EVENT_GAMEPAD_BUTTON_UP) {
+		const bool backspace = event.gbutton.button == SDL_GAMEPAD_BUTTON_EAST;
+		if (backspace || event.gbutton.button == SDL_GAMEPAD_BUTTON_SOUTH) {
+			const uint32 button = 1u << event.gbutton.button;
+			if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+				if (!_keyboard.visible())
+					return false;
+				_typeButtons |= button;
+				typeKey(true, events, backspace);
+				return true;
+			}
+			// The game never sees the release if it did not see the press, even after the keyboard has closed
+			if (!(_typeButtons & button))
+				return false;
+			_typeButtons &= ~button;
+			if (!_typeButtons)
+				typeKey(false, events);
+			return true;
+		}
+	}
+	if (!_keyboard.visible())
+		return false;
+	SDL_Event key = event;
+	if (event.type == SDL_EVENT_GAMEPAD_BUTTON_UP || !_gamepad->toKey(key))
+		return false;
+	const SDL_Keycode code = key.key.key;
+	if (code != SDLK_UP && code != SDLK_DOWN && code != SDLK_LEFT && code != SDLK_RIGHT)
+		return false;
+	_keyboard.step((code == SDLK_RIGHT) - (code == SDLK_LEFT), (code == SDLK_DOWN) - (code == SDLK_UP));
+	_stepKey = code;
+	_stepTime = g_system->getMillis(true) + 400;
+	_dirty = true;
+	return true;
+}
+
+void Window::repeatStep() {
+	if (!_stepKey)
+		return;
+	if (!_keyboard.visible() || !_gamepad || !_gamepad->held(_stepKey)) {
+		_stepKey = 0;
+		return;
+	}
+	const uint32 now = g_system->getMillis(true);
+	if (now < _stepTime)
+		return;
+	_stepTime = now + 110;
+	_keyboard.step((_stepKey == SDLK_RIGHT) - (_stepKey == SDLK_LEFT), (_stepKey == SDLK_DOWN) - (_stepKey == SDLK_UP));
+	_dirty = true;
+}
+
+// Types with the simulated controller: every call presses or releases one button
+void Window::typeTestPad() {
+	if (_testButton >= 0) {
+		_gamepad->press(_testButton, false);
+		_testButton = -1;
+		return;
+	}
+	if (!_testKey && !_testClosing)
+		return;
+	if (_testClosing ? _keyboard.visible() : !_keyboard.visible()) {
+		_testButton = SDL_GAMEPAD_BUTTON_NORTH;
+	} else if (_testClosing) {
+		_testClosing = false;
+		return;
+	} else {
+		const Common::Point way = _keyboard.distance(_testKey);
+		const bool shift = _keyboard.needsShift(_testKey);
+		if (way.y)
+			_testButton = way.y > 0 ? SDL_GAMEPAD_BUTTON_DPAD_DOWN : SDL_GAMEPAD_BUTTON_DPAD_UP;
+		else if (way.x)
+			_testButton = way.x > 0 ? SDL_GAMEPAD_BUTTON_DPAD_RIGHT : SDL_GAMEPAD_BUTTON_DPAD_LEFT;
+		else if (shift)
+			_testButton = SDL_GAMEPAD_BUTTON_SOUTH;
+		else {
+			_gamepad->press(SDL_GAMEPAD_BUTTON_SOUTH, true); // until the script lets the key go
+			_testKey = 0;
+			return;
+		}
+	}
+	_gamepad->press(_testButton, true);
 }
 
 void Window::pump(Common::EventManager &events) {
 	SDL_Event event;
 	while (SDL_PollEvent(&event))
 		handle(event, events);
+	if (g_options.testPad)
+		typeTestPad();
+	repeatStep();
 	movePointer(events);
 }
 
@@ -572,7 +696,16 @@ void Window::inject(const Common::Event &event) {
 		return;
 	}
 	if (g_options.testPad && (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP)) {
-		_gamepad->press(event.type == Common::EVENT_LBUTTONDOWN);
+		_gamepad->press(SDL_GAMEPAD_BUTTON_SOUTH, event.type == Common::EVENT_LBUTTONDOWN);
+		return;
+	}
+	if (g_options.testPad && event.type == Common::EVENT_KEYDOWN) {
+		_testKey = event.kbd.ascii;
+		return;
+	}
+	if (g_options.testPad && event.type == Common::EVENT_KEYUP) {
+		_gamepad->press(SDL_GAMEPAD_BUTTON_SOUTH, false);
+		_testClosing = true;
 		return;
 	}
 

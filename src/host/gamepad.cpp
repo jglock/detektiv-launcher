@@ -202,12 +202,26 @@ static void addStick(SDL_Gamepad *pad, SDL_GamepadAxis axisX, SDL_GamepadAxis ax
 	y += tiltY * factor;
 }
 
-void Gamepad::speed(float &x, float &y) const {
+bool Gamepad::held(uint32 arrow) const {
+	const bool vertical = arrow == SDLK_UP || arrow == SDLK_DOWN, forward = arrow == SDLK_DOWN || arrow == SDLK_RIGHT;
+	const SDL_GamepadButton button = arrow == SDLK_UP ? SDL_GAMEPAD_BUTTON_DPAD_UP : arrow == SDLK_DOWN ? SDL_GAMEPAD_BUTTON_DPAD_DOWN
+		: arrow == SDLK_LEFT ? SDL_GAMEPAD_BUTTON_DPAD_LEFT : SDL_GAMEPAD_BUTTON_DPAD_RIGHT;
+	for (int i = 0; i < _count; i++) {
+		const int tilt = SDL_GetGamepadAxis(_pads[i], vertical ? SDL_GAMEPAD_AXIS_LEFTY : SDL_GAMEPAD_AXIS_LEFTX);
+		if (SDL_GetGamepadButton(_pads[i], button) || (forward ? tilt > 20000 : tilt < -20000))
+			return true;
+	}
+	return false;
+}
+
+void Gamepad::speed(float &x, float &y, bool rightStickOnly) const {
 	x = y = 0;
 	for (int i = 0; i < _count; i++) {
 		SDL_Gamepad *pad = _pads[i];
-		addStick(pad, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, kFast, x, y);
 		addStick(pad, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY, kSlow, x, y);
+		if (rightStickOnly)
+			continue;
+		addStick(pad, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, kFast, x, y);
 		x += kPadSpeed * (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) - SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT));
 		y += kPadSpeed * (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN) - SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP));
 	}
@@ -221,8 +235,8 @@ void Gamepad::steer(float leftX, float leftY, float rightX, float rightY) {
 	SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_RIGHTY, (Sint16)(rightY * 32767));
 }
 
-void Gamepad::press(bool down) {
-	SDL_SetJoystickVirtualButton((SDL_Joystick *)_testPad, SDL_GAMEPAD_BUTTON_SOUTH, down);
+void Gamepad::press(int button, bool down) {
+	SDL_SetJoystickVirtualButton((SDL_Joystick *)_testPad, button, down);
 	// Press and release may follow each other before the game asks for input again
 	SDL_UpdateJoysticks();
 }

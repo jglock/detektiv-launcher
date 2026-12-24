@@ -87,6 +87,7 @@ $(BUILD)/%.o: %.cpp
 pruefen: all
 	python tests/durchlauf.py "$(SPIEL)"
 	python tests/fragen.py "$(SPIEL)"
+	python tests/tastatur.py "$(SPIEL)"
 	python tests/durchlauf.py "$(SPIEL)" --englisch
 	python tests/wege.py "$(SPIEL)"
 	python tests/mehrfragen.py "$(SPIEL)"

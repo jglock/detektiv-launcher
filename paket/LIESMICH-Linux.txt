@@ -28,8 +28,7 @@ Steam Deck
    "detektiv-launcher" aussuchen. Danach steht er auch im Spielmodus bereit.
 4. Als Steuerung in Steam die Vorlage "Gamepad" wählen, am besten die mit
    Maus-Trackpad. Welche Taste was macht, steht unten unter "Controller".
-Für den Namen im Ausweis öffnet Y die Bildschirmtastatur. Klappt das nicht, geht
-auch STEAM + X.
+Für den Namen im Ausweis öffnet Y eine Tastatur im Bild.
 
 Im Spiel
 --------
@@ -49,7 +48,8 @@ Linker Stick: Mauszeiger schnell bewegen
 Rechter Stick oder Steuerkreuz: Mauszeiger langsam bewegen
 A (untere Taste), RB oder rechter Trigger: klicken
 B: rechte Maustaste
-Y: Bildschirmtastatur öffnen (Steam Deck)
+Y: Tastatur im Bild öffnen und schließen, etwa für den Namen im Ausweis. Dort
+   wählt der linke Stick oder das Steuerkreuz, A tippt und B löscht.
 Start: Vollbild an und aus
 Im Launcher wählst du mit Steuerkreuz oder linkem Stick aus, A bestätigt.
 Ein Controller kann auch erst während des Spiels angeschlossen werden.

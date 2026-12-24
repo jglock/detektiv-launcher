@@ -22,6 +22,8 @@ PROJEKT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # TKKG_PROGRAMM prüft ein anderes Programm, zum Beispiel das fertige Paket ohne Schriftordner
 PROGRAMM = os.environ.get("TKKG_PROGRAMM") or os.path.join(PROJEKT, "build", "detektiv-launcher" + (".exe" if os.name == "nt" else ""))
 SCHRIFTEN = os.path.join(os.path.dirname(PROGRAMM) if "TKKG_PROGRAMM" in os.environ else PROJEKT, "engine-data")
+# Ein angeschlossener Controller darf nicht mitspielen, nur der nachgebaute ohne Herstellernummer
+os.environ["SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT"] = "0x0000/0x0000"
 FRIST = int(os.environ.get("TKKG_FRIST", 300))  # Sekunden, ohne Grafikkarte dauert --fenster länger
 ENGLISCH = "--englisch" in sys.argv
 CONTROLLER = "--controller" in sys.argv

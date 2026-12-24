@@ -21,6 +21,7 @@
 #define TKKG_HOST_WINDOW_H
 
 #include "host/gamepad.h"
+#include "host/keyboard.h"
 
 #include "common/events.h"
 #include "common/path.h"
@@ -77,8 +78,10 @@ public:
 	void warpMouse(int x, int y);
 	/** Sends test input through the window as if it came from mouse and keyboard. */
 	void inject(const Common::Event &event);
+	/** For tests: a button of the simulated controller, with SDL's number. */
+	void pressTestPad(int button, bool down) { _gamepad->press(button, down); }
 	/** False while the simulated controller of a test still moves the pointer to its target. */
-	bool arrived() const { return !_testMoving; }
+	bool arrived() const { return !_testMoving && !_testKey && !_testClosing; }
 
 	/** Shows a message with buttons and returns the number of the pressed one. */
 	int showMessage(const Common::U32String &text, const Common::U32StringArray &buttons);
@@ -91,7 +94,14 @@ private:
 	/** Moves the pointer as far as the sticks want since the last call. */
 	void movePointer(Common::EventManager &events);
 	void steerTestPad();
-	void showKeyboard();
+	/** Input for the keyboard on the screen; returns true if nothing else should see the event. */
+	bool typeGamepad(const SDL_Event &event, Common::EventManager &events);
+	/** A click with mouse or controller; returns true if it was on the keyboard. */
+	bool typeClick(bool down, Common::EventManager &events);
+	void typeKey(bool down, Common::EventManager &events, bool backspace = false);
+	void repeatStep();
+	void toggleKeyboard();
+	void typeTestPad();
 	Common::Point toGame(float x, float y) const;
 
 	SDL_Window *_window = nullptr;
@@ -107,7 +117,16 @@ private:
 	Common::ScopedPtr<Gamepad> _gamepad;
 	float _pointerX = 0, _pointerY = 0; ///< exact place of the pointer while a controller moves it
 	uint32 _pointerTime = 0;
+	ScreenKeyboard _keyboard;
+	Common::KeyState _typed;    ///< key of the screen keyboard that is down
+	bool _typing = false;
+	bool _typeClicked = false;  ///< the press of the mouse button was on the keyboard
+	uint32 _typeButtons = 0;    ///< buttons of the controller pressed for the keyboard
+	uint32 _stepKey = 0, _stepTime = 0; ///< held direction and when it steps again
 	bool _testMoving = false;
+	char _testKey = 0;          ///< character the simulated controller still has to type
+	bool _testClosing = false;
+	int _testButton = -1;       ///< button it holds until the next call
 	Common::Point _testTarget;
 };
 

@@ -37,7 +37,7 @@ public:
 		kNothing,
 		kClick,       ///< left mouse button
 		kRightClick,  ///< right mouse button
-		kKeyboard,    ///< ask for the keyboard on the screen
+		kKeyboard,    ///< open or close the keyboard on the screen
 		kFullscreen
 	};
 
@@ -53,12 +53,14 @@ public:
 	Action action(const SDL_Event &event, bool &down);
 	/** Turns controller input into the press of a key, for the launcher. */
 	bool toKey(SDL_Event &event);
-	/** Speed of the pointer in game pixels per second. */
-	void speed(float &x, float &y) const;
+	/** True while a direction that toKey() has reported is still held. */
+	bool held(uint32 arrow) const;
+	/** Speed of the pointer in game pixels per second; without the left side while that is needed elsewhere. */
+	void speed(float &x, float &y, bool rightStickOnly) const;
 
-	/** Moves the controller of a test: both sticks from -1 to 1, and the button for a click. */
+	/** Moves the controller of a test: both sticks from -1 to 1, and SDL's number of a button. */
 	void steer(float leftX, float leftY, float rightX, float rightY);
-	void press(bool down);
+	void press(int button, bool down);
 
 private:
 	static const int kMaxCount = 8;
