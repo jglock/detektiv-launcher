@@ -147,6 +147,8 @@ Common::Array<const Note *> Notes::known() const {
 namespace Host {
 
 void onSoundFile(const Common::String &file) {
+	if (!g_options.testScript.empty())
+		debug("TKKGTON %s", file.c_str());
 	Game::g_notes.heard(file);
 }
 

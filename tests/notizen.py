@@ -89,6 +89,15 @@ pruefe("Bekannter Spieler behält seine Notizen", ok and notizen(daten) == vorhe
 bilder = os.path.join(PROJEKT, "laeufe", "notizen-bekannt", "bilder")
 pruefe("Tabulatortaste öffnet und schließt", os.path.getsize(os.path.join(bilder, "auf-fenster.png")) != os.path.getsize(os.path.join(bilder, "zu-fenster.png")))
 
+# X öffnet, B schließt
+pad = kurz[:kurz.index("frage links") + 1] + ["zeit 1500", "knopf 2", "bild auf", "knopf 1", "bild zu", "ende"]
+geladen = os.path.join(PROJEKT, "laeufe", "notizen-pad-daten")
+shutil.rmtree(geladen, ignore_errors=True)
+os.makedirs(geladen)
+ok, neu, _, fehler = ergebnis(starte("controller", pad, "--test-pad", daten=geladen, **unsichtbar))
+groesse = [os.path.getsize(os.path.join(PROJEKT, "laeufe", "notizen-controller", "bilder", x + "-fenster.png")) for x in ("auf", "zu")]
+pruefe("Controller öffnet und schließt", ok and neu and groesse[0] != groesse[1], *fehler[:3])
+
 # Ein neuer Spieler: Meldung nach der Antwort, ein Klick darauf öffnet, der Knopf schließt
 neuer = kurz[:kurz.index("frage links") + 1]
 neuer[neuer.index("tippe TEST")] = "tippe ANNA"
