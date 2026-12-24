@@ -137,6 +137,8 @@ void Window::present(const Graphics::Surface &screen, const uint32 *palette, con
 
 	if (_keyboard.visible())
 		_keyboard.draw(_frame);
+	if (g_options.notebook)
+		_notebook.draw(_frame, g_system->getMillis(true));
 	if (cursor.visible && cursor.mask && _mouseInside) {
 		for (int y = 0; y < cursor.pixels.h; y++) {
 			const int screenY = _mouse.y - cursor.hotspotY + y;
@@ -428,6 +430,8 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 		_mouse = out.mouse = toGame(event.button.x, event.button.y);
 		if (event.button.button == SDL_BUTTON_LEFT && typeClick(down, events))
 			break;
+		if (event.button.button != SDL_BUTTON_LEFT && _notebook.visible())
+			break;
 		events.pushEvent(out);
 		break;
 	}
@@ -447,6 +451,13 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 				toggleFullscreen();
 			break;
 		}
+		if (event.key.key == SDLK_TAB && g_options.notebook) {
+			if (down && !event.key.repeat)
+				toggleNotebook();
+			break;
+		}
+		if (down && readNotebook(event))
+			break;
 		out.type = down ? Common::EVENT_KEYDOWN : Common::EVENT_KEYUP;
 		out.kbd.keycode = toKeyCode(event.key.key);
 		out.kbd.flags = toFlags(event.key.mod);
@@ -456,6 +467,13 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 		break;
 	}
 
+	case SDL_EVENT_MOUSE_WHEEL:
+		if (_notebook.visible() && event.wheel.y != 0) {
+			_notebook.scroll(event.wheel.y > 0 ? -3 : 3);
+			_dirty = true;
+		}
+		break;
+
 	default:
 		if (_gamepad && !_gamepad->connection(event) && !typeGamepad(event, events))
 			handleGamepad(event, events);
@@ -464,6 +482,11 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 }
 
 void Window::handleGamepad(const SDL_Event &event, Common::EventManager &events) {
+	if (_notebook.visible()) {
+		SDL_Event key = event;
+		if (event.type != SDL_EVENT_GAMEPAD_BUTTON_UP && _gamepad->toKey(key) && readNotebook(key))
+			return;
+	}
 	bool down = false;
 	Common::Event out;
 	switch (_gamepad->action(event, down)) {
@@ -472,6 +495,10 @@ void Window::handleGamepad(const SDL_Event &event, Common::EventManager &events)
 			return;
 		out.type = down ? Common::EVENT_LBUTTONDOWN : Common::EVENT_LBUTTONUP;
 		break;
+	case Gamepad::kNotebook:
+		if (down && g_options.notebook)
+			toggleNotebook();
+		return;
 	case Gamepad::kRightClick:
 		out.type = down ? Common::EVENT_RBUTTONDOWN : Common::EVENT_RBUTTONUP;
 		break;
@@ -542,6 +569,35 @@ void Window::steerTestPad() {
 	}
 }
 
+// --- Notebook ---------------------------------------------------------------
+
+void Window::toggleNotebook() {
+	if (_notebook.visible()) {
+		_notebook.close();
+	} else {
+		_keyboard.close();
+		_notebook.open(_width, _height);
+	}
+	_dirty = true;
+}
+
+bool Window::readNotebook(const SDL_Event &event) {
+	if (!_notebook.visible())
+		return false;
+	switch (event.key.key) {
+	case SDLK_UP: _notebook.scroll(-1); break;
+	case SDLK_DOWN: _notebook.scroll(1); break;
+	case SDLK_PAGEUP: _notebook.page(-1); break;
+	case SDLK_PAGEDOWN: _notebook.page(1); break;
+	case SDLK_HOME: _notebook.scroll(-100000); break;
+	case SDLK_END: _notebook.scroll(100000); break;
+	case SDLK_ESCAPE: _notebook.close(); break;
+	default: break;
+	}
+	_dirty = true;
+	return true;
+}
+
 // --- Keyboard on the screen -----------------------------------------------
 
 void Window::toggleKeyboard() {
@@ -574,7 +630,16 @@ bool Window::typeClick(bool down, Common::EventManager &events) {
 		_typeClicked = false;
 		if (mine)
 			typeKey(false, events);
+		if (_notebookClicked) {
+			_notebookClicked = false;
+			return true;
+		}
 		return mine;
+	}
+	if (g_options.notebook && _notebook.click(_mouse, _width, _height)) {
+		_notebookClicked = true;
+		_dirty = true;
+		return true;
 	}
 	if (!_keyboard.choose(_mouse))
 		return false;
@@ -673,6 +738,8 @@ void Window::pump(Common::EventManager &events) {
 	if (g_options.testPad)
 		typeTestPad();
 	repeatStep();
+	if (g_options.notebook && _notebook.update(g_system->getMillis(true)))
+		_dirty = true;
 	movePointer(events);
 }
 

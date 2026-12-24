@@ -46,23 +46,42 @@ using Host::g_options;
 namespace Launcher {
 
 static const int kWidth = 680;
-static const int kHeight = 510;
+static const int kHeight = 460;
+static const int kOptionsWidth = 600;
+static const int kOptionsHeight = 420;
 static const int kVolumeStep = 5;
 
 enum Control {
 	kPlay,
 	kChooseImage,
 	kChooseFolder,
+	kOptions,
+	kNotes,
+	kUpdate,
+	// The options window, the tabs in the order of kTabNames
+	kTabs,
+	kLastTab = kTabs + 4,
 	kQuestions,
+	kNotebook,
 	kFullscreen,
 	kSmooth,
 	kVolume,
 	kUpdateCheck,
-	kNotes,
-	kUpdate,
+	kClose,
 	kControls,
 	kNoControl = kControls
 };
+
+enum Tab {
+	kEnhancements,
+	kGraphics,
+	kAudio,
+	kInput,
+	kUpdates,
+	kTabCount
+};
+
+static const char *const kTabNames[kTabCount] = { "Enhancements", "Grafik", "Audio", "Controls", "Updates" };
 
 struct Color {
 	byte r, g, b;
@@ -92,9 +111,22 @@ struct NoteLine {
 	int indent;
 };
 
-static const Common::Rect kNotesText(48, 160, 632, 380);
+static const Common::Rect kNotesText(48, 152, 632, 332);
 static const int kNotesLine = 20;
-static const int kNotesVisible = 11;
+static const int kNotesVisible = 9;
+
+/** A window on the screen with its picture and the fonts in the right size. */
+struct View {
+	SDL_Window *window = nullptr;
+	SDL_Renderer *renderer = nullptr;
+	SDL_Texture *texture = nullptr;
+	float scale = 1;
+	Graphics::ManagedSurface picture;
+	Common::ScopedPtr<Graphics::Font> title, heading, normal, strong;
+
+	~View() { close(); }
+	void close();
+};
 
 class Window {
 public:
@@ -103,13 +135,17 @@ public:
 
 private:
 	bool open();
-	void loadFonts();
+	/** Makes picture and fonts fit a window that is width units wide. */
+	void loadFonts(View &view, int width);
 	void loadSettings();
 	void saveSettings();
 	void choose(const Common::String &path);
 	void showDialog(bool folder);
 	/** Does what a button says; returns true if the launcher is finished. */
 	bool activate(Control control);
+	/** Whether a control does something at the moment, no matter which window is in front. */
+	bool usable(Control control) const;
+	/** Whether the player can reach a control now. */
 	bool enabled(Control control) const;
 	Common::String updateLabel() const;
 	/** Reacts to the update thread; returns true if the launcher has to end for the new version. */
@@ -126,15 +162,31 @@ private:
 	void savePicture();
 
 	void draw();
+	/** Opens the options in their own window, or inside the launcher where only one window fits. */
+	void openOptions();
+	void closeOptions();
+	void selectTab(int tab);
+	/** Goes to the next or previous tab. */
+	void switchTab(int step);
+	void drawOptions();
+	void drawVolume();
+	void drawInput();
 	void openNotes();
 	void closeNotes();
+	/** Shows the notes once after an update, as soon as GitHub has answered. */
+	void showNewNotes();
 	/** Turns the Markdown of the release notes into lines that fit the window. */
 	void layOutNotes();
 	void scrollNotes(int lines);
 	void drawNotes();
 	void show();
-	int px(int value) const { return (int)(value * _scale + 0.5f); }
-	uint32 color(const Color &c) const { return _picture.format.RGBToColor(c.r, c.g, c.b); }
+	void present(View &view);
+	/** Whether an event belongs to the window that takes input; test input has no window. */
+	bool inFront(SDL_WindowID window) const { return !window || window == SDL_GetWindowID(_view->window); }
+	/** Turns a mouse position into the units of kRects. */
+	Common::Point toUnits(float x, float y) const;
+	int px(int value) const { return (int)(value * _view->scale + 0.5f); }
+	uint32 color(const Color &c) const { return _view->picture.format.RGBToColor(c.r, c.g, c.b); }
 	void box(const Common::Rect &rect, const Color &fill);
 	void frame(const Common::Rect &rect, const Color &line);
 	void text(const Graphics::Font &font, const Common::U32String &string, const Common::Rect &rect, const Color &ink,
@@ -145,9 +197,12 @@ private:
 
 	static const Common::Rect kRects[kControls];
 
-	SDL_Window *_window = nullptr;
-	SDL_Renderer *_renderer = nullptr;
-	SDL_Texture *_texture = nullptr;
+	View _main;
+	View _optionsView;        ///< without a window while the options are closed or inside the launcher
+	View *_view = &_main;     ///< the window that takes input and is drawn to
+	Common::Point _origin;    ///< where the options are inside the launcher
+	bool _showOptions = false;
+	int _tab = kEnhancements;
 	Uint32 _chosenEvent = 0;
 	Uint32 _testEndEvent = 0;
 	Uint32 _updateEvent = 0;
@@ -160,9 +215,6 @@ private:
 	bool _updateCheck = true;  ///< look for updates at the start
 	Common::ScopedPtr<Update> _update;
 	Common::ScopedPtr<Host::Gamepad> _gamepad;
-	float _scale = 1;
-	Graphics::ManagedSurface _picture;
-	Common::ScopedPtr<Graphics::Font> _title, _heading, _normal, _strong;
 	Common::Path _settingsFile;
 	Common::INIFile _settings;
 	Common::String _path;
@@ -176,25 +228,42 @@ private:
 
 const Common::Rect Window::kRects[kControls] = {
 	Common::Rect(456, 118, 632, 170),
-	Common::Rect(48, 246, 268, 282),
-	Common::Rect(280, 246, 500, 282),
-	Common::Rect(48, 294, 500, 326),
-	Common::Rect(24, 372, 130, 404),
-	Common::Rect(152, 372, 330, 404),
-	Common::Rect(452, 372, 608, 404),
-	Common::Rect(24, 408, 330, 440),
-	Common::Rect(424, 408, 656, 440),
-	Common::Rect(424, 18, 656, 50)
+	Common::Rect(48, 250, 268, 286),
+	Common::Rect(280, 250, 500, 286),
+	Common::Rect(24, 368, 200, 404),
+	Common::Rect(424, 368, 656, 404),
+	Common::Rect(424, 18, 656, 50),
+	// The options window
+	Common::Rect(24, 20, 146, 56),
+	Common::Rect(148, 20, 248, 56),
+	Common::Rect(250, 20, 350, 56),
+	Common::Rect(352, 20, 462, 56),
+	Common::Rect(464, 20, 576, 56),
+	Common::Rect(48, 80, 552, 112),
+	Common::Rect(48, 144, 552, 176),
+	Common::Rect(48, 80, 552, 112),
+	Common::Rect(48, 144, 552, 176),
+	Common::Rect(156, 80, 456, 112),
+	Common::Rect(48, 80, 552, 112),
+	Common::Rect(424, 364, 576, 400)
 };
+
+void View::close() {
+	if (texture)
+		SDL_DestroyTexture(texture);
+	if (renderer)
+		SDL_DestroyRenderer(renderer);
+	if (window)
+		SDL_DestroyWindow(window);
+	texture = nullptr;
+	renderer = nullptr;
+	window = nullptr;
+}
 
 Window::~Window() {
 	_gamepad.reset();
-	if (_texture)
-		SDL_DestroyTexture(_texture);
-	if (_renderer)
-		SDL_DestroyRenderer(_renderer);
-	if (_window)
-		SDL_DestroyWindow(_window);
+	_optionsView.close();
+	_main.close();
 	SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
 
@@ -204,11 +273,11 @@ bool Window::open() {
 		warning("SDL: %s", SDL_GetError());
 		return false;
 	}
-	_scale = MAX(1.0f, SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay()));
-	_window = SDL_CreateWindow("Detektiv Launcher", px(kWidth), px(kHeight), SDL_WINDOW_HIGH_PIXEL_DENSITY);
-	if (_window)
-		_renderer = SDL_CreateRenderer(_window, nullptr);
-	if (!_renderer) {
+	_main.scale = MAX(1.0f, SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay()));
+	_main.window = SDL_CreateWindow("Detektiv Launcher", px(kWidth), px(kHeight), SDL_WINDOW_HIGH_PIXEL_DENSITY);
+	if (_main.window)
+		_main.renderer = SDL_CreateRenderer(_main.window, nullptr);
+	if (!_main.renderer) {
 		warning("SDL: %s", SDL_GetError());
 		return false;
 	}
@@ -220,30 +289,30 @@ bool Window::open() {
 	return true;
 }
 
-void Window::loadFonts() {
+void Window::loadFonts(View &view, int units) {
 	int width = 0, height = 0;
-	SDL_GetRenderOutputSize(_renderer, &width, &height);
-	_scale = MAX(1.0f, width / (float)kWidth);
-	_picture.create(width, height, Host::Window::pixelFormat());
+	SDL_GetRenderOutputSize(view.renderer, &width, &height);
+	view.scale = MAX(1.0f, width / (float)units);
+	view.picture.create(width, height, Host::Window::pixelFormat());
 
 	const struct {
 		Common::ScopedPtr<Graphics::Font> &font;
 		bool bold;
 		int size;
 	} fonts[] = {
-		{ _title, true, 28 },
-		{ _heading, true, 20 },
-		{ _strong, true, 17 },
-		{ _normal, false, 14 }
+		{ view.title, true, 28 },
+		{ view.heading, true, 20 },
+		{ view.strong, true, 17 },
+		{ view.normal, false, 14 }
 	};
 	for (const auto &f : fonts) {
-		f.font.reset(Host::loadFont(f.bold, px(f.size)));
+		f.font.reset(Host::loadFont(f.bold, (int)(f.size * view.scale + 0.5f)));
 		if (!f.font)
 			error("Cannot load the fonts of the launcher");
 	}
-	if (_texture)
-		SDL_DestroyTexture(_texture);
-	_texture = SDL_CreateTexture(_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, width, height);
+	if (view.texture)
+		SDL_DestroyTexture(view.texture);
+	view.texture = SDL_CreateTexture(view.renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, width, height);
 }
 
 // --- Settings ---------------------------------------------------------------
@@ -269,6 +338,8 @@ void Window::loadSettings() {
 		g_options.smooth = true;
 	if (_settings.getKey("mehrfragen", "tkkg1", value) && value == "ja")
 		g_options.moreQuestions = true;
+	if (_settings.getKey("notizblock", "tkkg1", value) && value == "ja")
+		g_options.notebook = true;
 	if (_settings.getKey("suchen", "updates", value) && value == "nein")
 		_updateCheck = false;
 	if (_settings.getKey("lautstaerke", "ton", value))
@@ -289,6 +360,7 @@ void Window::saveSettings() {
 	if (_status == Game::kPlayable)
 		_settings.setKey("cd", "tkkg1", _path);
 	_settings.setKey("mehrfragen", "tkkg1", g_options.moreQuestions ? "ja" : "nein");
+	_settings.setKey("notizblock", "tkkg1", g_options.notebook ? "ja" : "nein");
 	_settings.setKey("vollbild", "anzeige", g_options.fullscreen ? "ja" : "nein");
 	_settings.setKey("weich", "anzeige", g_options.smooth ? "ja" : "nein");
 	_settings.setKey("suchen", "updates", _updateCheck ? "ja" : "nein");
@@ -332,9 +404,9 @@ void Window::showDialog(bool folder) {
 	};
 	void *userdata = (void *)(uintptr)_chosenEvent;
 	if (folder)
-		SDL_ShowOpenFolderDialog(dialogClosed, userdata, _window, nullptr, false);
+		SDL_ShowOpenFolderDialog(dialogClosed, userdata, _main.window, nullptr, false);
 	else
-		SDL_ShowOpenFileDialog(dialogClosed, userdata, _window, filters, ARRAYSIZE(filters), nullptr, false);
+		SDL_ShowOpenFileDialog(dialogClosed, userdata, _main.window, filters, ARRAYSIZE(filters), nullptr, false);
 }
 
 bool Window::activate(Control control) {
@@ -349,8 +421,18 @@ bool Window::activate(Control control) {
 	case kChooseFolder:
 		showDialog(control == kChooseFolder);
 		break;
+	case kOptions:
+		openOptions();
+		break;
+	case kClose:
+		closeOptions();
+		break;
 	case kQuestions:
 		g_options.moreQuestions = !g_options.moreQuestions;
+		saveSettings();
+		break;
+	case kNotebook:
+		g_options.notebook = !g_options.notebook;
 		saveSettings();
 		break;
 	case kFullscreen:
@@ -378,20 +460,41 @@ bool Window::activate(Control control) {
 			_update->check(true);
 		break;
 	default:
+		if (control >= kTabs && control <= kLastTab)
+			selectTab(control - kTabs);
 		break;
 	}
 	return false;
 }
 
 bool Window::enabled(Control control) const {
+	if (_showOptions != (control >= kTabs))
+		return false;
 	if (_showNotes && control != kNotes && control != kUpdate)
 		return false; // hidden behind the notes
+	switch (control) {
+	case kQuestions:
+	case kNotebook:
+		return _tab == kEnhancements;
+	case kFullscreen:
+	case kSmooth:
+		return _tab == kGraphics;
+	case kVolume:
+		return _tab == kAudio;
+	case kUpdateCheck:
+		return _tab == kUpdates;
+	default:
+		return usable(control);
+	}
+}
+
+bool Window::usable(Control control) const {
 	switch (control) {
 	case kNotes:
 		return _showNotes || !_update->notes().empty();
 	case kPlay:
 		return _status == Game::kPlayable && _update->state() != Update::kLoading;
-	case kUpdateCheck:
+	case kTabs + kUpdates:
 		return Update::allowed();
 	case kUpdate:
 		return Update::allowed() && !_update->busy();
@@ -429,17 +532,161 @@ bool Window::updateChanged() {
 		if (problem.empty())
 			return true;
 	}
-	// Once after an update, as soon as GitHub has answered
-	if (_seenVersion != Update::version() && _update->notesVersion() == Update::version()) {
-		_seenVersion = Update::version();
-		saveSettings();
-		openNotes();
-	}
+	showNewNotes();
 	if (!problem.empty()) {
 		show();
 		Host::showError(problem);
 	}
 	return false;
+}
+
+// --- Options ------------------------------------------------------------------
+
+void Window::openOptions() {
+	_showOptions = true;
+	_focus = (Control)(kTabs + _tab);
+	_hot = kNoControl;
+	if (Host::inGamingMode())
+		return;
+	int x = 0, y = 0, width = 0, height = 0;
+	SDL_GetWindowPosition(_main.window, &x, &y);
+	SDL_GetWindowSize(_main.window, &width, &height);
+	const int ownWidth = width * kOptionsWidth / kWidth, ownHeight = height * kOptionsHeight / kHeight;
+	View &view = _optionsView;
+	view.window = SDL_CreateWindow("Optionen", ownWidth, ownHeight, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
+	if (view.window)
+		view.renderer = SDL_CreateRenderer(view.window, nullptr);
+	if (!view.renderer) {
+		warning("SDL: %s", SDL_GetError());
+		view.close();
+		return; // then inside the launcher
+	}
+	SDL_SetWindowPosition(view.window, x + (width - ownWidth) / 2, y + (height - ownHeight) / 2);
+	SDL_SetWindowParent(view.window, _main.window);
+#ifndef MACOSX // there it would become a sheet without a title
+	SDL_SetWindowModal(view.window, true);
+#endif
+	loadFonts(view, kOptionsWidth);
+	SDL_ShowWindow(view.window);
+}
+
+void Window::closeOptions() {
+	_showOptions = false;
+	_focus = kOptions;
+	_hot = _pressed = kNoControl;
+	_view = &_main;
+	_origin = Common::Point();
+	if (_optionsView.window) {
+		SDL_SetWindowModal(_optionsView.window, false);
+		_optionsView.close();
+		SDL_RaiseWindow(_main.window);
+	}
+	showNewNotes();
+}
+
+void Window::selectTab(int tab) {
+	_tab = tab;
+	_focus = (Control)(kTabs + tab);
+}
+
+void Window::switchTab(int step) {
+	int tab = _tab;
+	do {
+		tab = (tab + step + kTabCount) % kTabCount;
+	} while (!usable((Control)(kTabs + tab)));
+	selectTab(tab);
+}
+
+void Window::drawVolume() {
+	const Common::Rect &volume = kRects[kVolume];
+	const int middle = (volume.top + volume.bottom) / 2;
+	const int knob = volume.left + volume.width() * g_options.volume / 100;
+	text(*_view->normal, Common::U32String("Lautstärke"), Common::Rect(48, volume.top, volume.left - 14, volume.bottom), kText);
+	box(Common::Rect(volume.left, middle - 3, volume.right, middle + 3), kButton);
+	box(Common::Rect(volume.left, middle - 3, knob, middle + 3), kMain);
+	box(Common::Rect(knob - 5, middle - 10, knob + 5, middle + 10), _hot == kVolume || _pressed == kVolume ? kFocus : kDim);
+	if (_keyboard && _focus == kVolume)
+		frame(Common::Rect(volume.left - 10, volume.top, volume.right + 10, volume.bottom), kFocus);
+	text(*_view->normal, Common::U32String(Common::String::format("%d %%", g_options.volume)),
+	     Common::Rect(volume.right + 14, volume.top, 552, volume.bottom), kDim, Graphics::kTextAlignRight);
+}
+
+void Window::drawInput() {
+	static const char *const lines[][2] = {
+		{ "Linker Stick", "Mauszeiger schnell bewegen" },
+		{ "Rechter Stick, Steuerkreuz", "Mauszeiger langsam bewegen" },
+		{ "A, RB, rechter Trigger", "Klicken" },
+		{ "B", "Rechte Maustaste" },
+		{ "Y", "Tastatur im Bild öffnen und schließen" },
+		{ "X", "Notizblock öffnen und schließen" },
+		{ "Start", "Vollbild an und aus" }
+	};
+	int y = 70;
+	text(*_view->strong, Common::U32String("Controller"), Common::Rect(48, y, 250, y + 24), kText);
+	const bool connected = _gamepad->connected();
+	text(*_view->normal, Common::U32String(connected ? "Verbunden" : "Nicht verbunden"), Common::Rect(256, y, 552, y + 24), connected ? kGood : kDim);
+	y += 27;
+	for (const auto &line : lines) {
+		text(*_view->normal, Common::U32String(line[0]), Common::Rect(48, y, 250, y + 22), kDim);
+		text(*_view->normal, Common::U32String(line[1]), Common::Rect(256, y, 552, y + 22), kText);
+		y += 22;
+	}
+	y += 10;
+	text(*_view->strong, Common::U32String("Tastatur"), Common::Rect(48, y, 250, y + 24), kText);
+	y += 27;
+#ifdef MACOSX
+	const char *const fullscreen = "Cmd+F";
+#else
+	const char *const fullscreen = "F11 oder Alt+Eingabe";
+#endif
+	text(*_view->normal, Common::U32String(fullscreen), Common::Rect(48, y, 250, y + 22), kDim);
+	text(*_view->normal, Common::U32String("Vollbild an und aus"), Common::Rect(256, y, 552, y + 22), kText);
+	y += 22;
+	text(*_view->normal, Common::U32String("Tabulatortaste"), Common::Rect(48, y, 250, y + 22), kDim);
+	text(*_view->normal, Common::U32String("Notizblock öffnen und schließen"), Common::Rect(256, y, 552, y + 22), kText);
+}
+
+void Window::drawOptions() {
+	box(Common::Rect(0, 0, kOptionsWidth, kOptionsHeight), kBackground);
+	if (!_optionsView.window)
+		frame(Common::Rect(0, 0, kOptionsWidth, kOptionsHeight), kButtonHot);
+	box(Common::Rect(24, 56, kOptionsWidth - 24, 348), kCard);
+	for (int i = 0; i < kTabCount; i++) {
+		const Control control = (Control)(kTabs + i);
+		if (!usable(control))
+			continue;
+		const Common::Rect &rect = kRects[control];
+		box(rect, i == _tab ? kCard : _hot == control ? kButtonHot : kHeader);
+		if (i == _tab)
+			box(Common::Rect(rect.left, rect.top, rect.right, rect.top + 3), kMain);
+		if (_keyboard && _focus == control)
+			frame(rect, kFocus);
+		text(*_view->normal, Common::U32String(kTabNames[i]), rect, kText, Graphics::kTextAlignCenter);
+	}
+	const Common::Rect below(78, 110, 552, 132); // explains the first checkbox of a tab
+	switch (_tab) {
+	case kEnhancements:
+		checkbox(kQuestions, g_options.moreQuestions, "Mehrere Fragen bei einem Besuch stellen");
+		text(*_view->normal, Common::U32String("Ohne den Haken spielt es sich wie das Original."), below, kDim);
+		checkbox(kNotebook, g_options.notebook, "Notizblock mit den wichtigen Infos aus den Antworten");
+		text(*_view->normal, Common::U32String("Öffnet sich im Spiel mit der Tabulatortaste oder X am Controller."), Common::Rect(78, 174, 552, 196), kDim);
+		break;
+	case kGraphics:
+		checkbox(kFullscreen, g_options.fullscreen, "Vollbild");
+		checkbox(kSmooth, g_options.smooth, "Weiches Bild");
+		text(*_view->normal, Common::U32String("Glättet die Bildpunkte beim Vergrößern."), Common::Rect(78, 174, 552, 196), kDim);
+		break;
+	case kAudio:
+		drawVolume();
+		break;
+	case kInput:
+		drawInput();
+		break;
+	default:
+		checkbox(kUpdateCheck, _updateCheck, "Beim Start nach Updates suchen");
+		break;
+	}
+	button(kClose, "Schließen");
 }
 
 // --- Release notes --------------------------------------------------------------
@@ -455,6 +702,14 @@ void Window::openNotes() {
 
 void Window::closeNotes() {
 	_showNotes = false;
+}
+
+void Window::showNewNotes() {
+	if (_showOptions || _seenVersion == Update::version() || _update->notesVersion() != Update::version())
+		return;
+	_seenVersion = Update::version();
+	saveSettings();
+	openNotes();
 }
 
 /** Leaves out marks for bold text and code and keeps only the words of a link. */
@@ -517,7 +772,7 @@ void Window::layOutNotes() {
 		source.clear();
 		Common::Array<Common::U32String> wrapped;
 		if (!text.empty())
-			(line.heading ? *_strong : *_normal).wordWrapText(text, px(kNotesText.width() - line.indent - 16), wrapped);
+			(line.heading ? *_view->strong : *_view->normal).wordWrapText(text, px(kNotesText.width() - line.indent - 16), wrapped);
 		// One empty line is enough, and none at the start
 		if (wrapped.empty() && (_noteLines.empty() || _noteLines.back().text.empty()))
 			continue;
@@ -539,15 +794,15 @@ void Window::scrollNotes(int lines) {
 }
 
 void Window::drawNotes() {
-	box(Common::Rect(24, 92, kWidth - 24, 392), kCard);
-	text(*_heading, Common::U32String("Neu in Version " + _update->notesVersion()), Common::Rect(48, 110, kWidth - 48, 140), kText);
+	box(Common::Rect(24, 92, kWidth - 24, 352), kCard);
+	text(*_view->heading, Common::U32String("Neu in Version " + _update->notesVersion()), Common::Rect(48, 106, kWidth - 48, 136), kText);
 	for (int i = 0; i < kNotesVisible && _noteTop + i < (int)_noteLines.size(); i++) {
 		const NoteLine &line = _noteLines[_noteTop + i];
 		const Common::Rect rect(kNotesText.left + line.indent, kNotesText.top + i * kNotesLine,
 		                        kNotesText.right - 16, kNotesText.top + (i + 1) * kNotesLine);
 		if (line.bullet)
 			box(Common::Rect(rect.left - 12, rect.top + 8, rect.left - 7, rect.top + 13), kDim);
-		text(line.heading ? *_strong : *_normal, line.text, rect, kText);
+		text(line.heading ? *_view->strong : *_view->normal, line.text, rect, kText);
 	}
 	const int count = _noteLines.size();
 	if (count > kNotesVisible) {
@@ -565,7 +820,7 @@ void Window::setVolume(int percent) {
 
 void Window::dragVolume(float x) {
 	const Common::Rect &bar = kRects[kVolume];
-	const float position = (x * SDL_GetWindowPixelDensity(_window) / _scale - bar.left) / bar.width();
+	const float position = (toUnits(x, 0).x - bar.left) / (float)bar.width();
 	g_options.volume = CLIP((int)(position * 100 / kVolumeStep + 0.5f) * kVolumeStep, 0, 100);
 }
 
@@ -574,16 +829,21 @@ void Window::moveFocus(int step) {
 	int next = _focus;
 	do {
 		next = (next + step + kControls) % kControls;
-		// The update button is only disabled for a moment
-	} while (!enabled((Control)next) && (next != kUpdate || !Update::allowed()));
+		// The update button is only disabled for a moment, and the arrows change between the tabs
+	} while ((!enabled((Control)next) && (next != kUpdate || _showOptions || !Update::allowed()))
+	         || (next >= kTabs && next <= kLastTab && next != kTabs + _tab));
 	_focus = (Control)next;
 }
 
+Common::Point Window::toUnits(float x, float y) const {
+	const float factor = SDL_GetWindowPixelDensity(_view->window) / _view->scale;
+	return Common::Point((int)(x * factor), (int)(y * factor)) - _origin;
+}
+
 Control Window::controlAt(float x, float y) const {
-	const float density = SDL_GetWindowPixelDensity(_window);
-	const Common::Point point((int)(x * density / _scale), (int)(y * density / _scale));
+	const Common::Point point = toUnits(x, y);
 	for (int i = 0; i < kControls; i++) {
-		if (kRects[i].contains(point))
+		if (kRects[i].contains(point) && enabled((Control)i))
 			return (Control)i;
 	}
 	return kNoControl;
@@ -592,7 +852,8 @@ Control Window::controlAt(float x, float y) const {
 // --- Drawing ------------------------------------------------------------------
 
 void Window::box(const Common::Rect &rect, const Color &fill) {
-	_picture.fillRect(Common::Rect(px(rect.left), px(rect.top), px(rect.right), px(rect.bottom)), color(fill));
+	_view->picture.fillRect(Common::Rect(px(rect.left + _origin.x), px(rect.top + _origin.y),
+	                               px(rect.right + _origin.x), px(rect.bottom + _origin.y)), color(fill));
 }
 
 void Window::frame(const Common::Rect &rect, const Color &line) {
@@ -604,18 +865,18 @@ void Window::frame(const Common::Rect &rect, const Color &line) {
 
 void Window::text(const Graphics::Font &font, const Common::U32String &string, const Common::Rect &rect, const Color &ink,
                   Graphics::TextAlign align) {
-	const int y = px(rect.top) + (px(rect.height()) - font.getFontHeight()) / 2;
-	font.drawString(&_picture, string, px(rect.left), y, px(rect.width()), color(ink), align);
+	const int y = px(rect.top + _origin.y) + (px(rect.height()) - font.getFontHeight()) / 2;
+	font.drawString(&_view->picture, string, px(rect.left + _origin.x), y, px(rect.width()), color(ink), align);
 }
 
 Common::U32String Window::shorten(const Common::U32String &path, int width) const {
-	if (_normal->getStringWidth(path) <= px(width))
+	if (_view->normal->getStringWidth(path) <= px(width))
 		return path;
 	const Common::U32String dots("...");
 	for (uint keep = path.size() - 1; keep > 8; keep--) {
 		const uint start = keep / 3;
 		const Common::U32String result = path.substr(0, start) + dots + path.substr(path.size() - (keep - start));
-		if (_normal->getStringWidth(result) <= px(width))
+		if (_view->normal->getStringWidth(result) <= px(width))
 			return result;
 	}
 	return dots;
@@ -626,10 +887,10 @@ void Window::button(Control control, const char *label) {
 	const bool hot = _hot == control || _pressed == control;
 	const bool main = control == kPlay;
 	const bool update = control == kUpdate && _update->state() == Update::kAvailable;
-	box(rect, !enabled(control) ? kDisabled : update ? (hot ? kUpdateHot : kUpdateNew) : main ? (hot ? kMainHot : kMain) : (hot ? kButtonHot : kButton));
+	box(rect, !usable(control) ? kDisabled : update ? (hot ? kUpdateHot : kUpdateNew) : main ? (hot ? kMainHot : kMain) : (hot ? kButtonHot : kButton));
 	if (_keyboard && _focus == control)
 		frame(rect, kFocus);
-	text(main ? *_strong : *_normal, Common::U32String(label), rect, enabled(control) ? kText : kDim, Graphics::kTextAlignCenter);
+	text(main ? *_view->strong : *_view->normal, Common::U32String(label), rect, usable(control) ? kText : kDim, Graphics::kTextAlignCenter);
 }
 
 void Window::checkbox(Control control, bool checked, const char *label) {
@@ -640,82 +901,69 @@ void Window::checkbox(Control control, bool checked, const char *label) {
 		box(Common::Rect(check.left + 5, check.top + 5, check.right - 5, check.bottom - 5), kText);
 	if (_keyboard && _focus == control)
 		frame(Common::Rect(rect.left - 6, rect.top, rect.right, rect.bottom), kFocus);
-	text(*_normal, Common::U32String(label), Common::Rect(check.right + 10, rect.top, rect.right, rect.bottom), kText);
+	text(*_view->normal, Common::U32String(label), Common::Rect(check.right + 10, rect.top, rect.right, rect.bottom), kText);
 }
 
 void Window::draw() {
-	_picture.fillRect(Common::Rect(_picture.w, _picture.h), color(kBackground));
+	_view->picture.fillRect(Common::Rect(_view->picture.w, _view->picture.h), color(kBackground));
 	box(Common::Rect(0, 0, kWidth, 68), kHeader);
-	text(*_title, Common::U32String("Detektiv Launcher"), Common::Rect(24, 0, 400, 68), kText);
+	text(*_view->title, Common::U32String("Detektiv Launcher"), Common::Rect(24, 0, 400, 68), kText);
 	if (Update::allowed())
 		button(kUpdate, updateLabel().c_str());
 	else
-		text(*_normal, Common::U32String("Updates über RecompLauncher"), kRects[kUpdate], kText, Graphics::kTextAlignRight);
+		text(*_view->normal, Common::U32String("Updates über RecompLauncher"), kRects[kUpdate], kText, Graphics::kTextAlignRight);
 
-	if (enabled(kNotes))
+	if (usable(kNotes))
 		button(kNotes, _showNotes ? "Zurück" : ("Neu in Version " + _update->notesVersion()).c_str());
-	text(*_normal, Common::U32String("Version " + Update::version()),
-	     Common::Rect(500, 474, kWidth - 24, 494), kDim, Graphics::kTextAlignRight);
+	text(*_view->normal, Common::U32String("Version " + Update::version()),
+	     Common::Rect(500, 424, kWidth - 24, 444), kDim, Graphics::kTextAlignRight);
 	if (_showNotes) {
 		drawNotes();
 		return;
 	}
 
-	box(Common::Rect(24, 92, kWidth - 24, 342), kCard);
-	text(*_heading, Common::U32String("TKKG 1: Katjas Geheimnis"), Common::Rect(48, 114, 440, 144), kText);
-	text(*_normal, Common::U32String(Game::describe(_status)), Common::Rect(48, 148, 440, 170),
+	box(Common::Rect(24, 92, kWidth - 24, 352), kCard);
+	text(*_view->heading, Common::U32String("TKKG 1: Katjas Geheimnis"), Common::Rect(48, 114, 440, 144), kText);
+	text(*_view->normal, Common::U32String(Game::describe(_status)), Common::Rect(48, 148, 440, 170),
 	     _status == Game::kPlayable ? kGood : _status == Game::kNothingChosen ? kDim : kBad);
 	if (!_path.empty())
-		text(*_normal, shorten(_path.decode(), kWidth - 96), Common::Rect(48, 184, kWidth - 48, 206), kDim);
+		text(*_view->normal, shorten(_path.decode(), kWidth - 96), Common::Rect(48, 194, kWidth - 48, 216), kDim);
 	button(kPlay, "Spielen");
 	button(kChooseImage, "CD-Abbild auswählen");
 	button(kChooseFolder, "Ordner oder CD-Laufwerk");
 
-	checkbox(kQuestions, g_options.moreQuestions, "Mehrere Fragen bei einem Besuch stellen");
+	text(*_view->normal, Common::U32String("Du kannst das CD-Abbild auch auf dieses Fenster ziehen."),
+	     Common::Rect(48, 304, kWidth - 48, 326), kDim);
+	button(kOptions, "Optionen");
+}
 
-	checkbox(kFullscreen, g_options.fullscreen, "Vollbild");
-	checkbox(kSmooth, g_options.smooth, "Weiches Bild");
-
-	if (Update::allowed())
-		checkbox(kUpdateCheck, _updateCheck, "Beim Start nach Updates suchen");
-
-	const Common::Rect &volume = kRects[kVolume];
-	const int middle = (volume.top + volume.bottom) / 2;
-	const int knob = volume.left + volume.width() * g_options.volume / 100;
-	text(*_normal, Common::U32String("Lautstärke"), Common::Rect(volume.left - 112, volume.top, volume.left - 14, volume.bottom), kText, Graphics::kTextAlignRight);
-	box(Common::Rect(volume.left, middle - 3, volume.right, middle + 3), kButton);
-	box(Common::Rect(volume.left, middle - 3, knob, middle + 3), kMain);
-	box(Common::Rect(knob - 5, middle - 10, knob + 5, middle + 10), _hot == kVolume || _pressed == kVolume ? kFocus : kDim);
-	if (_keyboard && _focus == kVolume)
-		frame(Common::Rect(volume.left - 10, volume.top, volume.right + 10, volume.bottom), kFocus);
-	text(*_normal, Common::U32String(Common::String::format("%d %%", g_options.volume)),
-	     Common::Rect(volume.right + 8, volume.top, kWidth - 16, volume.bottom), kDim, Graphics::kTextAlignRight);
-
-	text(*_normal, Common::U32String(_gamepad->connected() ? "Controller: Stick bewegt den Zeiger, A klickt, Y öffnet die Tastatur, Start das Vollbild."
-	                                                       : "Du kannst das CD-Abbild auch auf dieses Fenster ziehen."),
-	     Common::Rect(24, 454, kWidth - 24, 474), kDim);
-#ifdef MACOSX
-	const char *const fullscreen = "Im Spiel wechselt Cmd+F zwischen Fenster und Vollbild.";
-#else
-	const char *const fullscreen = "Im Spiel wechselt F11 zwischen Fenster und Vollbild.";
-#endif
-	text(*_normal, Common::U32String(fullscreen),
-	     Common::Rect(24, 474, kWidth - 24, 494), kDim);
+void Window::present(View &view) {
+	SDL_UpdateTexture(view.texture, nullptr, view.picture.getPixels(), view.picture.pitch);
+	SDL_RenderClear(view.renderer);
+	SDL_RenderTexture(view.renderer, view.texture, nullptr, nullptr);
+	SDL_RenderPresent(view.renderer);
 }
 
 void Window::show() {
+	_view = &_main;
+	_origin = Common::Point();
 	draw();
-	SDL_UpdateTexture(_texture, nullptr, _picture.getPixels(), _picture.pitch);
-	SDL_RenderClear(_renderer);
-	SDL_RenderTexture(_renderer, _texture, nullptr, nullptr);
-	SDL_RenderPresent(_renderer);
+	if (_showOptions && !_optionsView.window) {
+		_origin = Common::Point((kWidth - kOptionsWidth) / 2, (kHeight - kOptionsHeight) / 2);
+		drawOptions();
+	}
+	present(_main);
+	if (_optionsView.window) {
+		_view = &_optionsView;
+		drawOptions();
+		present(_optionsView);
+	}
 }
 
 // --- Tests ------------------------------------------------------------------------
 
 void Window::sendTestInput() {
-	const SDL_WindowID window = SDL_GetWindowID(_window);
-	const float density = SDL_GetWindowPixelDensity(_window);
+	const float density = SDL_GetWindowPixelDensity(_view->window);
 	Common::String step;
 	_testWaiting = false;
 	for (uint i = _testPosition; i <= g_options.launcherInput.size(); i++) {
@@ -739,7 +987,6 @@ void Window::sendTestInput() {
 			SDL_PushEvent(&event);
 		} else if (sscanf(step.c_str(), "%d,%d", &x, &y) == 2) {
 			event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
-			event.button.windowID = window;
 			event.button.button = SDL_BUTTON_LEFT;
 			event.button.x = px(x) / density;
 			event.button.y = px(y) / density;
@@ -756,7 +1003,6 @@ void Window::sendTestInput() {
 			SDL_PushEvent(&event);
 		} else if (!step.empty()) {
 			event.type = SDL_EVENT_KEY_DOWN;
-			event.key.windowID = window;
 			event.key.key = SDL_GetKeyFromName(step.c_str());
 			SDL_PushEvent(&event);
 		}
@@ -771,10 +1017,10 @@ void Window::sendTestInput() {
 void Window::savePicture() {
 	if (g_options.launcherPicture.empty())
 		return;
-	draw();
+	show(); // leaves the window in front in _view
 	Common::DumpFile file;
 	if (file.open(Common::Path(g_options.launcherPicture, Common::Path::kNativeSeparator)))
-		Image::writePNG(file, _picture.rawSurface());
+		Image::writePNG(file, _view->picture.rawSurface());
 }
 
 // --- Main loop ------------------------------------------------------------------
@@ -784,7 +1030,7 @@ bool Window::run() {
 		Host::showError("Das Fenster lässt sich nicht öffnen.");
 		return false;
 	}
-	loadFonts();
+	loadFonts(_main, kWidth);
 	loadSettings();
 
 	const bool test = !g_options.launcherInput.empty() || !g_options.launcherPicture.empty();
@@ -825,23 +1071,33 @@ bool Window::run() {
 			show();
 			continue;
 		}
-		if (_gamepad->toKey(event) && event.key.key == SDLK_ESCAPE && !_showNotes)
+		if (_gamepad->toKey(event) && event.key.key == SDLK_ESCAPE && !_showNotes && !_showOptions)
 			continue; // too easy to press by accident
 		switch (event.type) {
 		case SDL_EVENT_QUIT:
 			return false;
+		case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+			if (!_optionsView.window || event.window.windowID != SDL_GetWindowID(_optionsView.window))
+				return false;
+			closeOptions();
+			break;
 		case SDL_EVENT_DROP_FILE:
 			closeNotes();
 			choose(event.drop.data);
 			break;
 		case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
-			loadFonts();
+			if (_optionsView.window && event.window.windowID == SDL_GetWindowID(_optionsView.window))
+				loadFonts(_optionsView, kOptionsWidth);
+			else
+				loadFonts(_main, kWidth);
 			if (_showNotes)
 				layOutNotes();
 			break;
 		case SDL_EVENT_WINDOW_EXPOSED:
 			break;
 		case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+			if (!inFront(event.window.windowID))
+				continue;
 			_hot = kNoControl;
 			break;
 		case SDL_EVENT_MOUSE_WHEEL:
@@ -850,6 +1106,8 @@ bool Window::run() {
 			scrollNotes(event.wheel.y > 0 ? -3 : event.wheel.y < 0 ? 3 : 0);
 			break;
 		case SDL_EVENT_MOUSE_MOTION: {
+			if (!inFront(event.motion.windowID))
+				continue;
 			if (_pressed == kVolume) {
 				dragVolume(event.motion.x);
 				break;
@@ -861,17 +1119,15 @@ bool Window::run() {
 			break;
 		}
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
-			if (event.button.button != SDL_BUTTON_LEFT)
+			if (event.button.button != SDL_BUTTON_LEFT || !inFront(event.button.windowID))
 				continue;
 			_keyboard = false;
 			_pressed = controlAt(event.button.x, event.button.y);
-			if (!enabled(_pressed))
-				_pressed = kNoControl;
 			if (_pressed == kVolume)
 				dragVolume(event.button.x);
 			break;
 		case SDL_EVENT_MOUSE_BUTTON_UP:
-			if (event.button.button != SDL_BUTTON_LEFT)
+			if (event.button.button != SDL_BUTTON_LEFT || !inFront(event.button.windowID))
 				continue;
 			if (_pressed == kVolume)
 				saveSettings();
@@ -904,6 +1160,13 @@ bool Window::run() {
 			if (event.key.repeat && _focus != kVolume)
 				continue;
 			switch (event.key.key) {
+			case SDLK_PAGEUP:
+			case SDLK_PAGEDOWN:
+				if (!_showOptions)
+					continue;
+				_keyboard = true;
+				switchTab(event.key.key == SDLK_PAGEDOWN ? 1 : -1);
+				break;
 			case SDLK_TAB:
 				moveFocus(event.key.mod & SDL_KMOD_SHIFT ? -1 : 1);
 				break;
@@ -912,6 +1175,8 @@ bool Window::run() {
 				const int step = event.key.key == SDLK_RIGHT ? 1 : -1;
 				if (_keyboard && _focus == kVolume)
 					setVolume(g_options.volume + step * kVolumeStep);
+				else if (_keyboard && _focus >= kTabs && _focus <= kLastTab)
+					switchTab(step);
 				else
 					moveFocus(step);
 				break;
@@ -928,7 +1193,10 @@ bool Window::run() {
 				play = activate(_focus);
 				break;
 			case SDLK_ESCAPE:
-				return false;
+				if (!_showOptions)
+					return false;
+				closeOptions();
+				break;
 			default:
 				continue;
 			}

@@ -28,11 +28,15 @@ Ohne den Launcher startet das Spiel so:
 
     build\detektiv-launcher.exe --game "C:\Pfad\zu\TKKG 1.iso"
 
+Der Knopf "Optionen" im Launcher öffnet ein Fenster mit den Reitern "Enhancements", "Grafik", "Audio", "Controls" und "Updates".
+
 Mit "Mehrere Fragen bei einem Besuch stellen" kannst du Personen in TKKG 1 mehrmals befragen, ohne den Ort neu zu besuchen. Ohne den Haken verhält sich das Spiel wie das Original.
 
-Das Spiel lässt sich auch mit einem Controller bedienen: Der linke Stick bewegt den Mauszeiger schnell, der rechte und das Steuerkreuz langsam. Die untere Taste (A), der rechte Trigger und RB klicken, B ist die rechte Maustaste, Y öffnet und schließt eine Tastatur im Bild, und Start schaltet das Vollbild um. Im Launcher wählt das Steuerkreuz oder der linke Stick aus.
+Der Notizblock schreibt mit, was die Antworten in TKKG 1 Wichtiges verraten, für jeden Spieler einzeln. Im Spiel öffnet und schließt ihn die Tabulatortaste, am Controller X. Gesammelt wird auch bei abgeschaltetem Notizblock, in `notizen.ini` bei den Spielständen.
 
-Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du im Launcher ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um, auf dem Mac Cmd+F. Spielstände liegen im Benutzerordner unter `AppData\Roaming\Detektiv Launcher` oder in einem Ordner `spielstaende` neben der EXE, falls es ihn gibt, mit `--data ORDNER` woanders. Auf dem Mac ist es `~/Library/Application Support/Detektiv Launcher`, unter Linux `~/.local/share/Detektiv Launcher`. Den Ordner `TKKG Launcher` aus Versionen bis 1.1.0 übernimmt das Programm beim ersten Start. Alle Schalter stehen in `src/main.cpp`.
+Das Spiel lässt sich auch mit einem Controller bedienen: Der linke Stick bewegt den Mauszeiger schnell, der rechte und das Steuerkreuz langsam. Die untere Taste (A), der rechte Trigger und RB klicken, B ist die rechte Maustaste, Y öffnet und schließt eine Tastatur im Bild, X den Notizblock, und Start schaltet das Vollbild um. Im Launcher wählt das Steuerkreuz oder der linke Stick aus.
+
+Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du in den Optionen ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um, auf dem Mac Cmd+F. Spielstände liegen im Benutzerordner unter `AppData\Roaming\Detektiv Launcher` oder in einem Ordner `spielstaende` neben der EXE, falls es ihn gibt, mit `--data ORDNER` woanders. Auf dem Mac ist es `~/Library/Application Support/Detektiv Launcher`, unter Linux `~/.local/share/Detektiv Launcher`. Den Ordner `TKKG Launcher` aus Versionen bis 1.1.0 übernimmt das Programm beim ersten Start. Alle Schalter stehen in `src/main.cpp`.
 
 ## Updates
 
@@ -119,7 +123,7 @@ Der Test spielt TKKG 1 zweimal mit verschiedenen Zufallszahlen durch und verglei
 
 `python tests/durchlauf.py ORDNER --englisch` spielt die englische Fassung. `python tests/wege.py ORDNER` spielt abgelaufene Zeit, falsches Gleis und den zweiten Versuch.
 
-`python tests/mehrfragen.py ORDNER` stellt an jedem Ort mehrere Fragen und prüft, dass die Handlung mit dieser Option gleich bleibt.
+`python tests/mehrfragen.py ORDNER` stellt an jedem Ort mehrere Fragen und prüft, dass die Handlung mit dieser Option gleich bleibt. `python tests/notizen.py ORDNER` prüft den Notizblock und ob jede Notiz erreichbar ist.
 
 Mit der Umgebungsvariable `TKKG_PROGRAMM` prüfen alle Tests ein anderes Programm, zum Beispiel das entpackte Paket.
 

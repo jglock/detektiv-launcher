@@ -22,6 +22,7 @@
 
 #include "host/gamepad.h"
 #include "host/keyboard.h"
+#include "host/notebook.h"
 
 #include "common/events.h"
 #include "common/path.h"
@@ -102,6 +103,9 @@ private:
 	void repeatStep();
 	void toggleKeyboard();
 	void typeTestPad();
+	void toggleNotebook();
+	/** Input while the notebook is open; returns true if the game should not see the event. */
+	bool readNotebook(const SDL_Event &event);
 	Common::Point toGame(float x, float y) const;
 
 	SDL_Window *_window = nullptr;
@@ -118,6 +122,8 @@ private:
 	float _pointerX = 0, _pointerY = 0; ///< exact place of the pointer while a controller moves it
 	uint32 _pointerTime = 0;
 	ScreenKeyboard _keyboard;
+	Notebook _notebook;
+	bool _notebookClicked = false; ///< the press of the mouse button was for the notebook
 	Common::KeyState _typed;    ///< key of the screen keyboard that is down
 	bool _typing = false;
 	bool _typeClicked = false;  ///< the press of the mouse button was on the keyboard

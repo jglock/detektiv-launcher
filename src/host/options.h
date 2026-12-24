@@ -40,6 +40,7 @@ struct Options {
 	bool fullscreen = false;
 	bool smooth = false;         ///< soft instead of sharp pixels
 	bool moreQuestions = false;  ///< TKKG 1: several questions during one visit
+	bool notebook = false;       ///< TKKG 1: what the answers reveal can be read in a notebook
 	int volume = 75;             ///< loudness in percent
 	bool testPad = false;        ///< the test script plays with a simulated controller
 	bool fast = false;           ///< virtual clock: time passes as fast as the game runs

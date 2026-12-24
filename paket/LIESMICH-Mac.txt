@@ -33,6 +33,8 @@ Sonst kann er dein Abbild nicht lesen.
 Im Spiel
 --------
 Cmd+F wechselt zwischen Fenster und Vollbild.
+Die Tabulatortaste öffnet und schließt den Notizblock, wenn du ihn im Launcher
+unter Optionen, Enhancements eingeschaltet hast.
 Die Sprache (Deutsch oder Englisch) wählst du im Spiel über die Flaggen.
 Drucken ist noch nicht möglich.
 
@@ -51,6 +53,7 @@ A (untere Taste), RB oder rechter Trigger: klicken
 B: rechte Maustaste
 Y: Tastatur im Bild öffnen und schließen, etwa für den Namen im Ausweis. Dort
    wählt der linke Stick oder das Steuerkreuz, A tippt und B löscht.
+X: Notizblock öffnen und schließen, wenn er eingeschaltet ist
 Start: Vollbild an und aus
 Im Launcher wählst du mit Steuerkreuz oder linkem Stick aus, A bestätigt.
 Ein Controller kann auch erst während des Spiels angeschlossen werden.
@@ -60,7 +63,7 @@ Updates
 Der Launcher fragt beim Start auf GitHub nach einer neuen Version und zeigt sie
 oben rechts an. Der Knopf lädt sie mit deinem Browser, danach ersetzt du die alte
 App durch die neue. Spielstände und Einstellungen bleiben dabei erhalten.
-Die Suche beim Start kannst du im Launcher abschalten.
+Die Suche beim Start kannst du in den Optionen abschalten.
 
 Lizenz
 ------

@@ -33,6 +33,7 @@
 #include "audio/softsynth/pcspk.h"
 #include "audio/decoders/aiff.h"
 
+#include "host/hooks.h"
 #include "director/director.h"
 #include "director/movie.h"
 #include "director/sound.h"
@@ -80,6 +81,7 @@ void DirectorSound::playFile(Common::String filename, int soundChannel) {
 	if (debugChannelSet(-1, kDebugFast))
 		return;
 
+	Host::onSoundFile(filename);
 	AudioFileDecoder af(filename);
 	Audio::AudioStream *sound = af.getAudioStream(false, false, DisposeAfterUse::YES);
 

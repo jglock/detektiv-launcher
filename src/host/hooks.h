@@ -35,6 +35,12 @@ namespace Host {
 /** A new frame of a movie is about to be processed. */
 void onFrame(Director::Movie *movie, int frame);
 
+/** Notices who signs in to TKKG 1, for the notebook. */
+void followPlayer(Director::Movie *movie);
+
+/** Lingo plays a sound file, for example an answer. */
+void onSoundFile(const Common::String &file);
+
 /** Lingo drew a random number. */
 void onRandom(int max, int result);
 

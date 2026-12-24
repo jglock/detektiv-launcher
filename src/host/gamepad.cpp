@@ -144,6 +144,8 @@ Gamepad::Action Gamepad::action(const SDL_Event &event, bool &down) {
 		return kRightClick;
 	case SDL_GAMEPAD_BUTTON_NORTH:
 		return kKeyboard;
+	case SDL_GAMEPAD_BUTTON_WEST:
+		return kNotebook;
 	case SDL_GAMEPAD_BUTTON_START:
 		return kFullscreen;
 	default:

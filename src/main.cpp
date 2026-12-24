@@ -58,6 +58,7 @@ static const char *const kUsage =
 	"--fullscreen\tstart in full screen mode\n"
 	"--smooth\tsoft instead of sharp pixels\n"
 	"--more-questions\tTKKG 1: several questions during one visit\n"
+	"--notebook\tTKKG 1: a notebook with what the answers reveal\n"
 	"--volume N\tloudness from 0 to 100\n"
 	"--log FILE\twrite the log to a file\n"
 	"--engine-data FOLDER\tfolder with fonts and other engine data\n\n"
@@ -82,6 +83,10 @@ static bool parseArguments(const Common::StringArray &args) {
 		}
 		if (arg == "--more-questions") {
 			g_options.moreQuestions = true;
+			continue;
+		}
+		if (arg == "--notebook") {
+			g_options.notebook = true;
 			continue;
 		}
 		if (arg == "--test-pad") {

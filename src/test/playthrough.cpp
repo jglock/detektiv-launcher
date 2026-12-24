@@ -396,6 +396,7 @@ void feedInput() {
 namespace Host {
 
 void onFrame(Director::Movie *movie, int frame) {
+	followPlayer(movie);
 	if (g_options.testScript.empty())
 		return;
 

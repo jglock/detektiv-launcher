@@ -91,6 +91,7 @@ pruefen: all
 	python tests/durchlauf.py "$(SPIEL)" --englisch
 	python tests/wege.py "$(SPIEL)"
 	python tests/mehrfragen.py "$(SPIEL)"
+	python tests/notizen.py "$(SPIEL)"
 
 # The update test copies the program a lot, so it takes the small one of the package
 pruefen-update: paket
