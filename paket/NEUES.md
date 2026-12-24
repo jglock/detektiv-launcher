@@ -3,7 +3,7 @@ Jetzt auch für **Linux**, und das Spiel lässt sich mit einem **Controller** be
 ## Neu
 
 - **Linux-Version** für PCs mit 64 Bit, ab Ubuntu 22.04 oder ähnlich neu. Sie ist auch für das Steam Deck gedacht, die Anleitung liegt im Paket.
-- **Controller:** Der linke Stick bewegt den Mauszeiger, A klickt. Der rechte Stick und das Steuerkreuz sind langsamer, für kleine Dinge. Y öffnet eine Tastatur im Bild, etwa für den Namen im Ausweis. Das geht unter Windows, Linux und auf dem Mac.
+- **Controller:** Der linke Stick bewegt den Mauszeiger, A klickt. Der rechte Stick und das Steuerkreuz sind langsamer, für kleine Dinge. Y öffnet eine Tastatur im Bild, etwa für den Namen im Ausweis. Mit einem echten Controller ausprobiert ist das nur unter Windows, auf dem Mac ist es noch ungetestet.
 - Der Launcher sagt jetzt Bescheid, wenn sich das Auswahlfenster nicht öffnen lässt.
 
 ## Windows 10 oder neuer
