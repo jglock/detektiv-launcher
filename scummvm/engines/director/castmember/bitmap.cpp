@@ -324,6 +324,11 @@ BitmapCastMember::~BitmapCastMember() {
 		delete _matte;
 		_matte = nullptr;
 	}
+	for (auto &matte : _otherMattes) {
+		matte->free();
+		delete matte;
+	}
+	_otherMattes.clear();
 }
 
 Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
@@ -647,7 +652,23 @@ Graphics::Surface *BitmapCastMember::getMatte(const Common::Rect &bbox) {
 
 	// check for the scale matte
 	if (_matte && (_matte->w != bbox.width() || _matte->h != bbox.height())) {
-		createMatte(bbox);
+		// Several sprites can show the same picture in different sizes, so keep some of them
+		_otherMattes.push_front(_matte);
+		_matte = nullptr;
+		for (auto it = _otherMattes.begin(); it != _otherMattes.end(); ++it) {
+			if ((*it)->w == bbox.width() && (*it)->h == bbox.height()) {
+				_matte = *it;
+				_otherMattes.erase(it);
+				break;
+			}
+		}
+		if (!_matte)
+			createMatte(bbox);
+		if (_otherMattes.size() > 24) {
+			_otherMattes.back()->free();
+			delete _otherMattes.back();
+			_otherMattes.pop_back();
+		}
 	}
 
 	return _matte;

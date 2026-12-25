@@ -168,7 +168,9 @@ const Director::DirectorGameDescription *identify(const Common::String &path) {
 
 const char *title(int number) {
 	static const char *const titles[kGameCount] = {
-		"TKKG 1: Katjas Geheimnis", "TKKG 2: Tödliche Schokolade", "TKKG 3", "TKKG 4", "TKKG 5", "TKKG 6", "TKKG 7", "TKKG 8", "TKKG 9"
+		"TKKG 1: Katjas Geheimnis", "TKKG 2: Tödliche Schokolade", "TKKG 3: Der Schatz der Mayas",
+		"TKKG 4: Das Rätsel der Villa Drachenkralle", "TKKG 5: Verrat an TKKG", "TKKG 6: Der Fälscherbande auf der Spur",
+		"TKKG 7: Wer stoppt den Feuerteufel?", "TKKG 8: Das geheimnisvolle Testament", "TKKG 9: Voodoozauber"
 	};
 	return titles[number - 1];
 }

@@ -235,6 +235,7 @@ static const BuiltinProto builtins[] = {
 	{ "mci",	 		LB::b_mci,			1, 1, 300, CBLTIN },	//		D3.1 c
 	{ "mciwait",		LB::b_mciwait,		1, 1, 300, CBLTIN },	//		D3.1 c
 	{ "sound",			LB::b_sound,		2, 3, 300, CBLTIN },	//		D3 c
+	{ "sound",			LB::b_soundChannel,	1, 1, 700, FBLTIN },	//						D7 f
 	{ "soundBusy",		LB::b_soundBusy,	1, 1, 300, FBLTIN },	//		D3 f
 	// Constants
 	{ "backspace",		LB::b_backspace,	0, 0, 200, KBLTIN },	// D2 konstant
@@ -4182,6 +4183,38 @@ void LB::b_sound(int nargs) {
 	} else {
 		warning("b_sound: unknown verb %s", verb.u.s->c_str());
 	}
+}
+
+// Director 7: sound(1).stop(), sound(1).play(member "Music")
+static const char *const kSoundChannel = "sound channel ";
+
+void LB::b_soundChannel(int nargs) {
+	Datum result(Common::String::format("%s%d", kSoundChannel, g_lingo->pop().asInt()));
+	result.type = SYMBOL;
+	g_lingo->push(result);
+}
+
+bool LB::callSoundChannel(const Common::String &method, int nargs, bool allowRetVal) {
+	const Datum target = nargs > 0 ? g_lingo->peek(nargs - 1) : Datum();
+	if (target.type != SYMBOL || !target.u.s->hasPrefix(kSoundChannel))
+		return false;
+	const int channel = atoi(target.u.s->c_str() + strlen(kSoundChannel));
+	DirectorSound *sound = g_director->getCurrentWindow()->getSoundManager();
+	Datum result;
+	if (method.equalsIgnoreCase("stop")) {
+		sound->stopSound(channel);
+	} else if (method.equalsIgnoreCase("play") && nargs > 1) {
+		sound->setPuppetSound(g_lingo->peek(nargs - 2).asMemberID(kCastSound), channel);
+		sound->playPuppetSound(channel);
+	} else if (method.equalsIgnoreCase("isBusy")) {
+		result = Datum(sound->isChannelActive(channel) ? 1 : 0);
+	} else {
+		warning("sound(%d).%s is not supported", channel, method.c_str());
+	}
+	g_lingo->dropStack(nargs);
+	if (allowRetVal)
+		g_lingo->push(result);
+	return true;
 }
 
 void LB::b_soundBusy(int nargs) {

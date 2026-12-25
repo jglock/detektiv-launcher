@@ -194,6 +194,8 @@ void b_mci(int nargs);
 void b_mciwait(int nargs);
 void b_sound(int nargs);
 void b_soundBusy(int nargs);
+void b_soundChannel(int nargs);
+bool callSoundChannel(const Common::String &method, int nargs, bool allowRetVal);
 
 void b_backspace(int nargs);
 void b_empty(int nargs);

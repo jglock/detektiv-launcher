@@ -61,8 +61,10 @@ def englisch(weg):
     anfang, uhr, ende = weg.partition("klicke 28; film sz80")
     if NUMMER == "4":
         anfang = re.sub(r"zeit (\d{4,})", lambda m: f"zeit {int(m[1]) * 3 // 2}", anfang)
-    if NUMMER > "4":
-        anfang = anfang.replace("klick 6", "klick 7", 1)
+    if NUMMER == "9":  # die Telefontasten des Zahlenschlosses stehen für ein anderes Wort
+        vier = "klick 53; zeit 2500; " * 4
+        assert vier in anfang
+        anfang = anfang.replace(vier + "klick 54; zeit 2500; ", "klick 54; zeit 2500; " + vier.replace("53", "55"))
     return (anfang + uhr + ende).replace("ab 8; klick 6", "ab 15")
 
 

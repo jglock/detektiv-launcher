@@ -100,6 +100,8 @@ public:
 
 	void setCurrentFrame(uint16 frameId);
 	uint16 getCurrentFrameNum() { return _curFrameNumber; }
+	// In prepareMovie the score has not moved yet, but scripts already see where the movie will start
+	uint16 getScriptFrameNum() { return _playState == kPlayLoaded && _nextFrame ? _nextFrame : _curFrameNumber; }
 	int getNextFrame() { return _nextFrame; }
 	uint16 getFramesNum() { return _numFrames; }
 

@@ -649,11 +649,11 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = _floatPrecision;
 		break;
 	case kTheFrame:
-		d = (int)score->getCurrentFrameNum();
+		d = (int)score->getScriptFrameNum();
 		break;
 	case kTheFrameLabel:
 		d.type = STRING;
-		d.u.s = new Common::String(score->getFrameLabel(score->getCurrentFrameNum()));
+		d.u.s = new Common::String(score->getFrameLabel(score->getScriptFrameNum()));
 		break;
 	case kTheFramePalette:
 		d = score->getCurrentPalette().toMultiplex();

@@ -193,6 +193,36 @@ Graphics::MacWidget *RichTextCastMember::createWidget(Common::Rect &bbox, Channe
 
 	if (dstBpp == 1) {
 		dithered = src->_surface.convertTo(g_director->_wm->_pixelformat, nullptr, 0, g_director->_wm->getPalette(), g_director->_wm->getPaletteSize());
+		if (src == _picture) {
+			// The opacity is lost in 256 colors: the empty parts get the color that the ink
+			// leaves out, and the letters keep another one even when it is the nearest
+			Graphics::MacWindowManager *wm = g_director->_wm;
+			const byte key = channel->_sprite->_backColor;
+			byte keyR, keyG, keyB;
+			wm->getPaletteEntry(key, keyR, keyG, keyB);
+			int other = -1, best = 0;
+			for (uint i = 0; i < wm->getPaletteSize(); i++) {
+				byte r, g, b;
+				wm->getPaletteEntry(i, r, g, b);
+				int distance = ABS(r - keyR) + ABS(g - keyG) + ABS(b - keyB);
+				if (i != key && (other < 0 || distance < best)) {
+					other = i;
+					best = distance;
+				}
+			}
+			for (int y = 0; y < dithered->h; y++) {
+				const uint32 *in = (const uint32 *)src->_surface.getBasePtr(0, y);
+				byte *out = (byte *)dithered->getBasePtr(0, y);
+				for (int x = 0; x < dithered->w; x++) {
+					byte a, r, g, b;
+					src->_surface.format.colorToARGB(in[x], a, r, g, b);
+					if (a < 96)
+						out[x] = key;
+					else if (out[x] == key)
+						out[x] = other;
+				}
+			}
+		}
 	}
 
 	// scale for drawing a different size sprite

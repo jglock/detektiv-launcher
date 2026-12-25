@@ -30,6 +30,7 @@
 #include "director/lingo/lingo-codegen.h"
 #include "director/lingo/lingo-object.h"
 #include "director/movie.h"
+#include "director/score.h"
 
 namespace Game {
 
@@ -143,13 +144,36 @@ void setLanguage(char language) {
 		change(language);
 }
 
+// TKKG 8: who leaves the wall with the three slots while a coin hangs on the mouse loses it,
+// and without all three the game can not go on. The coins go back into the box.
+static void returnCoins(Director::Movie *movie) {
+	static Common::String last;
+	const Common::String &name = movie->getMacName();
+	if (name.equalsIgnoreCase(last))
+		return;
+	const bool left = last.hasPrefixIgnoreCase("Sz35");
+	last = name;
+	if (!left || !globals().contains("gKisteObj"))
+		return;
+	const int coins[][2] = { { 21, 1 }, { 7, 2 }, { 14, 3 } }; // clue, coin
+	for (const auto &coin : coins)
+		runLingo(Common::String::format("if (checkClou(gLevelObj, %d) = 1) and (checkClou(gLevelObj, 22) = 0) and (checkitem(gKisteObj, #Coin%d) = 0) then addItem(gKisteObj, #Coin%d)", coin[0], coin[1], coin[1]));
+}
+
 void updateOptions(Director::Movie *movie) {
+	if (g_running == 8)
+		returnCoins(movie);
 	static bool moreQuestions = false;
 	if (g_waiting && !mustWait(movie->getMacName()))
 		change(g_waiting);
 	if (g_running != 1) {
 		// The language was chosen in the options: goes on as if the player had clicked the flag
-		if (Host::g_options.language && movie->getMacName().equalsIgnoreCase("Intro_t.Dxr") && globals().contains("gLevel")
+		if (g_running >= 7) { // these want a capital letter as text and have a language before the choice
+			if (Host::g_options.language && movie->getMacName().equalsIgnoreCase("Intro_t.Dxr") && globals().contains("gLevelObj") && movie->getScore()->getCurrentFrameNum() < 15)
+				runLingo(Common::String::format("setSprache(\"%c\")", toupper(Host::g_options.language)));
+			return;
+		}
+		if (Host::g_options.language && movie->getMacName().equalsIgnoreCase("Intro_t.Dxr") && (globals().contains("gLevel") || globals().contains("gLevelObj"))
 				&& (!globals().contains("gSprache") || globals()["gSprache"].type != Director::SYMBOL))
 			runLingo(Common::String::format("setSprache(#%c)", Host::g_options.language));
 		return;

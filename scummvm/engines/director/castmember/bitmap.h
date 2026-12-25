@@ -75,6 +75,7 @@ public:
 	Picture *_picture = nullptr;
 	Graphics::Surface *_ditheredImg;
 	Graphics::Surface *_matte;
+	Common::List<Graphics::Surface *> _otherMattes; // the same picture in other sizes, most recent first
 
 	int _version;
 

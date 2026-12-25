@@ -458,12 +458,12 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 	uint16 pointedSpriteId = 0;
 
 	// In D6+ there are multiple behavors per sprite, find the sprite.
-	// prepareFrame is broadcast per channel, so for it targetId 0 means
+	// The frame events are broadcast per channel, so for them targetId 0 means
 	// "no sprite" rather than "whatever is under the mouse".
 	if (g_director->getVersion() >= 600) {
 		if (targetId != 0) {
 			pointedSpriteId = targetId;
-		} else if (event != kEventPrepareFrame) {
+		} else if (event != kEventPrepareFrame && event != kEventEnterFrame && event != kEventExitFrame) {
 			pointedSpriteId = _score->getMouseSpriteIDFromPos(pos);
 		}
 	}
@@ -646,9 +646,24 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 			queue.push(LingoEvent(event, eventId, kCastHandler, false, pos, channelId));
 			// fall through
 
-		case kEventIdle:
 		case kEventEnterFrame:
 		case kEventExitFrame:
+			if (_vm->getVersion() >= 600 && targetId != 0) {
+				// Since D6 the behaviors of every sprite get these, before the frame script
+				const Channel *channel = _score->getChannelById(targetId);
+				Common::Array<uint> handlers;
+				for (uint i = 0; channel && i < channel->_scriptInstanceList.size(); i++) {
+					const Datum &instance = channel->_scriptInstanceList[i];
+					if (instance.type == OBJECT && instance.u.obj->getMethod(_lingo->_eventHandlerTypes[event]).type != VOIDSYM)
+						handlers.push_back(i);
+				}
+				for (uint i = 0; i < handlers.size(); i++)
+					queue.push(LingoEvent(event, eventId, kSpriteHandler, i + 1 < handlers.size(), pos, targetId, handlers[i]));
+				break;
+			}
+			// fall through
+
+		case kEventIdle:
 		case kEventTimeout:
 			queue.push(LingoEvent(event, eventId, kFrameHandler, false, pos, channelId));
 			// fall through

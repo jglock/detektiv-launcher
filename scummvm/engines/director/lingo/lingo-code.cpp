@@ -886,6 +886,7 @@ Datum LC::divData(Datum &d1, Datum &d2) {
 		int denom = d2.asInt();
 		if (denom == 0) {
 			g_lingo->lingoError("LC::divData(): division by zero");
+			return Datum(0);
 		}
 		res = Datum(d1.asInt() / d2.asInt());
 		warning("LC::divData(): not supported between types %s and %s", d1.type2str(), d2.type2str());
@@ -1692,6 +1693,9 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 			}
 		}
 	}
+
+	if (LB::callSoundChannel(name, nargs, allowRetVal))
+		return;
 
 	bool useListBuiltin = false;
 	if (g_lingo->_builtinListHandlers.contains(name) && nargs >= 1) {
