@@ -168,7 +168,7 @@ void updateOptions(Director::Movie *movie) {
 		change(g_waiting);
 	if (g_running != 1) {
 		// The language was chosen in the options: goes on as if the player had clicked the flag
-		if (g_running >= 7) { // these want a capital letter as text and have a language before the choice
+		if (g_running >= 6) { // these want a capital letter as text and have a language before the choice
 			if (Host::g_options.language && movie->getMacName().equalsIgnoreCase("Intro_t.Dxr") && globals().contains("gLevelObj") && movie->getScore()->getCurrentFrameNum() < 15)
 				runLingo(Common::String::format("setSprache(\"%c\")", toupper(Host::g_options.language)));
 			return;

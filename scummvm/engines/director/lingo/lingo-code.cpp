@@ -881,7 +881,12 @@ Datum LC::divData(Datum &d1, Datum &d2) {
 	if (alignedType == FLOAT) {
 		res = Datum(d1.asFloat() / d2.asFloat());
 	} else if (alignedType == INT) {
-		res = Datum(d1.asInt() / d2.asInt());
+		int denom = d2.asInt(); // 0 also for a VOID
+		if (denom == 0) {
+			g_lingo->lingoError("LC::divData(): division by zero");
+			return Datum(0);
+		}
+		res = Datum(d1.asInt() / denom);
 	} else {
 		int denom = d2.asInt();
 		if (denom == 0) {

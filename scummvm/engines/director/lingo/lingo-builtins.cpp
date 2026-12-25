@@ -58,6 +58,7 @@ namespace Director {
 static const BuiltinProto builtins[] = {
 	// Math
 	{ "abs",			LB::b_abs,			1, 1, 200, FBLTIN },	// D2 function
+	{ "intersects",		[](int) { LC::c_intersects(); },	2, 2, 700, FBLTIN },	//						D7 f, sprite(1).intersects(2)
 	{ "color",			LB::b_color,		2, 4, 700, FBLTIN },	//						D7 f
 	{ "rgb",			LB::b_rgb,			1, 3, 700, FBLTIN },	//						D7 f
 	{ "atan",			LB::b_atan,			1, 1, 400, FBLTIN },	//			D4 f
@@ -100,6 +101,7 @@ static const BuiltinProto builtins[] = {
 	{ "getOne",			LB::b_getOne,		2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "getPos",			LB::b_getPos,		2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "getProp",		LB::b_getProp,		2, 4, 400, FBLTIN_LIST },	//			D4 f
+	{ "within",			[](int) { LC::c_within(); },	2, 2, 700, FBLTIN },	//						D7 f, sprite(1).within(2)
 	{ "getPropRef",		LB::b_getProp,		2, 4, 700, FBLTIN_LIST },	//						D7 f
 	{ "getPropAt",		LB::b_getPropAt,	2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "list",			LB::b_list,			-1,0, 400, FBLTIN_LIST },	//			D4 f
