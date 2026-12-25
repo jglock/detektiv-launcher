@@ -91,6 +91,25 @@ bool decodeXMED(const Common::Array<byte> &data, Common::String &text) {
 	return false;
 }
 
+// The text keeps the encoding of the computer it was typed on, also in a movie
+// made for the other platform. The letters of German tell which one it was.
+Common::CodePage guessEncoding(const Common::String &text) {
+	int mac = 0, windows = 0;
+	for (uint32 i = 0; i < text.size(); i++) {
+		switch ((byte)text[i]) {
+		case 0x80: case 0x85: case 0x86: case 0x8a: case 0x9a: case 0x9f: case 0xa7:
+			mac++;
+			break;
+		case 0xc4: case 0xd6: case 0xdc: case 0xe4: case 0xf6: case 0xfc: case 0xdf:
+			windows++;
+			break;
+		default:
+			break;
+		}
+	}
+	return mac > windows ? Common::kMacRoman : windows > mac ? Common::kWindows1252 : g_director->getPlatformEncoding();
+}
+
 // 76-byte "text" payload observed in Physikus (D7): BE32 height at
 // offset 36, width at offset 40, mirroring the authored xtraRect.
 bool parseXtraData(const Common::Array<byte> &data, Common::Rect &rect) {
@@ -152,7 +171,7 @@ void TextXtraCastMember::load() {
 
 		Common::String text;
 		if (TextXtra::decodeXMED(data, text)) {
-			_text = Common::U32String(text, g_director->getPlatformEncoding());
+			_text = Common::U32String(text, TextXtra::guessEncoding(text));
 			debugC(3, kDebugText, "TextXtraCastMember::load(): XMED %d: '%s'", it.index, text.c_str());
 		} else {
 			warning("TextXtraCastMember::load(): XMED %d not decoded", it.index);
@@ -171,7 +190,7 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 	Graphics::MacFont macFont(1, 12);
 	Graphics::MacText *widget = new Graphics::MacText(g_director->getCurrentWindow()->getMacWindow(),
 			bbox.left, bbox.top, bbox.width(), bbox.height(), g_director->_wm, _text, &macFont,
-			g_director->_wm->_colorWhite, g_director->_wm->_colorBlack, _initialRect.width(),
+			g_director->_wm->_colorBlack, g_director->_wm->_colorWhite, _initialRect.width(),
 			Graphics::kTextAlignLeft);
 	widget->draw();
 	return widget;

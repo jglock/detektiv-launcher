@@ -78,7 +78,8 @@ void Sprite::reset() {
 	_editable = false;
 	_immediate = false;
 	_backColor = g_director->_wm->_colorWhite;
-	_foreColor = g_director->_wm->_colorWhite;
+	// A script can fill a channel that the score leaves empty, its picture must not be tinted
+	_foreColor = g_director->getVersion() >= 600 ? g_director->_wm->_colorBlack : g_director->_wm->_colorWhite;
 
 	_volume = 0;
 	_stretch = false;

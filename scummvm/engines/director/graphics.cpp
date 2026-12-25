@@ -51,6 +51,10 @@ uint32 DirectorEngine::transformColor(uint32 color) {
 	if (color > 0xff)
 		return _wm->findBestColor((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
 
+	// Whatever the palette says, the first colour is white and the last is black
+	if (color == 0 || color == 255)
+		return _wm->findBestColor(255 - color, 255 - color, 255 - color);
+
 	return _wm->findBestColor(_currentPalette[color * 3], _currentPalette[color * 3 + 1], _currentPalette[color * 3 + 2]);
 }
 
@@ -60,6 +64,8 @@ uint32 DirectorEngine::colorForScripts(uint32 color) const {
 
 	byte r, g, b;
 	_pixelformat.colorToRGB(color, r, g, b);
+	if (r == g && g == b && (r == 0 || r == 255))
+		return 255 - r;
 	for (int i = 0; i < _currentPaletteLength; i++) {
 		if (_currentPalette[i * 3] == r && _currentPalette[i * 3 + 1] == g && _currentPalette[i * 3 + 2] == b)
 			return i;

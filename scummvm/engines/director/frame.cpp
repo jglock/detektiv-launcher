@@ -1433,6 +1433,8 @@ void Frame::readSpriteD6(Common::MemoryReadStreamEndian &stream, uint16 offset, 
 	// We set it to zero, so then could skip
 	if (sprite._width <= 0 || sprite._height <= 0)
 		sprite._width = sprite._height = 0;
+	if (sprite._castId.member == 0) // see Sprite::reset()
+		sprite._foreColor = g_director->_wm->_colorBlack;
 }
 
 void readSpriteDataD6(Common::SeekableReadStreamEndian &stream, Sprite &sprite, int startPosition, int finishPosition) {
@@ -1890,6 +1892,8 @@ void Frame::readSpriteD7(Common::MemoryReadStreamEndian &stream, uint16 offset, 
 	// We set it to zero, so then could skip
 	if (sprite._width <= 0 || sprite._height <= 0)
 		sprite._width = sprite._height = 0;
+	if (sprite._castId.member == 0) // see Sprite::reset()
+		sprite._foreColor = g_director->_wm->_colorBlack;
 }
 
 void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, int startPosition, int finishPosition) {

@@ -445,17 +445,27 @@ Graphics::Surface *BitmapCastMember::getDitherImg() {
 	// A palette is only known after its cast member has been loaded, and nothing
 	// but this picture might use it. Without a cast library it can be in any of them.
 	if (_bitsPerPixel == 8 && castPaletteId.member > 0) {
-		if (castPaletteId.castLib == 0 && castPaletteId.member == currentPaletteId.member)
-			castPaletteId = currentPaletteId;
+		if (castPaletteId.castLib == 0) {
+			CastMember *found = _cast->getCastMember(castPaletteId.member);
+			if (found && found->_type == kCastPalette)
+				castPaletteId.castLib = _cast->_castLibID;
+			else if (castPaletteId.member == currentPaletteId.member)
+				castPaletteId = currentPaletteId;
+		}
+		if (castPaletteId.castLib > 0 && !g_director->hasPalette(castPaletteId)) {
+			CastMember *found = movie->getCastMember(castPaletteId);
+			if (!found || found->_type != kCastPalette)
+				castPaletteId = movie->getCast()->_defaultPalette; // a cast library from when the movie was made
+		}
 		for (int lib = 1; castPaletteId.castLib == 0 && lib <= (int)movie->getCasts()->size(); lib++) {
 			CastMember *found = movie->getCastMember(CastMemberID(castPaletteId.member, lib));
 			if (found && found->_type == kCastPalette)
 				castPaletteId.castLib = lib;
 		}
-		if (!g_director->hasPalette(castPaletteId)) {
-			CastMember *paletteMember = castPaletteId.castLib > 0 ? movie->getCastMember(castPaletteId) : nullptr;
-			if (paletteMember && paletteMember->_type == kCastPalette)
-				paletteMember->load();
+		if (castPaletteId.castLib > 0 && !g_director->hasPalette(castPaletteId)) {
+			CastMember *found = movie->getCastMember(castPaletteId);
+			if (found && found->_type == kCastPalette)
+				found->load();
 		}
 		// The palette can have been removed from the movie, then the one of the frame counts
 		if (!g_director->hasPalette(castPaletteId) && g_director->hasPalette(currentPaletteId))
@@ -582,7 +592,11 @@ void BitmapCastMember::createMatte(const Common::Rect &bbox) {
 	Graphics::Surface tmp;
 	tmp.create(bbox.width(), bbox.height(), g_director->_pixelformat);
 
-	copyStretchImg(&_picture->_surface, &tmp, _initialRect, bbox);
+	// In true colour the picture has to be looked up in its own palette before white can be found
+	if (tmp.format.bytesPerPixel > 1 && _bitsPerPixel == 8 && !_ditheredImg)
+		_ditheredImg = getDitherImg();
+	const bool converted = tmp.format.bytesPerPixel > 1 && _ditheredImg;
+	copyStretchImg(converted ? _ditheredImg : &_picture->_surface, &tmp, _initialRect, bbox);
 
 	_noMatte = true;
 

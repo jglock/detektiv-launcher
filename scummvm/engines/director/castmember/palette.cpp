@@ -92,8 +92,12 @@ Common::String PaletteCastMember::formatInfo() {
 }
 
 void PaletteCastMember::load() {
-	if (_loaded)
+	if (_loaded) {
+		// The engine forgets palettes when another movie starts, a shared cast stays loaded
+		if (_palette && !g_director->hasPalette(_palette->id))
+			g_director->addPalette(_palette->id, _palette->palette, _palette->length);
 		return;
+	}
 
 	// TODO: Verify how palettes work in >D4 versions
 	int paletteId = 0;
