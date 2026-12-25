@@ -161,11 +161,11 @@ void followPlayer(Director::Movie *movie) {
 	const bool signedIn = last.equalsIgnoreCase("ausweis.Dxr");
 	last = name;
 	Director::DatumHash &globals = Director::g_lingo->_globalvars;
+	Game::g_notes.setEnglish(globals.contains("gSprache") && globals.getVal("gSprache").asString().equalsIgnoreCase("e"));
 	if (!signedIn || !globals.contains("gMember") || !globals.contains("gLevel"))
 		return;
 	Director::Datum level = globals.getVal("gLevel");
 	const bool isNew = level.type == Director::OBJECT && level.u.obj->hasProp("mNewMember") && level.u.obj->getProp("mNewMember").asInt() == 1;
-	Game::g_notes.setEnglish(globals.contains("gSprache") && globals.getVal("gSprache").asString().equalsIgnoreCase("e"));
 	Game::g_notes.setPlayer(globals.getVal("gMember").asString(), isNew);
 }
 

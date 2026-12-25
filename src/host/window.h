@@ -20,7 +20,9 @@
 #ifndef TKKG_HOST_WINDOW_H
 #define TKKG_HOST_WINDOW_H
 
+#include "host/borders.h"
 #include "host/gamepad.h"
+#include "host/hintbox.h"
 #include "host/keyboard.h"
 #include "host/notebook.h"
 
@@ -77,6 +79,13 @@ public:
 	// The options are drawn over the game by the launcher
 	bool optionsWanted() const { return _optionsWanted; }
 	void showOptions();
+
+	// The hints are drawn over the game, which waits as long as they are open
+	bool hintsWanted() const { return _hintsWanted; }
+	bool hintsVisible() const { return _hintBox.visible(); }
+	void openHints();
+	/** To be called when the game goes on. */
+	void hintsClosed();
 	/** Makes the running game follow g_options. */
 	void applyOptions();
 	/** A short tone that lets the player hear the volume while the game is silent. */
@@ -105,6 +114,15 @@ public:
 
 private:
 	void handle(SDL_Event &event, Common::EventManager &events);
+	/** Draws the picture and what is beside it. Afterwards the renderer works with the pixels of the game. */
+	void drawPicture();
+	/** Makes the window as wide as the picture with its borders, or as the picture alone. */
+	void fitToBorders();
+	/** Input beside the picture; returns true if the game should not see it. */
+	bool clickBeside(const SDL_Event &event);
+	/** Shows on which button the mouse is, on the borders or in the hints. */
+	void setHot(Borders::Button button, bool hand);
+	void toggleHints();
 	void toggleFullscreen();
 	/** Takes the input of controllers. */
 	void handleGamepad(const SDL_Event &event, Common::EventManager &events);
@@ -139,6 +157,14 @@ private:
 	uint32 _pointerTime = 0;
 	ScreenKeyboard _keyboard;
 	Notebook _notebook;
+	Borders _borders;
+	Borders::Button _hot = Borders::kNoButton; ///< button on the borders that is under the mouse
+	bool _hand = false;         ///< the mouse is on something to click
+	uint32 _besideButtons = 0;  ///< mouse buttons that were pressed beside the picture
+	int _shownBorders = 0;      ///< option that the size of the window fits
+	uint _readNews = 0;         ///< Game::Notes::news() when the notebook was last open
+	HintBox _hintBox;
+	bool _hintsWanted = false;
 	Audio::SoundHandle _tone;
 	bool _optionsWanted = false;
 	bool _notebookClicked = false; ///< the press of the mouse button was for the notebook

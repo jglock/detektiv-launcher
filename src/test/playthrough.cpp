@@ -21,6 +21,7 @@
 
 #include "test/playthrough.h"
 
+#include "game/hints.h"
 #include "game/live.h"
 #include "host/hooks.h"
 #include "host/options.h"
@@ -339,7 +340,7 @@ static void feedTkkgInput() {
 				Host::g_options.launcherPicture = Common::Path(Host::g_options.picturePath, Common::Path::kNativeSeparator).appendComponent(arg + ".png").toString(Common::Path::kNativeSeparator);
 			done = true;
 		} else if (cmd == "tippe" || cmd == "taste") {
-			text = cmd == "taste" ? Common::String((char)n) : arg;
+			text = cmd == "tippe" ? arg : Common::String(arg == "F1" ? (char)1 : arg == "Rechts" ? (char)2 : (char)n);
 			wake = now;
 			stage = 5;
 		} else if (cmd == "kanaele") {
@@ -410,6 +411,11 @@ void onFrame(Director::Movie *movie, int frame) {
 	Game::updateOptions(movie);
 	if (g_options.testScript.empty())
 		return;
+	static Common::String lastHint;
+	const Common::String hint = Game::currentHint().id;
+	if (hint != lastHint)
+		debug("TKKGTIPP t=%u %s", g_system->getMillis(true), hint.c_str());
+	lastHint = hint;
 
 	static Common::String last;
 	const Common::String state = Director::tkkgState(movie);

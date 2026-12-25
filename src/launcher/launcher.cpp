@@ -69,6 +69,9 @@ enum Control {
 	kNotebook,
 	kFullscreen,
 	kSmooth,
+	kDarkBorders,
+	kPictureBorders,
+	kNoBorders,
 	kVolume,
 	kUpdateCheck,
 	kClose,
@@ -267,6 +270,9 @@ const Common::Rect Window::kRects[kControls] = {
 	Common::Rect(48, 144, 552, 176),
 	Common::Rect(48, 80, 552, 112),
 	Common::Rect(48, 144, 552, 176),
+	Common::Rect(48, 230, 552, 258),
+	Common::Rect(48, 258, 552, 286),
+	Common::Rect(48, 286, 552, 314),
 	Common::Rect(156, 80, 456, 112),
 	Common::Rect(48, 80, 552, 112),
 	Common::Rect(424, 364, 576, 400)
@@ -376,6 +382,10 @@ void Window::loadSettings() {
 		g_options.fullscreen = true;
 	if (_settings.getKey("weich", "anzeige", value) && value == "ja")
 		g_options.smooth = true;
+	if (_settings.getKey("raender", "anzeige", value))
+		g_options.borders = value == "aus" ? Host::kNoBorders : value == "spielbild" ? Host::kBordersPicture : Host::kBordersDark;
+	else if (!g_options.borders)
+		g_options.borders = Host::kBordersDark;
 	if (_settings.getKey("mehrfragen", "tkkg1", value) && value == "ja")
 		g_options.moreQuestions = true;
 	if (_settings.getKey("notizblock", "tkkg1", value) && value == "ja")
@@ -412,6 +422,7 @@ void Window::saveSettings() {
 	_settings.setKey("notizblock", "tkkg1", g_options.notebook ? "ja" : "nein");
 	_settings.setKey("vollbild", "anzeige", g_options.fullscreen ? "ja" : "nein");
 	_settings.setKey("weich", "anzeige", g_options.smooth ? "ja" : "nein");
+	_settings.setKey("raender", "anzeige", g_options.borders == Host::kNoBorders ? "aus" : g_options.borders == Host::kBordersPicture ? "spielbild" : "dunkel");
 	_settings.setKey("lautstaerke", "ton", Common::String::format("%d", g_options.volume));
 	if (!_settings.saveToFile(_settingsFile))
 		warning("Cannot save the settings");
@@ -495,6 +506,12 @@ bool Window::activate(Control control) {
 		g_options.smooth = !g_options.smooth;
 		saveSettings();
 		break;
+	case kDarkBorders:
+	case kPictureBorders:
+	case kNoBorders:
+		g_options.borders = control == kDarkBorders ? Host::kBordersDark : control == kPictureBorders ? Host::kBordersPicture : Host::kNoBorders;
+		saveSettings();
+		break;
 	case kUpdateCheck:
 		_updateCheck = !_updateCheck;
 		saveSettings();
@@ -535,6 +552,9 @@ bool Window::enabled(Control control) const {
 		return _tab == kLanguage && !_game;
 	case kFullscreen:
 	case kSmooth:
+	case kDarkBorders:
+	case kPictureBorders:
+	case kNoBorders:
 		return _tab == kGraphics;
 	case kVolume:
 		return _tab == kAudio;
@@ -686,6 +706,7 @@ void Window::drawInput() {
 		{ "B", "Rechte Maustaste" },
 		{ "Y", "Tastatur im Bild öffnen und schließen" },
 		{ "X", "Notizblock öffnen und schließen" },
+		{ "LB", "Tipp öffnen und schließen" },
 		{ "Zurück (Back, View)", "Optionen im Spiel öffnen und schließen" },
 		{ "Start", "Vollbild an und aus" }
 	};
@@ -695,11 +716,11 @@ void Window::drawInput() {
 	text(*_view->normal, Common::U32String(connected ? "Verbunden" : "Nicht verbunden"), Common::Rect(256, y, 552, y + 24), connected ? kGood : kDim);
 	y += 25;
 	for (const auto &line : lines) {
-		text(*_view->normal, Common::U32String(line[0]), Common::Rect(48, y, 250, y + 19), kDim);
-		text(*_view->normal, Common::U32String(line[1]), Common::Rect(256, y, 552, y + 19), kText);
-		y += 19;
+		text(*_view->normal, Common::U32String(line[0]), Common::Rect(48, y, 250, y + 17), kDim);
+		text(*_view->normal, Common::U32String(line[1]), Common::Rect(256, y, 552, y + 17), kText);
+		y += 17;
 	}
-	y += 6;
+	y += 4;
 	text(*_view->strong, Common::U32String("Tastatur"), Common::Rect(48, y, 250, y + 24), kText);
 	y += 25;
 #ifdef MACOSX
@@ -710,12 +731,13 @@ void Window::drawInput() {
 	const char *const keys[][2] = {
 		{ "Escape", "Optionen im Spiel öffnen und schließen" },
 		{ "Tabulatortaste", "Notizblock öffnen und schließen" },
+		{ "F1", "Tipp öffnen und schließen" },
 		{ fullscreen, "Vollbild an und aus" }
 	};
 	for (const auto &line : keys) {
-		text(*_view->normal, Common::U32String(line[0]), Common::Rect(48, y, 250, y + 19), kDim);
-		text(*_view->normal, Common::U32String(line[1]), Common::Rect(256, y, 552, y + 19), kText);
-		y += 19;
+		text(*_view->normal, Common::U32String(line[0]), Common::Rect(48, y, 250, y + 17), kDim);
+		text(*_view->normal, Common::U32String(line[1]), Common::Rect(256, y, 552, y + 17), kText);
+		y += 17;
 	}
 }
 
@@ -758,6 +780,11 @@ void Window::drawOptions() {
 		checkbox(kFullscreen, g_options.fullscreen, "Vollbild");
 		checkbox(kSmooth, g_options.smooth, "Weiches Bild");
 		text(*_view->normal, Common::U32String("Glättet die Bildpunkte beim Vergrößern."), Common::Rect(78, 174, 552, 196), kDim);
+		text(*_view->normal, Common::U32String("Links und rechts neben dem Bild:"), Common::Rect(48, 206, 552, 230), kText);
+		checkbox(kDarkBorders, g_options.borders == Host::kBordersDark, "Ruhige dunkle Ränder mit Knöpfen", true);
+		checkbox(kPictureBorders, g_options.borders == Host::kBordersPicture, "Unscharfes Spielbild mit Knöpfen", true);
+		checkbox(kNoBorders, g_options.borders == Host::kNoBorders, "Schwarz, ohne Knöpfe", true);
+		text(*_view->normal, Common::U32String("Die Knöpfe öffnen Notizblock, Tipp und Optionen."), Common::Rect(78, 316, 552, 338), kDim);
 		break;
 	case kAudio:
 		drawVolume();

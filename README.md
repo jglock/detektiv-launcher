@@ -36,7 +36,11 @@ Mit "Mehrere Fragen bei einem Besuch stellen" kannst du Personen in TKKG 1 mehrm
 
 Der Notizblock schreibt mit, was die Antworten in TKKG 1 Wichtiges verraten, für jeden Spieler einzeln. Im Spiel öffnet und schließt ihn die Tabulatortaste, am Controller X. Gesammelt wird auch bei abgeschaltetem Notizblock, in `notizen.ini` bei den Spielständen.
 
-Das Spiel lässt sich auch mit einem Controller bedienen: Der linke Stick bewegt den Mauszeiger schnell, der rechte und das Steuerkreuz langsam. Die untere Taste (A), der rechte Trigger und RB klicken, B ist die rechte Maustaste, Y öffnet und schließt eine Tastatur im Bild, X den Notizblock, die Zurück-Taste die Optionen, und Start schaltet das Vollbild um. Im Launcher wählt das Steuerkreuz oder der linke Stick aus.
+Auf breiten Bildschirmen füllen Ränder den Platz links und rechts neben dem Bild, entweder ruhig dunkel oder als unscharfes Spielbild. Darauf liegen Knöpfe für Notizblock, Tipp, Optionen und Vollbild. Unter "Grafik" lässt sich beides wechseln oder abschalten. Das Bild des Spiels bleibt dabei vollständig und unverzerrt.
+
+Wer nicht weiterkommt, klickt auf "Tipp" oder drückt F1, am Controller LB. Das Spiel fragt erst nach, gibt dann einen Hinweis in die richtige Richtung und zeigt nur auf Wunsch, was wirklich als Nächstes zu tun ist. Die Tipps richten sich nach dem Spielstand.
+
+Das Spiel lässt sich auch mit einem Controller bedienen: Der linke Stick bewegt den Mauszeiger schnell, der rechte und das Steuerkreuz langsam. Die untere Taste (A), der rechte Trigger und RB klicken, B ist die rechte Maustaste, Y öffnet und schließt eine Tastatur im Bild, X den Notizblock, LB den Tipp, die Zurück-Taste die Optionen, und Start schaltet das Vollbild um. Im Launcher wählt das Steuerkreuz oder der linke Stick aus.
 
 Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du in den Optionen ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um, auf dem Mac Cmd+F. Spielstände liegen im Benutzerordner unter `AppData\Roaming\Detektiv Launcher` oder in einem Ordner `spielstaende` neben der EXE, falls es ihn gibt, mit `--data ORDNER` woanders. Auf dem Mac ist es `~/Library/Application Support/Detektiv Launcher`, unter Linux `~/.local/share/Detektiv Launcher`. Den Ordner `TKKG Launcher` aus Versionen bis 1.1.0 übernimmt das Programm beim ersten Start. Alle Schalter stehen in `src/main.cpp`.
 
@@ -125,7 +129,7 @@ Der Test spielt TKKG 1 zweimal mit verschiedenen Zufallszahlen durch und verglei
 
 `python tests/durchlauf.py ORDNER --englisch` spielt die englische Fassung. `python tests/wege.py ORDNER` spielt abgelaufene Zeit, falsches Gleis und den zweiten Versuch.
 
-`python tests/mehrfragen.py ORDNER` stellt an jedem Ort mehrere Fragen und prüft, dass die Handlung mit dieser Option gleich bleibt. `python tests/notizen.py ORDNER` prüft den Notizblock und ob jede Notiz erreichbar ist. `python tests/optionen.py ORDNER` wechselt mitten im Spiel Sprache und Optionen und prüft, dass die Handlung gleich bleibt (nach `durchlauf.py`, dessen Ergebnis er vergleicht).
+`python tests/mehrfragen.py ORDNER` stellt an jedem Ort mehrere Fragen und prüft, dass die Handlung mit dieser Option gleich bleibt. `python tests/notizen.py ORDNER` prüft den Notizblock und ob jede Notiz erreichbar ist. `python tests/optionen.py ORDNER` wechselt mitten im Spiel Sprache und Optionen und prüft, dass die Handlung gleich bleibt (nach `durchlauf.py`, dessen Ergebnis er vergleicht). `python tests/tipps.py ORDNER` prüft, dass an jeder Stelle der passende Tipp kommt, und die Knöpfe auf den Rändern.
 
 Mit der Umgebungsvariable `TKKG_PROGRAMM` prüfen alle Tests ein anderes Programm, zum Beispiel das entpackte Paket.
 

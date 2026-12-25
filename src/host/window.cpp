@@ -25,6 +25,7 @@
 
 #include "host/options.h"
 #include "host/window.h"
+#include "game/notes.h"
 #include "launcher/launcher.h"
 
 #include "audio/audiostream.h"
@@ -49,6 +50,7 @@ static const uint64 kPresentInterval = 8000000;
 
 Window::~Window() {
 	_gamepad.reset();
+	_borders.close();
 	_frame.free();
 	if (_texture)
 		SDL_DestroyTexture(_texture);
@@ -74,14 +76,19 @@ bool Window::open(bool fullscreen) {
 
 	// The largest whole multiple of 640x480 that leaves some room on the desktop
 	int factor = 1;
-	SDL_Rect desktop;
+	SDL_Rect desktop = { 0, 0, 0, 0 };
 	if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &desktop))
 		factor = CLIP(MIN((desktop.w - 20) / 640, (desktop.h - 60) / 480), 1, 4);
+
+	int width = 640 * factor;
+	if (g_options.borders)
+		width = MAX(width, MIN(desktop.w - 20, 480 * factor * 16 / 9));
+	_shownBorders = g_options.borders;
 
 	SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 	if (fullscreen || inGamingMode())
 		flags |= SDL_WINDOW_FULLSCREEN;
-	_window = SDL_CreateWindow("Detektiv Launcher", 640 * factor, 480 * factor, flags);
+	_window = SDL_CreateWindow("Detektiv Launcher", width, 480 * factor, flags);
 	if (_window)
 		_renderer = SDL_CreateRenderer(_window, nullptr);
 	if (!_renderer) {
@@ -89,7 +96,7 @@ bool Window::open(bool fullscreen) {
 		return false;
 	}
 	SDL_SetWindowMinimumSize(_window, 320, 240);
-	debug("Window: %d x %d, %s", 640 * factor, 480 * factor, SDL_GetRendererName(_renderer));
+	debug("Window: %d x %d, %s", width, 480 * factor, SDL_GetRendererName(_renderer));
 	// A test script must not be disturbed by a real controller
 	if (g_options.testScript.empty() || g_options.testPad)
 		_gamepad.reset(new Gamepad(g_options.testPad));
@@ -144,6 +151,7 @@ void Window::present(const Graphics::Surface &screen, const uint32 *palette, con
 		_keyboard.draw(_frame);
 	if (g_options.notebook)
 		_notebook.draw(_frame, g_system->getMillis(true));
+	_hintBox.draw(_frame);
 	if (cursor.visible && cursor.mask && _mouseInside) {
 		for (int y = 0; y < cursor.pixels.h; y++) {
 			const int screenY = _mouse.y - cursor.hotspotY + y;
@@ -164,16 +172,61 @@ void Window::present(const Graphics::Surface &screen, const uint32 *palette, con
 	}
 
 	SDL_UpdateTexture(_texture, nullptr, _frame.getPixels(), _frame.pitch);
+	drawPicture();
+	SDL_RenderPresent(_renderer);
+}
+
+void Window::drawPicture() {
+	SDL_SetRenderLogicalPresentation(_renderer, _width, _height, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+	SDL_FRect place = { 0, 0, 0, 0 };
+	SDL_GetRenderLogicalPresentationRect(_renderer, &place);
+	SDL_SetRenderLogicalPresentation(_renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
 	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, 255);
 	SDL_RenderClear(_renderer);
+	if (g_options.borders) {
+		Borders::State state;
+		int width = 0, height = 0;
+		SDL_GetRenderOutputSize(_renderer, &width, &height);
+		state.width = (int)SDL_ceilf(place.x);
+		state.height = place.x > 0 ? (int)SDL_ceilf(place.h) : 0;
+		state.blurred = g_options.borders == kBordersPicture;
+		state.english = Game::g_notes.english();
+		state.gamepad = _gamepad && _gamepad->connected();
+		state.notebook = g_options.notebook;
+		state.fullscreen = !inGamingMode();
+		state.news = Game::g_notes.news() - _readNews;
+		_borders.draw(_renderer, state, _hot, _frame, width, (int)place.y);
+	} else {
+		_borders.clear();
+	}
+	SDL_SetRenderLogicalPresentation(_renderer, _width, _height, SDL_LOGICAL_PRESENTATION_LETTERBOX);
 	SDL_RenderTexture(_renderer, _texture, nullptr, nullptr);
-	SDL_RenderPresent(_renderer);
+}
+
+void Window::fitToBorders() {
+	if ((_shownBorders != 0) == (g_options.borders != 0))
+		return;
+	_shownBorders = g_options.borders;
+	if (SDL_GetWindowFlags(_window) & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED))
+		return;
+	int x = 0, y = 0, width = 0, height = 0;
+	SDL_Rect desktop;
+	SDL_GetWindowSize(_window, &width, &height);
+	if (!SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(_window), &desktop))
+		return;
+	const int narrow = height * 4 / 3, wide = MAX(narrow, MIN(desktop.w - 20, height * 16 / 9));
+	// Only if the player has not chosen another shape
+	if (SDL_abs(width - (g_options.borders ? narrow : wide)) > 8)
+		return;
+	const int fitting = g_options.borders ? wide : narrow;
+	if (SDL_GetWindowPosition(_window, &x, &y))
+		SDL_SetWindowPosition(_window, CLIP(x + (width - fitting) / 2, desktop.x, MAX(desktop.x, desktop.x + desktop.w - fitting)), y);
+	SDL_SetWindowSize(_window, fitting, height);
 }
 
 bool Window::saveScreenshot(const Common::Path &path) {
 	// The picture is drawn again because its content is undefined once it was shown
-	SDL_RenderClear(_renderer);
-	SDL_RenderTexture(_renderer, _texture, nullptr, nullptr);
+	drawPicture();
 	SDL_SetRenderLogicalPresentation(_renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
 	const bool result = savePixels(path);
 	SDL_SetRenderLogicalPresentation(_renderer, _width, _height, SDL_LOGICAL_PRESENTATION_LETTERBOX);
@@ -206,6 +259,7 @@ void Window::showOptions() {
 	_optionsWanted = false;
 	if (!_texture)
 		return;
+	setHot(Borders::kNoButton, false);
 	g_options.fullscreen = SDL_GetWindowFlags(_window) & SDL_WINDOW_FULLSCREEN;
 	SDL_ShowCursor();
 	Launcher::showOptions(*this);
@@ -221,6 +275,7 @@ void Window::applyOptions() {
 	const bool fullscreen = SDL_GetWindowFlags(_window) & SDL_WINDOW_FULLSCREEN;
 	if (g_options.fullscreen != fullscreen && !inGamingMode())
 		toggleFullscreen();
+	fitToBorders();
 	if (_texture)
 		SDL_SetTextureScaleMode(_texture, g_options.smooth ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_PIXELART);
 	if (!g_options.notebook)
@@ -249,10 +304,7 @@ void Window::playTone() {
 }
 
 void Window::drawBehind() {
-	SDL_SetRenderLogicalPresentation(_renderer, _width, _height, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, 255);
-	SDL_RenderClear(_renderer);
-	SDL_RenderTexture(_renderer, _texture, nullptr, nullptr);
+	drawPicture();
 	SDL_SetRenderLogicalPresentation(_renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
 	SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_BLEND);
 	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, 150);
@@ -292,6 +344,81 @@ int Window::showMessage(const Common::U32String &text, const Common::U32StringAr
 	_dirty = true;
 	// Closing the box counts as the last button, which is the harmless one
 	return pressed < 0 ? (int)labels.size() - 1 : pressed;
+}
+
+// --- Borders and hints --------------------------------------------------------
+
+void Window::setHot(Borders::Button button, bool hand) {
+	if (button != _hot) {
+		_hot = button;
+		_dirty = true;
+	}
+	if (hand == _hand)
+		return;
+	_hand = hand;
+	// SDL keeps them until the end
+	static SDL_Cursor *const pointer = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_POINTER);
+	SDL_SetCursor(hand && pointer ? pointer : SDL_GetDefaultCursor());
+}
+
+bool Window::clickBeside(const SDL_Event &event) {
+	const uint32 button = 1u << event.button.button;
+	if (event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
+		// Somebody may pull something out of the picture, then the game has to know that he let it go
+		const bool mine = _besideButtons & button;
+		_besideButtons &= ~button;
+		return mine;
+	}
+	const float x = event.button.x, y = event.button.y;
+	if (!g_options.borders || (x >= 0 && y >= 0 && x < _width && y < _height))
+		return false;
+	_besideButtons |= button;
+	if (event.button.button != SDL_BUTTON_LEFT)
+		return true;
+	switch (_borders.at(x, y)) {
+	case Borders::kNotebook:
+		toggleNotebook();
+		break;
+	case Borders::kHints:
+		toggleHints();
+		break;
+	case Borders::kOptions:
+		_hintBox.close();
+		_optionsWanted = true;
+		break;
+	case Borders::kFullscreen:
+		toggleFullscreen();
+		break;
+	default:
+		break;
+	}
+	return true;
+}
+
+void Window::toggleHints() {
+	if (_hintBox.visible())
+		_hintBox.close();
+	else
+		_hintsWanted = true;
+	_dirty = true;
+}
+
+void Window::openHints() {
+	_hintsWanted = false;
+	if (!_texture)
+		return;
+	_keyboard.close();
+	_notebook.close();
+	_hintBox.open(_width, _height);
+	SDL_ShowCursor(); // the game may have hidden its own
+	_dirty = true;
+}
+
+void Window::hintsClosed() {
+	setHot(_hot, _hot != Borders::kNoButton);
+	if (_mouseInside)
+		SDL_HideCursor();
+	_dirty = true;
 }
 
 // --- Input ----------------------------------------------------------------
@@ -453,6 +580,7 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 
 	switch (event.type) {
 	case SDL_EVENT_QUIT:
+		_hintBox.close();
 		out.type = Common::EVENT_QUIT;
 		events.pushEvent(out);
 		break;
@@ -465,6 +593,7 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 	case SDL_EVENT_WINDOW_MOUSE_LEAVE:
 		if (!scripted) {
 			_mouseInside = false;
+			setHot(Borders::kNoButton, false);
 			_dirty = true;
 		}
 		break;
@@ -475,6 +604,14 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 		SDL_ConvertEventToRenderCoordinates(_renderer, &event);
 		_mouse = out.mouse = toGame(event.motion.x, event.motion.y);
 		_mouseInside = event.motion.x >= 0 && event.motion.y >= 0 && event.motion.x < _width && event.motion.y < _height;
+		if (_hintBox.visible()) {
+			const Borders::Button button = _mouseInside ? Borders::kNoButton : _borders.at(event.motion.x, event.motion.y);
+			_hintBox.hover(_mouse);
+			setHot(button, button != Borders::kNoButton || (_mouseInside && _hintBox.onButton(_mouse)));
+			SDL_ShowCursor();
+			break;
+		}
+		setHot(_mouseInside ? Borders::kNoButton : _borders.at(event.motion.x, event.motion.y), !_mouseInside && _borders.at(event.motion.x, event.motion.y) != Borders::kNoButton);
 		// Beside the picture the normal cursor helps to find the way back
 		if (_mouseInside)
 			SDL_HideCursor();
@@ -497,10 +634,12 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 		else
 			break;
 		SDL_ConvertEventToRenderCoordinates(_renderer, &event);
+		if (clickBeside(event))
+			break;
 		_mouse = out.mouse = toGame(event.button.x, event.button.y);
 		if (event.button.button == SDL_BUTTON_LEFT && typeClick(down, events))
 			break;
-		if (event.button.button != SDL_BUTTON_LEFT && _notebook.visible())
+		if (event.button.button != SDL_BUTTON_LEFT && (_notebook.visible() || _hintBox.visible()))
 			break;
 		events.pushEvent(out);
 		break;
@@ -524,6 +663,17 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 		if (event.key.key == SDLK_TAB && g_options.notebook) {
 			if (down && !event.key.repeat)
 				toggleNotebook();
+			break;
+		}
+		if (event.key.key == SDLK_F1) {
+			if (down && !event.key.repeat)
+				toggleHints();
+			break;
+		}
+		if (_hintBox.visible()) {
+			if (down && !event.key.repeat)
+				_hintBox.key(event.key.key);
+			_dirty = true;
 			break;
 		}
 		if (down && readNotebook(event))
@@ -564,7 +714,21 @@ void Window::handleGamepad(const SDL_Event &event, Common::EventManager &events)
 	}
 	bool down = false;
 	Common::Event out;
-	switch (_gamepad->action(event, down)) {
+	const Gamepad::Action action = _gamepad->action(event, down);
+	if (_hintBox.visible() && action != Gamepad::kFullscreen && action != Gamepad::kOptions && action != Gamepad::kNotebook) {
+		SDL_Event key = event;
+		if (action == Gamepad::kHints && down)
+			_hintBox.close();
+		else if (_gamepad->toKey(key))
+			_hintBox.key(key.key.key);
+		_dirty = true;
+		return;
+	}
+	switch (action) {
+	case Gamepad::kHints:
+		if (down)
+			toggleHints();
+		return;
 	case Gamepad::kClick:
 		if (typeClick(down, events))
 			return;
@@ -575,8 +739,10 @@ void Window::handleGamepad(const SDL_Event &event, Common::EventManager &events)
 			toggleNotebook();
 		return;
 	case Gamepad::kOptions:
-		if (down)
+		if (down) {
+			_hintBox.close();
 			_optionsWanted = true;
+		}
 		return;
 	case Gamepad::kRightClick:
 		out.type = down ? Common::EVENT_RBUTTONDOWN : Common::EVENT_RBUTTONUP;
@@ -601,7 +767,7 @@ void Window::movePointer(Common::EventManager &events) {
 	// After a pause such as a scene change the pointer must not jump
 	const float seconds = MIN<uint32>(now - _pointerTime, 50) / 1000.0f;
 	_pointerTime = now;
-	if (!_gamepad || !_gamepad->connected())
+	if (!_gamepad || !_gamepad->connected() || _hintBox.visible())
 		return;
 	if (_testMoving)
 		steerTestPad();
@@ -651,6 +817,7 @@ void Window::steerTestPad() {
 // --- Notebook ---------------------------------------------------------------
 
 void Window::toggleNotebook() {
+	_hintBox.close();
 	if (_notebook.visible()) {
 		_notebook.close();
 	} else {
@@ -714,6 +881,13 @@ bool Window::typeClick(bool down, Common::EventManager &events) {
 			return true;
 		}
 		return mine;
+	}
+	if (_hintBox.visible()) {
+		_hintBox.click(_mouse);
+		setHot(Borders::kNoButton, _hintBox.onButton(_mouse));
+		_notebookClicked = true; // the release is not for the game either
+		_dirty = true;
+		return true;
 	}
 	if (g_options.notebook && _notebook.click(_mouse, _width, _height)) {
 		_notebookClicked = true;
@@ -819,6 +993,8 @@ void Window::pump(Common::EventManager &events) {
 	repeatStep();
 	if (g_options.notebook && _notebook.update(g_system->getMillis(true)))
 		_dirty = true;
+	if (_notebook.visible())
+		_readNews = Game::g_notes.news();
 	movePointer(events);
 }
 
@@ -879,7 +1055,9 @@ void Window::inject(const Common::Event &event) {
 		out.type = event.type == Common::EVENT_KEYDOWN ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
 		out.key.windowID = window;
 		out.key.which = kTestDevice;
-		out.key.scancode = SDL_GetScancodeFromKey(event.kbd.ascii, &mod);
+		// Keys without a character, see the command taste of the test scripts
+		const SDL_Keycode typed = event.kbd.ascii == 1 ? SDLK_F1 : event.kbd.ascii == 2 ? SDLK_RIGHT : event.kbd.ascii;
+		out.key.scancode = SDL_GetScancodeFromKey(typed, &mod);
 		out.key.key = SDL_GetKeyFromScancode(out.key.scancode, SDL_KMOD_NONE, false);
 		out.key.mod = mod;
 		out.key.down = event.type == Common::EVENT_KEYDOWN;

@@ -146,6 +146,8 @@ Gamepad::Action Gamepad::action(const SDL_Event &event, bool &down) {
 		return kKeyboard;
 	case SDL_GAMEPAD_BUTTON_WEST:
 		return kNotebook;
+	case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER:
+		return kHints;
 	case SDL_GAMEPAD_BUTTON_BACK:
 		return kOptions;
 	case SDL_GAMEPAD_BUTTON_START:

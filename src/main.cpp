@@ -57,6 +57,7 @@ static const char *const kUsage =
 	"--data FOLDER\tfolder for saves and settings\n"
 	"--fullscreen\tstart in full screen mode\n"
 	"--smooth\tsoft instead of sharp pixels\n"
+	"--borders dark|picture\tfill the sides of a wide screen, with buttons\n"
 	"--more-questions\tTKKG 1: several questions during one visit\n"
 	"--notebook\tTKKG 1: a notebook with what the answers reveal\n"
 	"--language d|e\tTKKG 1: German or English, without the page with the flags\n"
@@ -133,6 +134,8 @@ static bool parseArguments(const Common::StringArray &args) {
 			g_options.picturePath = value;
 		} else if (arg == "--language" && (value == "d" || value == "e")) {
 			g_options.language = value[0];
+		} else if (arg == "--borders" && (value == "dark" || value == "picture")) {
+			g_options.borders = value == "dark" ? Host::kBordersDark : Host::kBordersPicture;
 		} else if (arg == "--volume") {
 			g_options.volume = CLIP(atoi(value.c_str()), 0, 100);
 		} else if (arg == "--seed") {

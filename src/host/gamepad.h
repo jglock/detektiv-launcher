@@ -39,6 +39,7 @@ public:
 		kRightClick,  ///< right mouse button
 		kKeyboard,    ///< open or close the keyboard on the screen
 		kNotebook,    ///< open or close the notebook
+		kHints,       ///< open or close the hints
 		kOptions,     ///< open the options
 		kFullscreen
 	};

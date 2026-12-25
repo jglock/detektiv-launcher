@@ -93,6 +93,7 @@ pruefen: all
 	python tests/mehrfragen.py "$(SPIEL)"
 	python tests/notizen.py "$(SPIEL)"
 	python tests/optionen.py "$(SPIEL)"
+	python tests/tipps.py "$(SPIEL)"
 
 # The update test copies the program a lot, so it takes the small one of the package
 pruefen-update: paket

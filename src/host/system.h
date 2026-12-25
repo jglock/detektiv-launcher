@@ -154,6 +154,9 @@ private:
 	void updateCursor();
 	/** Stops the game while the options are open. */
 	void showOptions();
+	void showHints();
+	/** Lets go of the mouse button before the game waits; it would never see that. */
+	void releaseButton();
 
 	Graphics::Surface _screen;
 	byte _palette[256 * 3];

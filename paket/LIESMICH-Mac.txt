@@ -37,6 +37,10 @@ Escape öffnet und schließt die Optionen. Das Spiel steht so lange still, und j
 Änderung gilt sofort, auch die Sprache.
 Die Tabulatortaste öffnet und schließt den Notizblock, wenn du ihn im Launcher
 unter Optionen, Enhancements eingeschaltet hast.
+F1 öffnet einen Tipp, wenn du nicht weiterkommst: erst ein Hinweis, auf Wunsch die
+Lösung.
+Auf breiten Bildschirmen liegen Knöpfe dafür links und rechts neben dem Bild. Wie die
+Ränder aussehen, stellst du in den Optionen unter Grafik ein.
 Die Sprache (Deutsch oder Englisch) wählst du im Spiel über die Flaggen oder in den
 Optionen.
 Drucken ist noch nicht möglich.
@@ -57,6 +61,7 @@ B: rechte Maustaste
 Y: Tastatur im Bild öffnen und schließen, etwa für den Namen im Ausweis. Dort
    wählt der linke Stick oder das Steuerkreuz, A tippt und B löscht.
 X: Notizblock öffnen und schließen, wenn er eingeschaltet ist
+LB: Tipp öffnen und schließen
 Zurück (Back, View): Optionen öffnen und schließen
 Start: Vollbild an und aus
 Im Launcher wählst du mit Steuerkreuz oder linkem Stick aus, A bestätigt.

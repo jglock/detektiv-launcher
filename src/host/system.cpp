@@ -224,18 +224,44 @@ void System::refresh(bool now) {
 	_window->pump(*_eventManager);
 	if (_window->optionsWanted())
 		showOptions();
+	else if (_window->hintsWanted())
+		showHints();
 	_window->present(_screen, _windowPalette, _cursor, now);
 }
 
-void System::showOptions() {
-	const uint64 begin = realMillis();
-	// The game would never see that the button is released
+void System::releaseButton() {
 	if (_eventManager->getButtonState() & Common::EventManager::LBUTTON) {
 		Common::Event release;
 		release.type = Common::EVENT_LBUTTONUP;
 		release.mouse = _eventManager->getMousePos();
 		_eventManager->pushEvent(release);
 	}
+}
+
+void System::showHints() {
+	const uint64 begin = realMillis();
+	releaseButton();
+	PauseToken pause;
+	if (g_engine)
+		pause = g_engine->pauseEngine();
+	_window->openHints();
+	while (_window->hintsVisible()) {
+		if (_virtualClock)
+			_clock += 5; // for the test script
+		Test::feedInput();
+		_window->pump(*_eventManager);
+		_window->present(_screen, _windowPalette, MouseCursor());
+		if (!_virtualClock)
+			realSleep(5);
+	}
+	_window->hintsClosed();
+	_startTime += realMillis() - begin;
+	pause.clear();
+}
+
+void System::showOptions() {
+	const uint64 begin = realMillis();
+	releaseButton();
 	PauseToken pause;
 	if (g_engine)
 		pause = g_engine->pauseEngine();

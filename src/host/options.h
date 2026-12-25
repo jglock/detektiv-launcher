@@ -24,6 +24,12 @@
 
 namespace Host {
 
+enum {
+	kNoBorders,
+	kBordersDark,
+	kBordersPicture   ///< the blurred picture of the game
+};
+
 struct Options {
 	Common::String gamePath;     ///< CD image or folder with the game files
 	Common::String dataPath;     ///< folder for saves and logs
@@ -39,6 +45,7 @@ struct Options {
 	bool headless = false;       ///< no window and no sound
 	bool fullscreen = false;
 	bool smooth = false;         ///< soft instead of sharp pixels
+	int borders = kNoBorders;    ///< what is beside the picture on a wide screen
 	bool moreQuestions = false;  ///< TKKG 1: several questions during one visit
 	bool notebook = false;       ///< TKKG 1: what the answers reveal can be read in a notebook
 	char language = 0;           ///< TKKG 1: 'd' or 'e', or 0 to choose with the flags in the game
