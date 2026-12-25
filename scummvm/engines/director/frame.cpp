@@ -1910,11 +1910,11 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._copyBackMask |= kSCBInk;
 			break;
 		case 2:
-			sprite._foreColor = g_director->transformColor((uint8)stream.readByte());
+			sprite._fgColorR = stream.readByte();
 			sprite._copyBackMask |= kSCBForeColor;
 			break;
 		case 3:
-			sprite._backColor = g_director->transformColor((uint8)stream.readByte());
+			sprite._bgColorR = stream.readByte();
 			sprite._copyBackMask |= kSCBBackColor;
 			break;
 		case 4:
@@ -1982,19 +1982,19 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			break;
 		case 24:
 			sprite._fgColorG = (uint8)stream.readByte();
-			sprite._flags |= kSCBForeColor;
+			sprite._copyBackMask |= kSCBForeColor;
 			break;
 		case 25:
 			sprite._bgColorG = (uint8)stream.readByte();
-			sprite._flags |= kSCBBackColor;
+			sprite._copyBackMask |= kSCBBackColor;
 			break;
 		case 26:
 			sprite._fgColorB = (uint8)stream.readByte();
-			sprite._flags |= kSCBForeColor;
+			sprite._copyBackMask |= kSCBForeColor;
 			break;
 		case 27:
 			sprite._bgColorB = (uint8)stream.readByte();
-			sprite._flags |= kSCBBackColor;
+			sprite._copyBackMask |= kSCBBackColor;
 			break;
 		case 28:
 			// A delta may cover only one half of the 4 byte fields
@@ -2032,6 +2032,10 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			error("readSpriteDataD7(): Miscomputed field position: %" PRId64, stream.pos() - startPosition);
 		}
 	}
+
+	// Director 7: a colour is either an index into the palette or its red part
+	sprite._foreColor = (sprite._colorcode & 0x10) ? g_director->_wm->findBestColor(sprite._fgColorR, sprite._fgColorG, sprite._fgColorB) : g_director->transformColor(sprite._fgColorR);
+	sprite._backColor = (sprite._colorcode & 0x20) ? g_director->_wm->findBestColor(sprite._bgColorR, sprite._bgColorG, sprite._bgColorB) : g_director->transformColor(sprite._bgColorR);
 }
 
 void writeSpriteDataD7(Common::SeekableWriteStream *writeStream, Sprite &sprite) {

@@ -953,7 +953,7 @@ bool TextCastMember::setChunkField(int field, int start, int end, const Datum &d
 
 	switch (field) {
 	case kTheForeColor:
-		setForeColor(d.asInt(), start, end);
+		setForeColor(g_director->transformColor(d.asInt()), start, end);
 		return true;
 	case kTheTextFont:
 		setTextFont(d.asString(), start, end);

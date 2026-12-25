@@ -1059,6 +1059,8 @@ void Score::createScriptInstances(int frameNum) {
 				continue;
 			}
 
+			// Only counts when the script declares "property spriteNum", see ScriptContext::getProp()
+			instance.u.obj->setProp("spriteNum", Datum(i));
 			channel->_scriptInstanceList.push_back(instance);
 		}
 

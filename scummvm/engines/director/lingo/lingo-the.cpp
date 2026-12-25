@@ -209,11 +209,13 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 
 const TheEntityField fields[] = {
 	{ kTheSprite,	"backColor",	kTheBackColor,	200 },// D2 p
+	{ kTheSprite,	"bgColor",		kTheBackColor,	700 },//							D7 p
 	{ kTheSprite,	"blend",		kTheBlend,		400 },//				D4 p
 	{ kTheSprite,	"blendLevel",	kTheBlendLevel,	700 },//							D7 p
 	{ kTheSprite,	"bottom",		kTheBottom,		200 },// D2 p
 	{ kTheSprite,	"castNum",		kTheCastNum,	200 },// D2 p
 	{ kTheSprite,	"castLibNum",	kTheCastLibNum,	500 },//					D5 p
+	{ kTheSprite,	"color",		kTheForeColor,	700 },//							D7 p
 	{ kTheSprite,	"constraint",	kTheConstraint, 200 },// D2 p
 	{ kTheSprite,	"currentTime",	kTheCurrentTime,600 },//						D6 p
 	{ kTheSprite,	"cursor",		kTheCursor,		200 },// D2 p
@@ -264,10 +266,13 @@ const TheEntityField fields[] = {
 	{ kTheCast,		"antiAlias",	kTheAntiAlias,	500 },//					D5 p (?), documented in D7
 	{ kTheCast,		"backColor",	kTheBackColor,	400 },//				D4 p
 	{ kTheCast,		"castLibNum",	kTheCastLibNum,	500 },// 					D5 p
+	{ kTheCast,		"cursorSize",	kTheCursorSize,	600 },//					D6 p
 	{ kTheCast,		"castType",		kTheCastType,	400 },//				D4 p
 	{ kTheCast,		"cuePointNames",kTheCuePointNames,600 },//						D6 p
 	{ kTheCast,		"cuePointTimes",kTheCuePointTimes,600 },//						D6 p
 	{ kTheCast,		"filename",		kTheFileName,	400 },//				D4 p
+	{ kTheCast,		"bgColor",		kTheBackColor,	700 },//							D7 p
+	{ kTheCast,		"color",		kTheForeColor,	700 },//							D7 p
 	{ kTheCast,		"foreColor",	kTheForeColor,	400 },//				D4 p
 	{ kTheCast,		"height",		kTheHeight,		400 },//				D4 p
 	{ kTheCast,		"loaded",		kTheLoaded,		400 },//				D4 p
@@ -406,6 +411,7 @@ const TheEntityField fields[] = {
 	{ kTheWindow,	"drawRect",		kTheDrawRect,	400 },//				D4 p
 	{ kTheWindow,	"fileName",		kTheFileName,	400 },//				D4 p
 	{ kTheWindow,	"modal",		kTheModal,		400 },//				D4 p
+	{ kTheWindow,	"picture",		kThePicture,	400 },//				D4 p
 	{ kTheWindow,	"rect",			kTheRect,		400 },//				D4 p
 	{ kTheWindow,	"title",		kTheTitle,		400 },//				D4 p
 	{ kTheWindow,	"titleVisible",	kTheTitleVisible,400 },//				D4 p
@@ -1666,7 +1672,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 	switch (field) {
 	case kTheBackColor:
 		// TODO: Provide proper reverse transform for non-indexed color
-		d = (int)g_director->transformColor(sprite->_backColor);
+		d = (int)g_director->colorForScripts(sprite->_backColor);
 		break;
 	case kTheBlendLevel:
 		d = 255 - sprite->_blendAmount;
@@ -1718,7 +1724,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		break;
 	case kTheForeColor:
 		// TODO: Provide proper reverse transform for non-indexed color
-		d = (int)g_director->transformColor(sprite->_foreColor);
+		d = (int)g_director->colorForScripts(sprite->_foreColor);
 		break;
 	case kTheHeight:
 		d = channel->getHeight();

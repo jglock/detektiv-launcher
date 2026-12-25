@@ -43,7 +43,7 @@ namespace Director {
  * Used to upgrade to 32-bit color if required.
  **/
 uint32 DirectorEngine::transformColor(uint32 color) {
-	if (_pixelformat.bytesPerPixel == 1)
+	if (_pixelformat.bytesPerPixel == 1 && (color >> 24) != 1)
 		return color;
 
 	// A palette index can never exceed 0xff (max 256 colors); a larger value
@@ -52,6 +52,19 @@ uint32 DirectorEngine::transformColor(uint32 color) {
 		return _wm->findBestColor((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff);
 
 	return _wm->findBestColor(_currentPalette[color * 3], _currentPalette[color * 3 + 1], _currentPalette[color * 3 + 2]);
+}
+
+uint32 DirectorEngine::colorForScripts(uint32 color) const {
+	if (_pixelformat.bytesPerPixel == 1)
+		return color;
+
+	byte r, g, b;
+	_pixelformat.colorToRGB(color, r, g, b);
+	for (int i = 0; i < _currentPaletteLength; i++) {
+		if (_currentPalette[i * 3] == r && _currentPalette[i * 3 + 1] == g && _currentPalette[i * 3 + 2] == b)
+			return i;
+	}
+	return kPackedColor | r << 16 | g << 8 | b;
 }
 
 void DirectorEngine::loadPatterns() {

@@ -26,6 +26,7 @@
 #include "common/rect.h"
 
 #include "director/castmember/castmember.h"
+#include "director/lingo/lingo-the.h"
 
 namespace Director {
 
@@ -57,6 +58,15 @@ public:
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new CursorXtraCastMember(cast, castId, *this)); }
 
 	bool getCursorInfo(CastMemberID &image, CastMemberID &mask);
+
+	bool hasField(int field) override { return field == kTheCursorSize || CastMember::hasField(field); }
+	Datum getField(int field) override { return field == kTheCursorSize ? Datum((int)_info.sizePx) : CastMember::getField(field); }
+	void setField(int field, const Datum &value) override {
+		if (field == kTheCursorSize)
+			_info.sizePx = value.asInt();
+		else
+			CastMember::setField(field, value);
+	}
 
 	Common::String formatInfo() override;
 

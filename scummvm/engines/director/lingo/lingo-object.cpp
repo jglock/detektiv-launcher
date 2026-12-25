@@ -26,6 +26,7 @@
 #include "director/director.h"
 #include "director/cast.h"
 #include "director/movie.h"
+#include "director/picture.h"
 #include "director/window.h"
 #include "director/lingo/lingo-ast.h"
 #include "director/lingo/lingo-code.h"
@@ -193,6 +194,7 @@
 #include "director/lingo/xtras/s/staytoonedtoon.h"
 #include "director/lingo/xtras/s/setmouse.h"
 #include "director/lingo/xtras/t/timextra.h"
+#include "director/lingo/xtras/x/xmlparser.h"
 #include "director/lingo/xtras/x/xsound.h"
 
 namespace Director {
@@ -413,6 +415,7 @@ static const struct XLibProto {
 	XLIBDEF(TenguXObj,			kXObj,			400),	// D4
 	XLIBDEF(TimextraXtra,		kXtraObj,		500),	// D5
 	XLIBDEF(UnitTestXObj,		kXObj,			400),	// D4
+	XLIBDEF(XmlParserXtra,		kXtraObj,		700),	// D7
 	XLIBDEF(VMPresentXObj,		kXObj,			400),	// D4
 	XLIBDEF(VMisOnXFCN,			kXObj,			400),	// D4
 	XLIBDEF(ValkyrieXObj,		kXObj,			400),	// D4
@@ -896,6 +899,7 @@ bool Window::hasField(int field) {
 	case kTheDrawRect:
 	case kTheFileName:
 	case kTheModal:
+	case kThePicture:
 	case kTheRect:
 	case kTheSourceRect:
 	case kTheTitle:
@@ -931,9 +935,23 @@ Datum Window::getField(int field) {
 
 		// TODO: This should allow stretching or panning
 		return getStageRect();
+	case kThePicture:
+		{ // A copy of what is on the stage now
+			ensureMovieIsLoaded();
+			Picture *picture = new Picture();
+			picture->_surface.copyFrom(*getSurface());
+			if (picture->_surface.format.isCLUT8()) {
+				picture->_paletteColors = g_director->getPaletteColorCount();
+				memcpy(picture->_palette, g_director->getPalette(), picture->getPaletteSize());
+			}
+			Datum result;
+			result.type = PICTUREREF;
+			result.u.picture = new PictureReference;
+			result.u.picture->_picture = picture;
+			return result;
+		}
 	case kTheSourceRect:
 	// case kTheImage:
-	// case kThePicture::
 		ensureMovieIsLoaded();  // Remove fallthrough once implemented
 		// fallthrough
 	default:

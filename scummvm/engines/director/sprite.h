@@ -198,8 +198,9 @@ public:
 
 	// D7+
 	byte _flags;
-	byte _fgColorG, _fgColorB;		// R component sits in _foreColor
-	byte _bgColorG, _bgColorB;		// R component sits in _backColor
+	byte _fgColorR, _bgColorR;		// as in the score, _foreColor and _backColor are ready for drawing
+	byte _fgColorG, _fgColorB;
+	byte _bgColorG, _bgColorB;
 	int32 _angleRot;	// hundredths of a degree, clockwise
 	int32 _angleSkew;
 

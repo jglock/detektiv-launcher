@@ -100,6 +100,10 @@ enum {
 };
 
 enum {
+	kPackedColor = 1 << 24 // marks a colour of a script that is not an index
+};
+
+enum {
 	GF_DESKTOP   = 1 << 0,
 	GF_640x480   = 1 << 1,
 	GF_TRUECOLOR = 1 << 2,
@@ -222,6 +226,7 @@ public:
 	Picture *getTile(int num);
 	const Common::Rect &getTileRect(int num);
 	uint32 transformColor(uint32 color);
+	uint32 colorForScripts(uint32 color) const; // the way back: an index into the palette, or a packed colour
 	Graphics::MacPatterns &getPatterns();
 	void setCursor(DirectorCursor type);
 	void draw();

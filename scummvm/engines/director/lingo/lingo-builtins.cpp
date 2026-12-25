@@ -58,6 +58,8 @@ namespace Director {
 static const BuiltinProto builtins[] = {
 	// Math
 	{ "abs",			LB::b_abs,			1, 1, 200, FBLTIN },	// D2 function
+	{ "color",			LB::b_color,		2, 4, 700, FBLTIN },	//						D7 f
+	{ "rgb",			LB::b_rgb,			1, 3, 700, FBLTIN },	//						D7 f
 	{ "atan",			LB::b_atan,			1, 1, 400, FBLTIN },	//			D4 f
 	{ "cos",			LB::b_cos,			1, 1, 400, FBLTIN },	//			D4 f
 	{ "exp",			LB::b_exp,			1, 1, 400, FBLTIN },	//			D4 f
@@ -85,6 +87,7 @@ static const BuiltinProto builtins[] = {
 	{ "addProp",		LB::b_addProp,		3, 3, 400, HBLTIN_LIST },	//			D4 h
 	{ "append",			LB::b_append,		2, 2, 400, HBLTIN_LIST },	//			D4 h
 	{ "count",			LB::b_count,		1, 2, 400, FBLTIN_LIST },	//			D4 f
+	{ "deleteAll",		LB::b_deleteAll,	1, 1, 700, HBLTIN_LIST },	//						D7 h
 	{ "deleteAt",		LB::b_deleteAt,		2, 2, 400, HBLTIN_LIST },	//			D4 h
 	{ "deleteOne",		LB::b_deleteOne,	2, 2, 400, HBLTIN_LIST },	//			D4 h, documented in D5
 	{ "deleteProp",		LB::b_deleteProp,	2, 2, 400, HBLTIN_LIST },	//			D4 h
@@ -97,6 +100,7 @@ static const BuiltinProto builtins[] = {
 	{ "getOne",			LB::b_getOne,		2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "getPos",			LB::b_getPos,		2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "getProp",		LB::b_getProp,		2, 4, 400, FBLTIN_LIST },	//			D4 f
+	{ "getPropRef",		LB::b_getProp,		2, 4, 700, FBLTIN_LIST },	//						D7 f
 	{ "getPropAt",		LB::b_getPropAt,	2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "list",			LB::b_list,			-1,0, 400, FBLTIN_LIST },	//			D4 f
 	{ "listP",			LB::b_listP,		1, 1, 400, FBLTIN_LIST },	//			D4 f
@@ -563,6 +567,34 @@ void Lingo::drop(uint num) {
 ///////////////////
 // Math
 ///////////////////
+// A colour is a number here: an index into the palette, or red, green and blue
+void LB::b_rgb(int nargs) {
+	int rgb = 0;
+	if (nargs == 3) {
+		for (int shift = 0; shift < 24; shift += 8)
+			rgb |= CLIP(g_lingo->pop().asInt(), 0, 255) << shift;
+	} else { // "#RRGGBB"
+		Common::String text = g_lingo->pop().asString();
+		g_lingo->dropStack(nargs - 1);
+		rgb = (int)strtol(text.c_str() + (text.hasPrefix("#") ? 1 : 0), nullptr, 16) & 0xffffff;
+	}
+	g_lingo->push(Datum(kPackedColor | rgb));
+}
+
+void LB::b_color(int nargs) {
+	if (nargs == 4) { // color(#rgb, red, green, blue)
+		b_rgb(3);
+		Datum rgb = g_lingo->pop();
+		g_lingo->pop();
+		g_lingo->push(rgb);
+	} else { // color(#paletteIndex, index)
+		g_lingo->dropStack(nargs - 2);
+		Datum index = g_lingo->pop();
+		g_lingo->pop();
+		g_lingo->push(Datum(index.asInt() & 0xff));
+	}
+}
+
 void LB::b_abs(int nargs) {
 	Datum d = g_lingo->pop();
 	Datum res(0);
@@ -1002,6 +1034,15 @@ void LB::b_count(int nargs) {
 	g_lingo->push(result);
 }
 
+void LB::b_deleteAll(int nargs) {
+	Datum list = g_lingo->pop();
+	TYPECHECK2(list, ARRAY, PARRAY);
+	if (list.type == ARRAY)
+		list.u.farr->arr.clear();
+	else
+		list.u.parr->arr.clear();
+}
+
 void LB::b_deleteAt(int nargs) {
 	Datum indexD = g_lingo->pop();
 	Datum list = g_lingo->pop();
@@ -1176,6 +1217,11 @@ void LB::b_getaProp(int nargs) {
 
 void LB::b_getAt(int nargs) {
 	Datum indexD = g_lingo->pop();
+	if (g_lingo->peek(0).type == PARRAY && (indexD.type == SYMBOL || indexD.type == STRING)) { // Director 7: list[#name]
+		g_lingo->push(indexD);
+		b_getaProp(nargs);
+		return;
+	}
 	TYPECHECK2(indexD, INT, FLOAT);
 	Datum list = g_lingo->pop();
 	int index = indexD.asInt();
@@ -1548,6 +1594,13 @@ void LB::b_setAt(int nargs) {
 	Datum indexD = g_lingo->pop();
 	Datum list = g_lingo->pop();
 
+	if (list.type == PARRAY && (indexD.type == SYMBOL || indexD.type == STRING)) {
+		g_lingo->push(list);
+		g_lingo->push(indexD);
+		g_lingo->push(value);
+		b_setaProp(nargs);
+		return;
+	}
 	TYPECHECK2(indexD, INT, FLOAT);
 	TYPECHECK4(list, ARRAY, PARRAY, POINT, RECT);
 	int index = indexD.asInt();

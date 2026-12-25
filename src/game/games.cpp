@@ -79,7 +79,7 @@ static const DirectorGameDescription supportedGames[] = {
 		{
 			"tkkg6", "",
 			{ { "Tkkg6_32.exe", 0, "52239d8b9852067433fbce14928fe650", 1594089 }, AD_LISTEND },
-			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
+			Common::EN_ANY, Common::kPlatformWindows, GF_TRUECOLOR, ""
 		},
 		GID_GENERIC, 650
 	},
@@ -87,7 +87,7 @@ static const DirectorGameDescription supportedGames[] = {
 		{
 			"tkkg7", "",
 			{ { "InData/TKKG 7.exe", 0, "96593e22c401be8551764b51f6f68c62", 1892382 }, AD_LISTEND },
-			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
+			Common::EN_ANY, Common::kPlatformWindows, GF_TRUECOLOR, ""
 		},
 		GID_GENERIC, 702
 	},
@@ -95,7 +95,7 @@ static const DirectorGameDescription supportedGames[] = {
 		{
 			"tkkg8", "",
 			{ { "InData/TKKG 8.exe", 0, "3284e5212dee57129a32ba86367ce816", 2324424 }, AD_LISTEND },
-			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
+			Common::EN_ANY, Common::kPlatformWindows, GF_TRUECOLOR, ""
 		},
 		GID_GENERIC, 800
 	},
@@ -103,7 +103,7 @@ static const DirectorGameDescription supportedGames[] = {
 		{
 			"tkkg9", "",
 			{ { "InData/TKKG 9.exe", 0, "3284e5212dee57129a32ba86367ce816", 2329244 }, AD_LISTEND },
-			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
+			Common::EN_ANY, Common::kPlatformWindows, GF_TRUECOLOR, ""
 		},
 		GID_GENERIC, 800
 	}

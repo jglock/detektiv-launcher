@@ -262,6 +262,7 @@ scummvm/engines/director/lingo/xtras/m/mui.cpp
 scummvm/engines/director/lingo/xtras/n/netlingo.cpp
 scummvm/engines/director/lingo/xtras/o/openurl.cpp
 scummvm/engines/director/lingo/xtras/o/oscheck.cpp
+scummvm/engines/director/lingo/xtras/x/xmlparser.cpp
 scummvm/engines/director/lingo/xtras/p/paintx.cpp
 scummvm/engines/director/lingo/xtras/q/qtvrxtra.cpp
 scummvm/engines/director/lingo/xtras/r/registryreader.cpp
