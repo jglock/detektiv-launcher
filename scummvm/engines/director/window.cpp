@@ -19,10 +19,13 @@
  *
  */
 
+#include "audio/mixer.h"
 #include "common/debug.h"
 #include "common/file.h"
 #include "common/system.h"
 #include "common/macresman.h"
+#include "common/translation.h"
+#include "gui/message.h"
 
 #include "graphics/macgui/macwindowmanager.h"
 
@@ -31,6 +34,9 @@
 #include "director/cast.h"
 #include "director/debugger.h"
 #include "director/lingo/lingo.h"
+#include "director/lingo/lingo-code.h"
+#include "director/lingo/lingo-codegen.h"
+#include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-profiler.h"
 #include "director/movie.h"
 #include "director/window.h"
@@ -599,6 +605,34 @@ void Window::loadNewSharedCast(Cast *previousSharedCast) {
 	}
 }
 
+// A scene file that was not copied completely starts with zeros. Instead of ending the
+// game, say so and go back to the map of the city (parts 5 to 9 of TKKG).
+bool Window::skipDamagedMovie(const Common::Path &path) {
+	Common::File file;
+	if (!file.open(path) || file.size() < 12 || file.readUint32BE() != 0)
+		return false;
+	file.close();
+	const Common::String name = path.baseName();
+	warning("The file '%s' is damaged", name.c_str());
+
+	Common::U32String message(Common::String::format("%s '%s'", "This file of the game is damaged, please copy it again from the CD:", name.c_str()));
+	GUI::MessageDialog dialog(message, _("OK"));
+	g_system->getMixer()->pauseAll(true);
+	dialog.runModal();
+	g_system->getMixer()->pauseAll(false);
+
+	_nextMovie = MovieReference();
+	_currentMovie->getScore()->_playState = kPlayStarted;
+	if (g_lingo->_globalvars.contains("gHMObj")) {
+		ScriptContext *context = g_lingo->_compiler->compileAnonymous(Common::U32String("goHM(gHMObj)"));
+		if (context && context->_eventHandlers.contains(kEventGeneric)) {
+			LC::call(context->_eventHandlers[kEventGeneric], 0, false);
+			g_lingo->execute();
+		}
+	}
+	return true;
+}
+
 bool Window::loadNextMovie() {
 	_soundManager->changingMovie();
 	_newMovieStarted = true;
@@ -625,6 +659,9 @@ bool Window::loadNextMovie() {
 		}
 		return true;
 	}
+
+	if (_currentMovie && skipDamagedMovie(archivePath))
+		return true;
 
 	Cast *previousSharedCast = nullptr;
 	if (_currentMovie) {
@@ -718,6 +755,8 @@ bool Window::step() {
 
 		g_lingo->resetLingo();
 		g_director->_lastPalette = CastMemberID();
+		if (!_nextMovie.movie.empty()) // instead of a damaged movie
+			return true;
 	}
 
 	// play current movie

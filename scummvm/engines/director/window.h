@@ -177,6 +177,7 @@ public:
 
 	bool step();
 	bool loadNextMovie();
+	bool skipDamagedMovie(const Common::Path &path);
 	void loadNewSharedCast(Cast *previousSharedCast);
 
 	Common::Path getSharedCastPath();

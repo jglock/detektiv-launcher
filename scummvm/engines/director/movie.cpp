@@ -579,7 +579,7 @@ CastMember *Movie::getCastMember(CastMemberID memberID) {
 		if (result == nullptr && _sharedCast) {
 			result = _sharedCast->getCastMember(memberID.member);
 		}
-	} else if (memberID.castLib != 0) {
+	} else if (memberID.castLib != 0 && memberID.castLib != -1) { // -1: the library of the film loop, looked up later
 		warning("Movie::getCastMember: Unknown castLib %d", memberID.castLib);
 	}
 	return result;

@@ -1883,8 +1883,11 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 			} else if (stackSize == stackSizeBefore) {
 				if (allowRetVal && g_lingo->_abort) // a script error, already reported
 					g_lingo->pushVoid();
-				else if (allowRetVal)
-					error("Builtin '%s' did not return value", funcSym.name->c_str());
+				else if (allowRetVal) {
+					// Wrong arguments; the original shows a script error and goes on
+					warning("Builtin '%s' did not return value", funcSym.name->c_str());
+					g_lingo->pushVoid();
+				}
 			} else if (stackSize > stackSizeBefore) {
 				error("Builtin '%s' returned extra %d values", funcSym.name->c_str(), stackSize - stackSizeBefore);
 			} else {

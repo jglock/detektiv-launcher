@@ -58,6 +58,9 @@ static Common::U32String translate(const Common::U32String &text) {
 		{ "No", "Nein" },
 		{ "Cancel", "Abbrechen" }
 	};
+	const char *damaged = "This file of the game is damaged, please copy it again from the CD:";
+	if (text.encode().hasPrefix(damaged))
+		return Common::U32String("Diese Datei des Spiels ist beschädigt, bitte kopiere sie noch einmal von der CD:", Common::kUtf8) + text.substr(strlen(damaged));
 	for (const auto &entry : texts) {
 		if (text == Common::U32String(entry[0]))
 			return Common::U32String(entry[1], Common::kUtf8);

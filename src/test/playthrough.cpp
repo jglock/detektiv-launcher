@@ -49,6 +49,7 @@
 #include "director/movie.h"
 #include "director/frame.h"
 #include "director/score.h"
+#include "director/sound.h"
 #include "director/sprite.h"
 #include "director/window.h"
 
@@ -163,8 +164,12 @@ static bool tkkgFindPoint(Score *score, int channel, Common::Point &best) {
 static void tkkgPrintChannels(Movie *movie) {
 	Score *score = movie->getScore();
 	Common::Point m = g_system->getEventManager()->getMousePos();
-	debug("TKKGLAGE t=%u film=%s bild=%d marke=%s maus=%d,%d", g_system->getMillis(true), movie->getMacName().c_str(),
-		score->getCurrentFrameNum(), tkkgLabel(score).c_str(), m.x, m.y);
+	Common::String sounds; // the sound channels that play something
+	for (int i = 1; i <= 8; i++)
+		if (movie->getWindow()->getSoundManager()->isChannelActive(i))
+			sounds += (char)('0' + i);
+	debug("TKKGLAGE t=%u film=%s bild=%d marke=%s maus=%d,%d ton=%s", g_system->getMillis(true), movie->getMacName().c_str(),
+		score->getCurrentFrameNum(), tkkgLabel(score).c_str(), m.x, m.y, sounds.c_str());
 	for (uint i = 1; i < score->_channels.size(); i++) {
 		Channel *ch = score->_channels[i];
 		if (ch->_sprite->_castId.member == 0)

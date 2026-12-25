@@ -535,7 +535,15 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		warning("STUB: the alertHook");
 		break;
 	case kTheApplicationPath:
-		warning("STUB: the applicationPath");
+		{
+			// The folder of the program, with a separator at the end
+			Common::String exe = g_director->getEXEName();
+			for (uint i = 0; i < exe.size(); i++)
+				if (exe[i] == '/')
+					exe.setChar('\\', i);
+			size_t end = exe.findLastOf('\\');
+			d = Common::String("C:\\") + (end == Common::String::npos ? Common::String() : exe.substr(0, end + 1));
+		}
 		break;
 	case kTheBeepOn:
 		d = (int)movie->_isBeepOn;

@@ -56,7 +56,15 @@ def zustaende(text):
 
 with open(os.path.join(PROJEKT, "tests", f"teil{NUMMER}.txt"), encoding="utf-8") as f:
     weg = f.read()
-laeufe = {"Deutsch": starte("deutsch", weg), "Englisch": starte("englisch", weg.replace("ab 8; klick 6", "ab 15"), "--language", "e")}
+def englisch(weg):
+    """Die englischen Sätze dauern oft länger, das Finale von TKKG 4 hat eine Uhr."""
+    anfang, uhr, ende = weg.partition("klicke 28; film sz80")
+    if NUMMER == "4":
+        anfang = re.sub(r"zeit (\d{4,})", lambda m: f"zeit {int(m[1]) * 3 // 2}", anfang)
+    return (anfang + uhr + ende).replace("ab 8; klick 6", "ab 15")
+
+
+laeufe = {"Deutsch": starte("deutsch", weg), "Englisch": starte("englisch", englisch(weg), "--language", "e")}
 for name, lauf in laeufe.items():
     ok, text, fehler = ergebnis(lauf)
     z = zustaende(text)
