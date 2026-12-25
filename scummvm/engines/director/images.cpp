@@ -274,6 +274,9 @@ bool BITDDecoder::loadStream(Common::SeekableReadStream &stream) {
 
 	uint32 color;
 
+	if (_bitsPerPixel == 32 && pixels.size() > 0)
+		_alpha.resize(_surface->w * _surface->h);
+
 	if (pixels.size() > 0) {
 		for (y = 0; y < _surface->h; y++) {
 			for (x = 0; x < _surface->w;) {
@@ -325,6 +328,7 @@ bool BITDDecoder::loadStream(Common::SeekableReadStream &stream) {
 							pixels[(((y * _surface->w * 4)) + (x + 2 * _surface->w))] << 8 |
 							pixels[(((y * _surface->w * 4)) + (x + 3 * _surface->w))];
 					}
+					_alpha[y * _surface->w + x] = pixels[y * _surface->w * 4 + (skipCompression ? x * 4 : x)];
 					*((uint32 *)_surface->getBasePtr(x, y)) = (color << 8) | 0xff;
 					x++;
 					break;

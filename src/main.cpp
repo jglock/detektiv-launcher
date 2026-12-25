@@ -222,6 +222,14 @@ static int run(const Common::StringArray &args) {
 		return 2;
 	}
 
+#ifdef _WIN32
+	// A test run without a window must end on an error, not wait at a message box
+	if (g_options.headless) {
+		_set_error_mode(_OUT_TO_STDERR);
+		_set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+	}
+#endif
+
 	Host::System *system = new Host::System(!g_options.headless, g_options.fast);
 	g_system = system;
 	if (g_options.dataPath.empty())

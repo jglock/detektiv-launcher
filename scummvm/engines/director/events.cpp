@@ -232,18 +232,29 @@ bool Movie::processSysEvent(Common::Event &event) {
 				if (g_system->getEventManager()->getButtonState() == 0)
 					return true;
 
+			// Events are also read while a script runs. Like clicks, mouseEnter and mouseLeave
+			// then wait: run on top of the script they would swallow the rest of it, for example
+			// the "go the frame" that holds a frame.
+			bool busy = !_lingo->_state->callstack.empty();
+			auto roll = [&](LEvent ev, int channelId) {
+				if (busy)
+					queueInputEvent(ev, channelId, pos);
+				else
+					processEvent(ev, channelId);
+			};
+
 			if (spriteId > 0) {
 				if (spriteId != _lastEnteredChannelId) {
 					if (_lastEnteredChannelId) {
-						processEvent(kEventMouseLeave, _lastEnteredChannelId);
+						roll(kEventMouseLeave, _lastEnteredChannelId);
 					}
 
 					_lastEnteredChannelId = spriteId;
-					processEvent(kEventMouseEnter, spriteId);
+					roll(kEventMouseEnter, spriteId);
 				}
 			} else {
 				if (_lastEnteredChannelId) {
-					processEvent(kEventMouseLeave, _lastEnteredChannelId);
+					roll(kEventMouseLeave, _lastEnteredChannelId);
 					_lastEnteredChannelId = 0;
 				}
 			}

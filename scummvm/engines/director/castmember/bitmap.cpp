@@ -293,6 +293,7 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, BitmapCastMember &
 	_bytes = source._bytes;
 	_clut = source._clut;
 	_ditheredTargetClut = source._ditheredTargetClut;
+	_alpha = source._alpha;
 	_editVersion = source._editVersion;
 	_updateFlags = source._updateFlags;
 	_scrollPoint = source._scrollPoint;
@@ -694,6 +695,7 @@ void BitmapCastMember::load() {
 	uint16 realId = 0;
 
 	Image::ImageDecoder *img = nullptr;
+	BITDDecoder *bitd = nullptr;
 	Common::SeekableReadStream *pic = nullptr;
 
 	if (_cast->_version >= kFileVer400) {
@@ -801,7 +803,8 @@ void BitmapCastMember::load() {
 		debugC(2, kDebugLoading, "****** Loading 'BITD' id: %d (%d), %d bytes", imgId, realId, (int)pic->size());
 
 		if (w > 0 && h > 0) {
-			img = new BITDDecoder(w, h, _bitsPerPixel, _pitch, g_director->getPalette(), _cast->_version);
+			bitd = new BITDDecoder(w, h, _bitsPerPixel, _pitch, g_director->getPalette(), _cast->_version);
+			img = bitd;
 		} else if (pic->size() == 0) {
 			// zero-length bitmap
 		} else {
@@ -833,6 +836,8 @@ void BitmapCastMember::load() {
 	// itself is not a runtime change: restore the change-tracking state
 	bool wasChanged = _isChanged;
 	setPicture(*img, true);
+	if (bitd && _cast->_version >= kFileVer700 && (_updateFlags & kFlagFollowAlpha))
+		_alpha = bitd->getAlpha();
 	_isChanged = wasChanged;
 
 	if (ConfMan.getBool("dump_scripts")) {
@@ -861,6 +866,7 @@ void BitmapCastMember::unload() {
 
 	delete _picture;
 	_picture = new Picture();
+	_alpha.clear();
 
 	if (_ditheredImg) {
 		_ditheredImg->free();
@@ -919,9 +925,20 @@ Common::Point BitmapCastMember::getRegistrationOffset(int16 width, int16 height)
 }
 
 
+byte BitmapCastMember::getAlphaAt(int x, int y, int w, int h) const {
+	int srcW = _picture->_surface.w, srcH = _picture->_surface.h;
+	if (_alpha.size() != (uint)(srcW * srcH) || w <= 0 || h <= 0)
+		return 0xff;
+	// the picture may be drawn in another size
+	return _alpha[CLIP(y * srcH / h, 0, srcH - 1) * srcW + CLIP(x * srcW / w, 0, srcW - 1)];
+}
+
 CollisionTest BitmapCastMember::isWithin(const Common::Rect &bbox, const Common::Point &pos, InkType ink) {
 	if (!bbox.contains(pos))
 		return kCollisionNo;
+
+	if (usesAlpha())
+		return getAlphaAt(pos.x - bbox.left, pos.y - bbox.top, bbox.width(), bbox.height()) > _alphaThreshold || !_alphaThreshold ? kCollisionYes : kCollisionNo;
 
 	if (ink == kInkTypeMatte) {
 		Graphics::Surface *matte = getMatte(bbox);

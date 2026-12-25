@@ -70,9 +70,11 @@ public:
 	const Graphics::Surface *getSurface() const override { return _surface; }
 	const Graphics::Palette &getPalette() const override { return _palette; }
 	void loadPalette(Common::SeekableReadStream &stream);
+	const Common::Array<byte> &getAlpha() const { return _alpha; }
 
 private:
 	Graphics::Surface *_surface;
+	Common::Array<byte> _alpha; // 32-bit images only, one byte per pixel
 	Graphics::Palette _palette;
 	uint16 _bitsPerPixel;
 	uint16 _version;

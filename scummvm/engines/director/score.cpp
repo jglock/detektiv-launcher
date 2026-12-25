@@ -2036,7 +2036,10 @@ void Score::loadFrames(Common::SeekableReadStreamEndian &stream, uint16 version,
 			else
 				_numChannelsDisplayed = 120;    // D6
 
-			_framesStream->readUint16(); // Skip
+			// Since Director 7 the number of channels is a setting of the movie, up to 1000
+			uint16 channels = _framesStream->readUint16();
+			if (version >= kFileVer700 && channels > 0 && channels <= _numChannels)
+				_numChannelsDisplayed = channels;
 		}
 
 		_firstFramePosition = _framesStream->pos();
@@ -2097,7 +2100,7 @@ void Score::loadFrames(Common::SeekableReadStreamEndian &stream, uint16 version,
 				const char *purpose = (type == 0) ? "spriteInfo" : (type == 1) ? "behavior" : "name";
 				debugC(2, kDebugLoading, "Sprite detail %d not accessed, size: %d (%s)", i, size, purpose);
 
-				Common::MemoryReadStreamEndian *stream1 = getSpriteDetailsStream(i);
+				Common::MemoryReadStreamEndian *stream1 = debugChannelSet(8, kDebugLoading) ? getSpriteDetailsStream(i) : nullptr;
 				if (stream1) {
 					stream1->hexdump(stream1->size());
 					delete stream1;
@@ -2826,7 +2829,7 @@ Common::MemoryReadStreamEndian *Score::getSpriteDetailsStream(int spriteIdx) {
 
 		_spriteDetailAccessed[spriteIdx] = true;
 
-		if (!size)
+		if (!size || size > (uint32)_framesStream->size())
 			return nullptr;
 
 		byte *data = (byte *)malloc(size);

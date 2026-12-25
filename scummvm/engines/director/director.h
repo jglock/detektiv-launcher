@@ -64,6 +64,7 @@ class Window;
 struct Picture;
 class Score;
 class Channel;
+class BitmapCastMember;
 class CastMember;
 class Stxt;
 
@@ -366,6 +367,9 @@ struct DirectorPlotData {
 
 	Graphics::ManagedSurface *srf = nullptr;
 	Graphics::ManagedSurface *srfMask = nullptr;
+	const BitmapCastMember *alphaSource = nullptr; // opacity of every pixel
+	bool alphaIsMask = false; // the opacity comes from the darkness of a mask image
+	Common::Rect alphaRect; // place of the opacity, relative to the sprite
 	MacShape *ms = nullptr;
 
 	SpriteType sprite = kInactiveSprite;
@@ -384,6 +388,7 @@ struct DirectorPlotData {
 	uint32 preprocessColor(uint32 src);
 	void inkBlitShape(Common::Rect &srcRect);
 	void inkBlitSurface(Common::Rect &srcRect, const Graphics::Surface *mask);
+	void inkBlitAlpha(const Common::Rect &srcRect);
 
 	DirectorPlotData(DirectorEngine *d_, SpriteType s, InkType i, int a, uint32 b, uint32 f) : d(d_), sprite(s), ink(i), alpha(a), backColor(b), foreColor(f) {
 		colorWhite = d->_wm->_colorWhite;
@@ -393,7 +398,8 @@ struct DirectorPlotData {
 	DirectorPlotData(const DirectorPlotData &old) : d(old.d), sprite(old.sprite),
 	                                                ink(old.ink), alpha(old.alpha),
 	                                                backColor(old.backColor), foreColor(old.foreColor),
-	                                                srf(old.srf), dst(old.dst),
+	                                                srf(old.srf), alphaSource(old.alphaSource),
+	                                                alphaIsMask(old.alphaIsMask), alphaRect(old.alphaRect), dst(old.dst),
 	                                                destRect(old.destRect), srcPoint(old.srcPoint),
 	                                                colorWhite(old.colorWhite), colorBlack(old.colorBlack),
 	                                                applyColor(old.applyColor) {

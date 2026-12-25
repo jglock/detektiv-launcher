@@ -141,6 +141,25 @@ DirectorPlotData Channel::getPlotData() {
 		// Add override flag for 1-bit images
 		pd.oneBitImage = true;
 	}
+	if (_sprite->_cast && _sprite->_cast->_type == kCastBitmap) {
+		BitmapCastMember *bitmap = (BitmapCastMember *)_sprite->_cast;
+		bitmap->load();
+		if (bitmap->usesAlpha()) {
+			pd.alphaSource = bitmap;
+			pd.alphaRect = Common::Rect(getBbox().width(), getBbox().height());
+		} else if (_sprite->_ink == kInkTypeMask && g_director->getVersion() >= 700) {
+			CastMember *mask = g_director->getCurrentMovie()->getCastMember(CastMemberID(_sprite->_castId.member + 1, _sprite->_castId.castLib));
+			if (mask && mask->_type == kCastBitmap && ((BitmapCastMember *)mask)->_bitsPerPixel == 8) {
+				mask->load();
+				pd.alphaSource = (BitmapCastMember *)mask;
+				pd.alphaIsMask = true;
+				// The registration points of image and mask lie on each other
+				pd.alphaRect = mask->getBbox();
+				Common::Rect box = getBbox();
+				pd.alphaRect.translate(getPosition().x - box.left, getPosition().y - box.top);
+			}
+		}
+	}
 	// Videos are rendered as an overlay, ink doesn't affect them.
 	if (_sprite->_cast && _sprite->_cast->_type == kCastDigitalVideo) {
 		pd.ink = kInkTypeCopy;
@@ -194,6 +213,10 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 	if (!_sprite->_cast || _sprite->_spriteType == kTextSprite)
 		return nullptr;
 
+	// The alpha channel replaces the matte
+	if (_sprite->_cast->_type == kCastBitmap && ((BitmapCastMember *)_sprite->_cast)->usesAlpha() && !forceMatte)
+		return nullptr;
+
 	bool needsMatte = _sprite->_ink == kInkTypeMatte ||
 		_sprite->_ink == kInkTypeNotCopy ||
 		_sprite->_ink == kInkTypeNotTrans ||
@@ -241,6 +264,8 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 				return nullptr;
 			}
 			BitmapCastMember *bitmap = (BitmapCastMember *)member;
+			if (bitmap->_bitsPerPixel == 8 && g_director->getVersion() >= 700)
+				return nullptr; // see getPlotData()
 			if (bitmap->_bitsPerPixel != 1) {
 				warning("Channel::getMask(): Requested cast mask %s, but bitmap isn't 1bpp", maskID.asString().c_str());
 				return nullptr;

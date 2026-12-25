@@ -109,6 +109,11 @@ public:
 
 	uint8 _bitsPerPixel;	// 22  when _pitch & 0x8000
 
+	// Opacity of every pixel, for 32-bit images that use their alpha channel (D7+)
+	Common::Array<byte> _alpha;
+	bool usesAlpha() const { return !_alpha.empty(); }
+	byte getAlphaAt(int x, int y, int w, int h) const;
+
 	// These sit in _flags1
 	enum {
 		kFlagCenterRegPointD4	= 0x01,	// centerRegPoint property

@@ -967,6 +967,15 @@ Common::Path findMoviePath(const Common::String &path, bool currentFolder, bool 
 		exts = extsD6;
 	}
 
+	// A cast library may lie next to a movie of the same name (hme.cst, published as
+	// hme.cxt, and HME.dxr): look for the other forms of a cast first
+	if (g_director->getVersion() >= 500 && (path.hasSuffixIgnoreCase(".cst") || path.hasSuffixIgnoreCase(".cxt") || path.hasSuffixIgnoreCase(".cct"))) {
+		const char *extsCast[] = { ".CST", ".CXT", ".CCT", nullptr };
+		Common::Path cast = findPath(path, currentFolder, searchPaths, false, extsCast, currentPath);
+		if (!cast.empty())
+			return cast;
+	}
+
 	Common::Path result = findPath(path, currentFolder, searchPaths, false, exts, currentPath);
 	return result;
 }

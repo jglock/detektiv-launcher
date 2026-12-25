@@ -1582,7 +1582,7 @@ void Frame::readChannelD7(Common::MemoryReadStreamEndian &stream, uint16 offset,
 	}
 
 	if (offset >= kMainChannelSizeD7) {
-		byte spritePosition = (offset - kMainChannelSizeD7) / kSprChannelSizeD7;
+		uint16 spritePosition = (offset - kMainChannelSizeD7) / kSprChannelSizeD7;
 		uint16 nextStart = (spritePosition + 1) * kSprChannelSizeD7 + kMainChannelSizeD7;
 
 		while (size > 0) {
@@ -1868,6 +1868,12 @@ void Frame::readSpriteD7(Common::MemoryReadStreamEndian &stream, uint16 offset, 
 		stream.hexdump(size);
 	}
 
+	if (spritePosition + 1 >= _sprites.size()) {
+		warning("Frame::readSpriteD7(): Sprite %d is beyond the last channel", spritePosition + 1);
+		stream.skip(size);
+		return;
+	}
+
 	Sprite &sprite = *_sprites[spritePosition + 1];
 
 	uint32 initPos = stream.pos();
@@ -1991,20 +1997,35 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._flags |= kSCBBackColor;
 			break;
 		case 28:
-			sprite._angleRot = stream.readUint32();
-			sprite._flags |= kSCBAngle;
+			// A delta may cover only one half of the 4 byte fields
+			if (finishPosition - stream.pos() >= 4)
+				sprite._angleRot = stream.readUint32();
+			else
+				sprite._angleRot = (sprite._angleRot & 0xffff) | ((uint32)stream.readUint16() << 16);
 			break;
 		case 30:	// half of the field
-			sprite._angleRot = stream.readUint16();
-			sprite._flags |= kSCBAngle;
+			sprite._angleRot = (sprite._angleRot & 0xffff0000) | stream.readUint16();
 			break;
 		case 32:
-			sprite._angleSkew = stream.readUint32();
-			sprite._flags |= kSCBAngle;
+			if (finishPosition - stream.pos() >= 4)
+				sprite._angleSkew = stream.readUint32();
+			else
+				sprite._angleSkew = (sprite._angleSkew & 0xffff) | ((uint32)stream.readUint16() << 16);
+			break;
+		case 34:	// half of the field
+			sprite._angleSkew = (sprite._angleSkew & 0xffff0000) | stream.readUint16();
 			break;
 		case 36:
-			stream.read(unk, 12); // alignment bytes
-			hexdumpIfNotZero(unk, 12, "Frame::readSpriteDataD7(): sprite.unk: ");
+		case 38:
+		case 40:
+		case 42:
+		case 44:
+		case 46:
+			{
+				int len = MIN<int>(finishPosition - stream.pos(), 48 - (stream.pos() - startPosition));
+				stream.read(unk, len); // alignment bytes
+				hexdumpIfNotZero(unk, len, "Frame::readSpriteDataD7(): sprite.unk: ");
+			}
 			break;
 		default:
 			// This means that a `case` label has to be split at this position

@@ -59,7 +59,7 @@ namespace Director {
 // The story state as one line
 static Common::String tkkgState(Movie *movie) {
 	Common::String state = "movie=" + movie->getMacName();
-	const char *const globals[] = { "gSprache", "gPhase", "gPerson", "gPlace" };
+	const char *const globals[] = { "gSprache", "gPhase", "gPerson", "gPlace", "gAktPerson" };
 	for (const char *name : globals) {
 		if (g_lingo->_globalvars.contains(name))
 			state += Common::String::format(" %s=%s", name, g_lingo->_globalvars.getVal(name).asString().c_str());
@@ -78,6 +78,14 @@ static Common::String tkkgState(Movie *movie) {
 		Datum box = g_lingo->_globalvars.getVal("gKiste");
 		if (box.type == OBJECT && box.u.obj->hasProp("mKiste"))
 			state += Common::String::format(" mKiste=%s", box.u.obj->getProp("mKiste").asString().c_str());
+	}
+	const char *const objects[][2] = { { "gLevelObj", "mLevel" }, { "gLevelObj", "mClousliste" }, { "gKisteObj", "mGegenstandListe" } }; // parts 5 and later
+	for (const auto &o : objects) {
+		if (g_lingo->_globalvars.contains(o[0])) {
+			Datum object = g_lingo->_globalvars.getVal(o[0]);
+			if (object.type == OBJECT && object.u.obj->hasProp(o[1]))
+				state += Common::String::format(" %s=%s", o[1], object.u.obj->getProp(o[1]).asString().c_str());
+		}
 	}
 	return state;
 }
