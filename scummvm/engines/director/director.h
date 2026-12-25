@@ -66,6 +66,7 @@ class Score;
 class Channel;
 class BitmapCastMember;
 class CastMember;
+class Sprite;
 class Stxt;
 
 enum {
@@ -370,6 +371,17 @@ struct DirectorPlotData {
 	const BitmapCastMember *alphaSource = nullptr; // opacity of every pixel
 	bool alphaIsMask = false; // the opacity comes from the darkness of a mask image
 	Common::Rect alphaRect; // place of the opacity, relative to the sprite
+
+	// Mirrored or rotated sprite: position in the picture = inverse matrix * position on the stage
+	bool transformed = false;
+	double inverse[4] = { 1, 0, 0, 1 };
+	Common::Point pivot; // registration point in the picture
+	Common::Point pivotPos; // and on the stage
+	Common::Point mapPoint(int x, int y) const {
+		double dx = x + 0.5 - pivotPos.x, dy = y + 0.5 - pivotPos.y;
+		return Common::Point((int)floor(inverse[0] * dx + inverse[1] * dy + pivot.x), (int)floor(inverse[2] * dx + inverse[3] * dy + pivot.y));
+	}
+	void setTransform(Sprite *spr);
 	MacShape *ms = nullptr;
 
 	SpriteType sprite = kInactiveSprite;
@@ -388,7 +400,7 @@ struct DirectorPlotData {
 	uint32 preprocessColor(uint32 src);
 	void inkBlitShape(Common::Rect &srcRect);
 	void inkBlitSurface(Common::Rect &srcRect, const Graphics::Surface *mask);
-	void inkBlitAlpha(const Common::Rect &srcRect);
+	void inkBlitAlpha(const Common::Rect &srcRect, const Graphics::Surface *matte);
 
 	DirectorPlotData(DirectorEngine *d_, SpriteType s, InkType i, int a, uint32 b, uint32 f) : d(d_), sprite(s), ink(i), alpha(a), backColor(b), foreColor(f) {
 		colorWhite = d->_wm->_colorWhite;

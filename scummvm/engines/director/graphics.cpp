@@ -29,6 +29,7 @@
 #include "director/director.h"
 #include "director/cast.h"
 #include "director/movie.h"
+#include "director/sprite.h"
 #include "director/images.h"
 #include "director/picture.h"
 #include "director/window.h"
@@ -750,25 +751,50 @@ static void splitColor(Graphics::MacWindowManager *wm, uint32 color, byte &r, by
 }
 
 // Mixes an image that has an opacity for every pixel into the picture (D7+)
-void DirectorPlotData::inkBlitAlpha(const Common::Rect &srcRect) {
+void DirectorPlotData::setTransform(Sprite *spr) {
+	transformed = spr->isTransformed();
+	if (!transformed)
+		return;
+	double m[4];
+	spr->getTransform(m);
+	double det = m[0] * m[3] - m[1] * m[2];
+	if (fabs(det) < 0.001) {
+		transformed = false;
+		return;
+	}
+	inverse[0] = m[3] / det;
+	inverse[1] = -m[1] / det;
+	inverse[2] = -m[2] / det;
+	inverse[3] = m[0] / det;
+	Common::Rect box = spr->getBbox(true);
+	pivotPos = spr->getPosition();
+	pivot = Common::Point(pivotPos.x - box.left, pivotPos.y - box.top);
+}
+
+void DirectorPlotData::inkBlitAlpha(const Common::Rect &srcRect, const Graphics::Surface *matte) {
 	Graphics::MacWindowManager *wm = d->_wm;
 	int bpp = wm->_pixelformat.bytesPerPixel;
-	const Graphics::Surface &maskImage = alphaSource->_picture->_surface;
-	const byte *maskPal = alphaSource->_picture->_palette;
+	const Graphics::Surface *maskImage = alphaSource ? &alphaSource->_picture->_surface : nullptr;
+	const byte *maskPal = alphaSource ? alphaSource->_picture->_palette : nullptr;
 	int opacity = 255 - alpha;
 
 	for (int y = destRect.top; y < destRect.bottom; y++) {
 		for (int x = destRect.left; x < destRect.right; x++) {
-			Common::Point p(x - srcRect.left, y - srcRect.top);
+			Common::Point p = transformed ? mapPoint(x, y) : Common::Point(x - srcRect.left, y - srcRect.top);
 			if (!srf->getBounds().contains(p) || !dst->getBounds().contains(Common::Point(x, y)))
 				continue;
 
 			int a = 0;
-			if (!alphaIsMask) {
+			if (!alphaSource) {
+				if (matte)
+					a = Common::Rect(matte->w, matte->h).contains(p) && *(const byte *)matte->getBasePtr(p.x, p.y) ? 255 : 0;
+				else
+					a = 255;
+			} else if (!alphaIsMask) {
 				a = alphaSource->getAlphaAt(p.x, p.y, alphaRect.width(), alphaRect.height());
 			} else if (alphaRect.contains(p)) {
 				// black is opaque, white is transparent
-				byte c = *(const byte *)maskImage.getBasePtr(p.x - alphaRect.left, p.y - alphaRect.top);
+				byte c = *(const byte *)maskImage->getBasePtr(p.x - alphaRect.left, p.y - alphaRect.top);
 				a = 255 - (maskPal ? maskPal[c * 3] : 255 - c);
 			}
 			a = a * opacity / 255;
@@ -776,6 +802,12 @@ void DirectorPlotData::inkBlitAlpha(const Common::Rect &srcRect) {
 				continue;
 
 			uint32 src = bpp == 1 ? *(const byte *)srf->getBasePtr(p.x, p.y) : bpp == 2 ? *(const uint16 *)srf->getBasePtr(p.x, p.y) : *(const uint32 *)srf->getBasePtr(p.x, p.y);
+			if (!alphaSource && ink == kInkTypeBackgndTrans) {
+				if (src == backColor)
+					continue;
+				if (oneBitImage)
+					src = foreColor;
+			}
 			void *out = dst->getBasePtr(x, y);
 			if (a < 255) {
 				uint32 old = bpp == 1 ? *(byte *)out : bpp == 2 ? *(uint16 *)out : *(uint32 *)out;
@@ -810,7 +842,7 @@ void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Sur
 
 	// FAST PATH: if we're not doing any per-pixel ops,
 	// use the stock blitter. Your CPU will thank you.
-	if (!applyColor && !alpha && !ms && !alphaSource) {
+	if (!applyColor && !alpha && !ms && !alphaSource && !transformed) {
 		Common::Rect offsetRect(
 			Common::Point(abs(srcRect.left - destRect.left), abs(srcRect.top - destRect.top)),
 			destRect.width(),
@@ -833,8 +865,8 @@ void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Sur
 	// format as the window manager. Most of the time this is
 	// the job of BitmapCastMember::createWidget.
 
-	if (alphaSource) {
-		inkBlitAlpha(srcRect);
+	if (alphaSource || transformed) {
+		inkBlitAlpha(srcRect, mask);
 		return;
 	}
 

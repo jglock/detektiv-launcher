@@ -54,6 +54,7 @@ enum AutoPuppetProperty {
 	kAPRect,
 	kAPWidth,
 	kAPThickness,
+	kAPRotation,
 };
 
 enum ThicknessFlags {
@@ -199,8 +200,14 @@ public:
 	byte _flags;
 	byte _fgColorG, _fgColorB;		// R component sits in _foreColor
 	byte _bgColorG, _bgColorB;		// R component sits in _backColor
-	int32 _angleRot;
+	int32 _angleRot;	// hundredths of a degree, clockwise
 	int32 _angleSkew;
+
+	// Mirrored, rotated or skewed around the registration point (bitmaps only)
+	bool isTransformed() const;
+	// Stage position relative to the registration point = matrix * position in the picture
+	// relative to the registration point: x' = m[0] * x + m[1] * y, y' = m[2] * x + m[3] * y
+	void getTransform(double *m) const;
 
 	Common::Array<BehaviorElement> _behaviors; // D6+
 };

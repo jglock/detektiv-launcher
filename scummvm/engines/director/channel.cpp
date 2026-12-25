@@ -144,9 +144,10 @@ DirectorPlotData Channel::getPlotData() {
 	if (_sprite->_cast && _sprite->_cast->_type == kCastBitmap) {
 		BitmapCastMember *bitmap = (BitmapCastMember *)_sprite->_cast;
 		bitmap->load();
+		pd.setTransform(_sprite);
 		if (bitmap->usesAlpha()) {
 			pd.alphaSource = bitmap;
-			pd.alphaRect = Common::Rect(getBbox().width(), getBbox().height());
+			pd.alphaRect = Common::Rect(getBbox(true).width(), getBbox(true).height());
 		} else if (_sprite->_ink == kInkTypeMask && g_director->getVersion() >= 700) {
 			CastMember *mask = g_director->getCurrentMovie()->getCastMember(CastMemberID(_sprite->_castId.member + 1, _sprite->_castId.castLib));
 			if (mask && mask->_type == kCastBitmap && ((BitmapCastMember *)mask)->_bitsPerPixel == 8) {
@@ -155,7 +156,7 @@ DirectorPlotData Channel::getPlotData() {
 				pd.alphaIsMask = true;
 				// The registration points of image and mask lie on each other
 				pd.alphaRect = mask->getBbox();
-				Common::Rect box = getBbox();
+				Common::Rect box = getBbox(true);
 				pd.alphaRect.translate(getPosition().x - box.left, getPosition().y - box.top);
 			}
 		}
@@ -234,7 +235,7 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 	if (!_sprite->isQDShape() && _sprite->_ink == kInkTypeCopy && _sprite->_thickness & kTHasBlend)
 		needsMatte = true;
 
-	Common::Rect bbox(getBbox());
+	Common::Rect bbox(getBbox(true));
 
 	if (needsMatte || forceMatte) {
 		// Mattes are only supported in bitmaps for now. Shapes don't need mattes,
@@ -336,6 +337,8 @@ bool Channel::isDirty(Sprite *nextSprite) {
 			_sprite->_foreColor != nextSprite->_foreColor ||
 			_sprite->_editable != nextSprite->_editable ||
 			_sprite->_blendAmount != nextSprite->_blendAmount ||
+			_sprite->_angleRot != nextSprite->_angleRot || _sprite->_angleSkew != nextSprite->_angleSkew ||
+			(g_director->getVersion() >= 700 && (_sprite->_thickness & kTFlip) != (nextSprite->_thickness & kTFlip)) ||
 			(_sprite->_thickness & kTThickness) != (nextSprite->_thickness & kTThickness);
 		if (!_sprite->_moveable)
 			isDirtyFlag |= _sprite->getPosition() != nextSprite->getPosition();
@@ -378,6 +381,15 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 		return kCollisionNo;
 
 	const Common::Rect bbox = getBbox();
+
+	if (_sprite->isTransformed() && bbox.contains(pos)) {
+		// look at the place in the picture that is drawn here
+		DirectorPlotData pd(g_director, _sprite->_spriteType, _sprite->_ink, 0, 0, 0);
+		pd.setTransform(_sprite);
+		Common::Rect picture = getBbox(true);
+		picture.moveTo(0, 0);
+		return _sprite->_cast->isWithin(picture, pd.mapPoint(pos.x, pos.y), _sprite->_ink);
+	}
 
 	if (_sprite->_cast) {
 		return _sprite->_cast->isWithin(bbox, pos, _sprite->_ink);

@@ -220,6 +220,8 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"height",		kTheHeight,		200 },// D2 p
 	{ kTheSprite,	"immediate",	kTheImmediate,	200 },// D2 p
 	{ kTheSprite,	"ink",			kTheInk,		200 },// D2 p
+	{ kTheSprite,	"rotation",		kTheRotation,	700 },//							D7 p
+	{ kTheSprite,	"skew",			kTheSkew,		700 },//							D7 p
 	{ kTheSprite,	"left",			kTheLeft,		200 },// D2 p
 	{ kTheSprite,	"lineSize",		kTheLineSize,	200 },// D2 p
 	{ kTheSprite,	"loc",			kTheLoc,		400 },//				D4 p ???
@@ -1675,6 +1677,12 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 	case kTheEditableText:
 		d = sprite->_editable;
 		break;
+	case kTheRotation: // D7
+		d = Datum(sprite->_angleRot / 100.0);
+		break;
+	case kTheSkew: // D7
+		d = Datum(sprite->_angleSkew / 100.0);
+		break;
 	case kTheFlipH: // D7
 		d = (sprite->_thickness & kTFlipH) ? 1 : 0;
 		break;
@@ -1764,7 +1772,10 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = (int)(sprite->_colorcode & 0x7);
 		break;
 	case kTheScriptInstanceList:
-		warning("STUB: Getting the scriptInstanceList");
+		d.type = ARRAY;
+		d.u.farr = new FArray;
+		for (auto &it : channel->_scriptInstanceList)
+			d.u.farr->arr.push_back(it);
 		d.type = PARRAY;
 		d.u.parr = new PArray;
 		break;
@@ -1959,13 +1970,23 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		channel->_sprite->_editable = d.asInt();
 		channel->_sprite->setAutoPuppet(kAPEditable, true);
 		break;
+	case kTheRotation: // D7
+	case kTheSkew:
+		{
+			// the place it leaves has to be drawn again as well
+			g_director->getCurrentWindow()->addDirtyRect(channel->getBbox());
+			int32 angle = (int32)floor(d.asFloat() * 100.0 + 0.5);
+			(field == kTheRotation ? sprite->_angleRot : sprite->_angleSkew) = angle;
+			channel->setDirty();
+			sprite->setAutoPuppet(kAPRotation, true);
+		}
+		break;
 	case kTheFlipH: // D7
 		sprite->_thickness = (sprite->_thickness & ~kTFlipH) | ((d.asInt() ? kTFlipH : 0));
 		channel->setDirty();
 
 		sprite->setAutoPuppet(kAPThickness, true);
 
-		warning("STUB: Sprite flipH was set to %d", d.asInt());
 		break;
 	case kTheFlipV: // D7
 		sprite->_thickness = (sprite->_thickness & ~kTFlipV) | ((d.asInt() ? kTFlipV : 0));
@@ -1973,7 +1994,6 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 		sprite->setAutoPuppet(kAPThickness, true);
 
-		warning("STUB: Sprite flipV was set to %d", d.asInt());
 		break;
 	case kTheForeColor:
 		{
@@ -2092,7 +2112,11 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 		break;
 	case kTheScriptInstanceList:
-		warning("STUB: Setting the scriptInstanceList");
+		if (d.type == ARRAY) {
+			channel->_scriptInstanceList.clear();
+			for (auto &it : d.u.farr->arr)
+				channel->_scriptInstanceList.push_back(it);
+		}
 		break;
 	case kTheStartTime:
 		channel->_startTime = d.asInt();

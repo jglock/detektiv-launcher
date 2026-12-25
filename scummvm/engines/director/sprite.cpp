@@ -518,6 +518,28 @@ void Sprite::setHeight(int h) {
 	setAutoPuppet(kAPHeight, true);
 }
 
+bool Sprite::isTransformed() const {
+	if (g_director->getVersion() < 700 || !_cast || _cast->_type != kCastBitmap)
+		return false;
+	return (_thickness & kTFlip) || _angleRot % 36000 || _angleSkew % 36000;
+}
+
+void Sprite::getTransform(double *m) const {
+	double rot = _angleRot * M_PI / 18000.0, down = (_angleRot + (double)_angleSkew) * M_PI / 18000.0;
+	m[0] = cos(rot);
+	m[2] = sin(rot);
+	m[1] = -sin(down);
+	m[3] = cos(down);
+	if (_thickness & kTFlipH) {
+		m[0] = -m[0];
+		m[2] = -m[2];
+	}
+	if (_thickness & kTFlipV) {
+		m[1] = -m[1];
+		m[3] = -m[3];
+	}
+}
+
 Common::Rect Sprite::getBbox(bool unstretched) {
 	Common::Rect result(_width, _height);
 	// If this is a cast member, use the cast member's getBbox function
@@ -529,6 +551,20 @@ Common::Rect Sprite::getBbox(bool unstretched) {
 	// e.g. for bitmap sprites this defaults to the centre.
 	// Now we move the rect to the correct spot.
 	Common::Point startPos = _startPoint;
+	if (!unstretched && isTransformed()) {
+		// Take the box around the four corners
+		double m[4], l = 0, t = 0, r = 0, b = 0;
+		getTransform(m);
+		for (int i = 0; i < 4; i++) {
+			double px = i & 1 ? result.right : result.left, py = i & 2 ? result.bottom : result.top;
+			double x = m[0] * px + m[1] * py, y = m[2] * px + m[3] * py;
+			l = i ? MIN(l, x) : x;
+			r = i ? MAX(r, x) : x;
+			t = i ? MIN(t, y) : y;
+			b = i ? MAX(b, y) : y;
+		}
+		result = Common::Rect((int)floor(l + 0.01), (int)floor(t + 0.01), (int)ceil(r - 0.01), (int)ceil(b - 0.01));
+	}
 	result.translate(startPos.x, startPos.y);
 	return result;
 
@@ -757,8 +793,12 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 	}
 	if (copyBackMask & kSCBBlendAmount)
 		_blendAmount = nextSprite->_blendAmount;
-	if (copyBackMask & kSCBThickness)
+	if (!getAutoPuppet(kAPThickness) && (copyBackMask & kSCBThickness))
 		_thickness = nextSprite->_thickness;
+	if (!getAutoPuppet(kAPRotation)) {
+		_angleRot = nextSprite->_angleRot;
+		_angleSkew = nextSprite->_angleSkew;
+	}
 	if (copyBackMask & kSCBPattern)
 		_pattern = nextSprite->_pattern;
 
