@@ -16,9 +16,12 @@ Windows kann beim ersten Start warnen, weil das Programm nicht signiert ist.
 Im Spiel
 --------
 F11 oder Alt+Eingabe wechselt zwischen Fenster und Vollbild.
+Escape öffnet und schließt die Optionen. Das Spiel steht so lange still, und jede
+Änderung gilt sofort, auch die Sprache.
 Die Tabulatortaste öffnet und schließt den Notizblock, wenn du ihn im Launcher
 unter Optionen, Enhancements eingeschaltet hast.
-Die Sprache (Deutsch oder Englisch) wählst du im Spiel über die Flaggen.
+Die Sprache (Deutsch oder Englisch) wählst du im Spiel über die Flaggen oder in den
+Optionen.
 Drucken ist noch nicht möglich.
 
 Spielstände, Einstellungen und Protokoll liegen in
@@ -34,6 +37,7 @@ B: rechte Maustaste
 Y: Tastatur im Bild öffnen und schließen, etwa für den Namen im Ausweis. Dort
    wählt der linke Stick oder das Steuerkreuz, A tippt und B löscht.
 X: Notizblock öffnen und schließen, wenn er eingeschaltet ist
+Zurück (Back, View): Optionen öffnen und schließen
 Start: Vollbild an und aus
 Im Launcher wählst du mit Steuerkreuz oder linkem Stick aus, A bestätigt.
 Ein Controller kann auch erst während des Spiels angeschlossen werden.

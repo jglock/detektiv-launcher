@@ -13,7 +13,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZIEL = os.path.join(WURZEL, "laeufe", "launcher-test")
 # Mitte der Knöpfe, erst im Hauptfenster, dann im Fenster der Optionen
 SPIELEN, OPTIONEN = "544,144", "112,386"
-GRAFIK, AUDIO, CONTROLS, UPDATES, SCHLIESSEN = "198,38", "300,38", "407,38", "520,38", "500,382"
+SPRACHE, GRAFIK, AUDIO, CONTROLS, UPDATES, SCHLIESSEN = "184,38", "268,38", "349,38", "436,38", "530,38", "500,382"
 FRAGEN, NOTIZBLOCK, VOLLBILD, WEICH, LAUT, SUCHEN = "200,96", "200,160", "200,96", "200,160", "306,96", "200,96"
 TASTEN = ["Down", "Down", "Down", "Return"]  # öffnet die Optionen
 PAD = ["Pad dpdown", "Pad dpdown", "Pad dpdown", "Pad a"]
@@ -66,7 +66,7 @@ pruefe("Abbild wird gemerkt", umlaut in einstellungen())
 pruefe("Nächster Start nur mit der Eingabetaste", lauf(["Return"], *spiel) == (0, True))
 lauf([OPTIONEN, GRAFIK, VOLLBILD])
 pruefe("Vollbild wird gemerkt", "vollbild=ja" in einstellungen())
-lauf(TASTEN + ["Right", "Down", "Space"])
+lauf(TASTEN + ["Right", "Right", "Down", "Space"])
 pruefe("Vollbild mit der Tastatur wieder aus", "vollbild=nein" in einstellungen())
 lauf([OPTIONEN, FRAGEN])
 pruefe("Mehrere Fragen werden gemerkt", "mehrfragen=ja" in einstellungen())
@@ -79,12 +79,16 @@ pruefe("Notizblock mit dem Controller wieder aus", "notizblock=nein" in einstell
 lauf([OPTIONEN, GRAFIK, WEICH, AUDIO, LAUT])
 pruefe("Weiches Bild wird gemerkt", "weich=ja" in einstellungen())
 pruefe("Lautstärke mit der Maus", "lautstaerke=50" in einstellungen())
-lauf(TASTEN + ["PageDown", "PageDown", "Down", "Left", "Left", "Down"])
+lauf(TASTEN + ["PageDown", "PageDown", "PageDown", "Down", "Left", "Left", "Down"])
 pruefe("Lautstärke mit der Tastatur", "lautstaerke=40" in einstellungen())
 lauf(PAD + ["Pad dpdown", "Pad a"])
 pruefe("Mehrere Fragen mit dem Controller an", "mehrfragen=ja" in einstellungen())
-lauf(PAD + ["Pad rightshoulder", "Pad dpright", "Pad dpdown", "Pad dpright", "Pad dpdown"])
+lauf(PAD + ["Pad rightshoulder", "Pad dpright", "Pad dpright", "Pad dpdown", "Pad dpright", "Pad dpdown"])
 pruefe("Lautstärke mit dem Controller", "lautstaerke=45" in einstellungen())
+lauf([OPTIONEN, SPRACHE, "200,128"])
+pruefe("Sprache wird gemerkt", "sprache=englisch" in einstellungen())
+lauf(TASTEN + ["Right", "Down", "Down", "Down", "Space"])
+pruefe("Sprache wieder beim Start wählen", "sprache=fragen" in einstellungen())
 lauf([OPTIONEN, UPDATES, SUCHEN])
 pruefe("Update-Suche lässt sich abschalten", "suchen=nein" in einstellungen())
 lauf(TASTEN + ["Left", "Down", "Space"])
@@ -96,8 +100,8 @@ pruefe("Bei offenen Optionen startet kein Spiel", lauf([OPTIONEN, SPIELEN], *spi
 pruefe("Schließen führt zurück", lauf([OPTIONEN, SCHLIESSEN, SPIELEN], *spiel) == (0, True))
 pruefe("Escape schließt nur die Optionen", lauf([OPTIONEN, "Escape", SPIELEN], *spiel) == (0, True))
 pruefe("B schließt nur die Optionen", lauf(PAD + ["Pad b", SPIELEN], *spiel) == (0, True))
-pruefe("Nur ein Fenster auf dem Steam Deck", lauf([OPTIONEN, "174,58", "Escape", SPIELEN], *spiel, SteamGamepadUI="1") == (0, True))
-bilder = {"hauptfenster": [], "enhancements": [OPTIONEN], "grafik": [OPTIONEN, GRAFIK], "audio": [OPTIONEN, AUDIO],
+pruefe("Nur ein Fenster auf dem Steam Deck", lauf([OPTIONEN, "162,58", "Escape", SPIELEN], *spiel, SteamGamepadUI="1") == (0, True))
+bilder = {"hauptfenster": [], "enhancements": [OPTIONEN], "sprache": [OPTIONEN, SPRACHE], "grafik": [OPTIONEN, GRAFIK], "audio": [OPTIONEN, AUDIO],
           "controls": [OPTIONEN, CONTROLS], "updates": [OPTIONEN, UPDATES], "tastatur": TASTEN + ["Down"]}
 for name, eingaben in bilder.items():
     lauf(eingaben, "--launcher-picture", os.path.join(ZIEL, name + ".png"))

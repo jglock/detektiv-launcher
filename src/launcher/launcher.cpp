@@ -27,6 +27,7 @@
 #include "launcher/update.h"
 
 #include "game/games.h"
+#include "game/live.h"
 #include "host/fonts.h"
 #include "host/gamepad.h"
 #include "host/options.h"
@@ -60,7 +61,10 @@ enum Control {
 	kUpdate,
 	// The options window, the tabs in the order of kTabNames
 	kTabs,
-	kLastTab = kTabs + 4,
+	kLastTab = kTabs + 5,
+	kGerman,
+	kEnglish,
+	kAskLanguage,
 	kQuestions,
 	kNotebook,
 	kFullscreen,
@@ -74,6 +78,7 @@ enum Control {
 
 enum Tab {
 	kEnhancements,
+	kLanguage,
 	kGraphics,
 	kAudio,
 	kInput,
@@ -81,7 +86,7 @@ enum Tab {
 	kTabCount
 };
 
-static const char *const kTabNames[kTabCount] = { "Enhancements", "Grafik", "Audio", "Controls", "Updates" };
+static const char *const kTabNames[kTabCount] = { "Enhancements", "Sprache", "Grafik", "Audio", "Controls", "Updates" };
 
 struct Color {
 	byte r, g, b;
@@ -121,6 +126,8 @@ struct View {
 	SDL_Renderer *renderer = nullptr;
 	SDL_Texture *texture = nullptr;
 	float scale = 1;
+	bool borrowed = false;    ///< window and renderer belong to the game
+	int left = 0, top = 0;    ///< where the picture is in the window of the game, in pixels
 	Graphics::ManagedSurface picture;
 	Common::ScopedPtr<Graphics::Font> title, heading, normal, strong;
 
@@ -132,13 +139,22 @@ class Window {
 public:
 	~Window();
 	bool run();
+	/** The options of the running game. */
+	void runInGame(Host::Window &game);
 
 private:
 	bool open();
 	/** Makes picture and fonts fit a window that is width units wide. */
 	void loadFonts(View &view, int width);
+	/** Runs until the launcher or the options of the game are finished; returns true to play. */
+	bool loop();
+	void readSettingsFile();
 	void loadSettings();
+	/** Saves the settings; the running game follows them at once. */
 	void saveSettings();
+	/** The language that is chosen, 0 if the game asks. */
+	char chosenLanguage() const { return _game ? Game::language() : g_options.language; }
+	void chooseLanguage(char language);
 	void choose(const Common::String &path);
 	void showDialog(bool folder);
 	/** Does what a button says; returns true if the launcher is finished. */
@@ -154,7 +170,7 @@ private:
 	void setVolume(int percent);
 	/** Sets the volume from a mouse position in window coordinates. */
 	void dragVolume(float x);
-	void checkbox(Control control, bool checked, const char *label);
+	void checkbox(Control control, bool checked, const char *label, bool round = false);
 	Control controlAt(float x, float y) const;
 
 	/** Sends the input of a test through SDL, up to the next Wait. */
@@ -180,7 +196,7 @@ private:
 	void scrollNotes(int lines);
 	void drawNotes();
 	void show();
-	void present(View &view);
+	void present(View &view, bool finish = true);
 	/** Whether an event belongs to the window that takes input; test input has no window. */
 	bool inFront(SDL_WindowID window) const { return !window || window == SDL_GetWindowID(_view->window); }
 	/** Turns a mouse position into the units of kRects. */
@@ -188,6 +204,8 @@ private:
 	int px(int value) const { return (int)(value * _view->scale + 0.5f); }
 	uint32 color(const Color &c) const { return _view->picture.format.RGBToColor(c.r, c.g, c.b); }
 	void box(const Common::Rect &rect, const Color &fill);
+	/** A circle in the middle of a rectangle. */
+	void disc(const Common::Rect &rect, int radius, const Color &fill);
 	void frame(const Common::Rect &rect, const Color &line);
 	void text(const Graphics::Font &font, const Common::U32String &string, const Common::Rect &rect, const Color &ink,
 	          Graphics::TextAlign align = Graphics::kTextAlignLeft);
@@ -197,6 +215,7 @@ private:
 
 	static const Common::Rect kRects[kControls];
 
+	Host::Window *_game = nullptr; ///< the running game, or nullptr in the launcher
 	View _main;
 	View _optionsView;        ///< without a window while the options are closed or inside the launcher
 	View *_view = &_main;     ///< the window that takes input and is drawn to
@@ -214,7 +233,8 @@ private:
 	Common::String _seenVersion;  ///< last version whose notes were shown
 	bool _updateCheck = true;  ///< look for updates at the start
 	Common::ScopedPtr<Update> _update;
-	Common::ScopedPtr<Host::Gamepad> _gamepad;
+	Common::ScopedPtr<Host::Gamepad> _ownGamepad;
+	Host::Gamepad *_gamepad = nullptr;
 	Common::Path _settingsFile;
 	Common::INIFile _settings;
 	Common::String _path;
@@ -234,11 +254,15 @@ const Common::Rect Window::kRects[kControls] = {
 	Common::Rect(424, 368, 656, 404),
 	Common::Rect(424, 18, 656, 50),
 	// The options window
-	Common::Rect(24, 20, 146, 56),
-	Common::Rect(148, 20, 248, 56),
-	Common::Rect(250, 20, 350, 56),
-	Common::Rect(352, 20, 462, 56),
-	Common::Rect(464, 20, 576, 56),
+	Common::Rect(24, 20, 140, 56),
+	Common::Rect(142, 20, 226, 56),
+	Common::Rect(228, 20, 308, 56),
+	Common::Rect(310, 20, 388, 56),
+	Common::Rect(390, 20, 482, 56),
+	Common::Rect(484, 20, 576, 56),
+	Common::Rect(48, 80, 552, 112),
+	Common::Rect(48, 112, 552, 144),
+	Common::Rect(48, 144, 552, 176),
 	Common::Rect(48, 80, 552, 112),
 	Common::Rect(48, 144, 552, 176),
 	Common::Rect(48, 80, 552, 112),
@@ -251,9 +275,9 @@ const Common::Rect Window::kRects[kControls] = {
 void View::close() {
 	if (texture)
 		SDL_DestroyTexture(texture);
-	if (renderer)
+	if (renderer && !borrowed)
 		SDL_DestroyRenderer(renderer);
-	if (window)
+	if (window && !borrowed)
 		SDL_DestroyWindow(window);
 	texture = nullptr;
 	renderer = nullptr;
@@ -261,10 +285,11 @@ void View::close() {
 }
 
 Window::~Window() {
-	_gamepad.reset();
+	_ownGamepad.reset();
 	_optionsView.close();
 	_main.close();
-	SDL_QuitSubSystem(SDL_INIT_VIDEO);
+	if (!_game)
+		SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
 
 bool Window::open() {
@@ -285,14 +310,25 @@ bool Window::open() {
 	_testEndEvent = _chosenEvent + 1;
 	_updateEvent = _chosenEvent + 2;
 	_update.reset(new Update(_updateEvent));
-	_gamepad.reset(new Host::Gamepad());
+	_ownGamepad.reset(new Host::Gamepad());
+	_gamepad = _ownGamepad.get();
 	return true;
 }
 
 void Window::loadFonts(View &view, int units) {
 	int width = 0, height = 0;
 	SDL_GetRenderOutputSize(view.renderer, &width, &height);
-	view.scale = MAX(1.0f, width / (float)units);
+	if (view.borrowed) {
+		// As large as in the picture of the game, which has 640x480
+		view.scale = CLIP(MIN(width / 640.0f, height / 480.0f), 0.5f, 8.0f);
+		const int windowWidth = width, windowHeight = height;
+		width = (int)(kOptionsWidth * view.scale);
+		height = (int)(kOptionsHeight * view.scale);
+		view.left = (windowWidth - width) / 2;
+		view.top = (windowHeight - height) / 2;
+	} else {
+		view.scale = MAX(1.0f, width / (float)units);
+	}
 	view.picture.create(width, height, Host::Window::pixelFormat());
 
 	const struct {
@@ -317,7 +353,7 @@ void Window::loadFonts(View &view, int units) {
 
 // --- Settings ---------------------------------------------------------------
 
-void Window::loadSettings() {
+void Window::readSettingsFile() {
 	const Common::Path data(g_options.dataPath, Common::Path::kNativeSeparator);
 	const Common::FSNode folder(data);
 	if (!folder.exists())
@@ -330,7 +366,11 @@ void Window::loadSettings() {
 		if (stream)
 			_settings.loadFromStream(*stream);
 	}
+}
 
+void Window::loadSettings() {
+	readSettingsFile();
+	const Common::FSNode file(_settingsFile);
 	Common::String value;
 	if (_settings.getKey("vollbild", "anzeige", value) && value == "ja")
 		g_options.fullscreen = true;
@@ -340,6 +380,8 @@ void Window::loadSettings() {
 		g_options.moreQuestions = true;
 	if (_settings.getKey("notizblock", "tkkg1", value) && value == "ja")
 		g_options.notebook = true;
+	if (_settings.getKey("sprache", "tkkg1", value))
+		g_options.language = value == "deutsch" ? 'd' : value == "englisch" ? 'e' : 0;
 	if (_settings.getKey("suchen", "updates", value) && value == "nein")
 		_updateCheck = false;
 	if (_settings.getKey("lautstaerke", "ton", value))
@@ -357,14 +399,19 @@ void Window::loadSettings() {
 }
 
 void Window::saveSettings() {
-	if (_status == Game::kPlayable)
-		_settings.setKey("cd", "tkkg1", _path);
+	if (_game) {
+		_game->applyOptions();
+	} else {
+		if (_status == Game::kPlayable)
+			_settings.setKey("cd", "tkkg1", _path);
+		_settings.setKey("suchen", "updates", _updateCheck ? "ja" : "nein");
+		_settings.setKey("gesehen", "updates", _seenVersion);
+	}
+	_settings.setKey("sprache", "tkkg1", g_options.language == 'd' ? "deutsch" : g_options.language == 'e' ? "englisch" : "fragen");
 	_settings.setKey("mehrfragen", "tkkg1", g_options.moreQuestions ? "ja" : "nein");
 	_settings.setKey("notizblock", "tkkg1", g_options.notebook ? "ja" : "nein");
 	_settings.setKey("vollbild", "anzeige", g_options.fullscreen ? "ja" : "nein");
 	_settings.setKey("weich", "anzeige", g_options.smooth ? "ja" : "nein");
-	_settings.setKey("suchen", "updates", _updateCheck ? "ja" : "nein");
-	_settings.setKey("gesehen", "updates", _seenVersion);
 	_settings.setKey("lautstaerke", "ton", Common::String::format("%d", g_options.volume));
 	if (!_settings.saveToFile(_settingsFile))
 		warning("Cannot save the settings");
@@ -427,6 +474,11 @@ bool Window::activate(Control control) {
 	case kClose:
 		closeOptions();
 		break;
+	case kGerman:
+	case kEnglish:
+	case kAskLanguage:
+		chooseLanguage(control == kGerman ? 'd' : control == kEnglish ? 'e' : 0);
+		break;
 	case kQuestions:
 		g_options.moreQuestions = !g_options.moreQuestions;
 		saveSettings();
@@ -476,6 +528,11 @@ bool Window::enabled(Control control) const {
 	case kQuestions:
 	case kNotebook:
 		return _tab == kEnhancements;
+	case kGerman:
+	case kEnglish:
+		return _tab == kLanguage;
+	case kAskLanguage:
+		return _tab == kLanguage && !_game;
 	case kFullscreen:
 	case kSmooth:
 		return _tab == kGraphics;
@@ -495,7 +552,7 @@ bool Window::usable(Control control) const {
 	case kPlay:
 		return _status == Game::kPlayable && _update->state() != Update::kLoading;
 	case kTabs + kUpdates:
-		return Update::allowed();
+		return !_game && Update::allowed();
 	case kUpdate:
 		return Update::allowed() && !_update->busy();
 	default:
@@ -581,7 +638,17 @@ void Window::closeOptions() {
 		_optionsView.close();
 		SDL_RaiseWindow(_main.window);
 	}
-	showNewNotes();
+	if (!_game)
+		showNewNotes();
+}
+
+void Window::chooseLanguage(char language) {
+	if (_game)
+		Game::setLanguage(language);
+	// Who wants to be asked at the start will be asked again
+	if (!_game || g_options.language)
+		g_options.language = language;
+	saveSettings();
 }
 
 void Window::selectTab(int tab) {
@@ -619,31 +686,37 @@ void Window::drawInput() {
 		{ "B", "Rechte Maustaste" },
 		{ "Y", "Tastatur im Bild öffnen und schließen" },
 		{ "X", "Notizblock öffnen und schließen" },
+		{ "Zurück (Back, View)", "Optionen im Spiel öffnen und schließen" },
 		{ "Start", "Vollbild an und aus" }
 	};
 	int y = 70;
 	text(*_view->strong, Common::U32String("Controller"), Common::Rect(48, y, 250, y + 24), kText);
-	const bool connected = _gamepad->connected();
+	const bool connected = _gamepad && _gamepad->connected();
 	text(*_view->normal, Common::U32String(connected ? "Verbunden" : "Nicht verbunden"), Common::Rect(256, y, 552, y + 24), connected ? kGood : kDim);
-	y += 27;
+	y += 25;
 	for (const auto &line : lines) {
-		text(*_view->normal, Common::U32String(line[0]), Common::Rect(48, y, 250, y + 22), kDim);
-		text(*_view->normal, Common::U32String(line[1]), Common::Rect(256, y, 552, y + 22), kText);
-		y += 22;
+		text(*_view->normal, Common::U32String(line[0]), Common::Rect(48, y, 250, y + 19), kDim);
+		text(*_view->normal, Common::U32String(line[1]), Common::Rect(256, y, 552, y + 19), kText);
+		y += 19;
 	}
-	y += 10;
+	y += 6;
 	text(*_view->strong, Common::U32String("Tastatur"), Common::Rect(48, y, 250, y + 24), kText);
-	y += 27;
+	y += 25;
 #ifdef MACOSX
 	const char *const fullscreen = "Cmd+F";
 #else
 	const char *const fullscreen = "F11 oder Alt+Eingabe";
 #endif
-	text(*_view->normal, Common::U32String(fullscreen), Common::Rect(48, y, 250, y + 22), kDim);
-	text(*_view->normal, Common::U32String("Vollbild an und aus"), Common::Rect(256, y, 552, y + 22), kText);
-	y += 22;
-	text(*_view->normal, Common::U32String("Tabulatortaste"), Common::Rect(48, y, 250, y + 22), kDim);
-	text(*_view->normal, Common::U32String("Notizblock öffnen und schließen"), Common::Rect(256, y, 552, y + 22), kText);
+	const char *const keys[][2] = {
+		{ "Escape", "Optionen im Spiel öffnen und schließen" },
+		{ "Tabulatortaste", "Notizblock öffnen und schließen" },
+		{ fullscreen, "Vollbild an und aus" }
+	};
+	for (const auto &line : keys) {
+		text(*_view->normal, Common::U32String(line[0]), Common::Rect(48, y, 250, y + 19), kDim);
+		text(*_view->normal, Common::U32String(line[1]), Common::Rect(256, y, 552, y + 19), kText);
+		y += 19;
+	}
 }
 
 void Window::drawOptions() {
@@ -671,6 +744,16 @@ void Window::drawOptions() {
 		checkbox(kNotebook, g_options.notebook, "Notizblock mit den wichtigen Infos aus den Antworten");
 		text(*_view->normal, Common::U32String("Öffnet sich im Spiel mit der Tabulatortaste oder X am Controller."), Common::Rect(78, 174, 552, 196), kDim);
 		break;
+	case kLanguage:
+		checkbox(kGerman, chosenLanguage() == 'd', "Deutsch", true);
+		checkbox(kEnglish, chosenLanguage() == 'e', "Englisch", true);
+		if (_game) {
+			text(*_view->normal, Common::U32String("Gilt ab dem nächsten Satz. Schilder und Texte im Bild wechseln beim"), Common::Rect(48, 184, 552, 206), kDim);
+			text(*_view->normal, Common::U32String("nächsten Öffnen, in zwei Szenen erst nach dem Verlassen."), Common::Rect(48, 206, 552, 228), kDim);
+		} else {
+			checkbox(kAskLanguage, !chosenLanguage(), "Beim Start des Spiels über die Flaggen wählen", true);
+		}
+		break;
 	case kGraphics:
 		checkbox(kFullscreen, g_options.fullscreen, "Vollbild");
 		checkbox(kSmooth, g_options.smooth, "Weiches Bild");
@@ -686,7 +769,7 @@ void Window::drawOptions() {
 		checkbox(kUpdateCheck, _updateCheck, "Beim Start nach Updates suchen");
 		break;
 	}
-	button(kClose, "Schließen");
+	button(kClose, _game ? "Weiterspielen" : "Schließen");
 }
 
 // --- Release notes --------------------------------------------------------------
@@ -816,6 +899,8 @@ void Window::drawNotes() {
 void Window::setVolume(int percent) {
 	g_options.volume = CLIP(percent, 0, 100);
 	saveSettings();
+	if (_game)
+		_game->playTone();
 }
 
 void Window::dragVolume(float x) {
@@ -836,8 +921,8 @@ void Window::moveFocus(int step) {
 }
 
 Common::Point Window::toUnits(float x, float y) const {
-	const float factor = SDL_GetWindowPixelDensity(_view->window) / _view->scale;
-	return Common::Point((int)(x * factor), (int)(y * factor)) - _origin;
+	const float density = SDL_GetWindowPixelDensity(_view->window);
+	return Common::Point((int)SDL_floorf((x * density - _view->left) / _view->scale), (int)SDL_floorf((y * density - _view->top) / _view->scale)) - _origin;
 }
 
 Control Window::controlAt(float x, float y) const {
@@ -854,6 +939,18 @@ Control Window::controlAt(float x, float y) const {
 void Window::box(const Common::Rect &rect, const Color &fill) {
 	_view->picture.fillRect(Common::Rect(px(rect.left + _origin.x), px(rect.top + _origin.y),
 	                               px(rect.right + _origin.x), px(rect.bottom + _origin.y)), color(fill));
+}
+
+void Window::disc(const Common::Rect &rect, int radius, const Color &fill) {
+	const float size = radius * _view->scale;
+	const float x = (rect.left + rect.right + 2 * _origin.x) * _view->scale / 2, y = (rect.top + rect.bottom + 2 * _origin.y) * _view->scale / 2;
+	for (int row = (int)(y - size); row <= (int)(y + size); row++) {
+		const float away = row + 0.5f - y, square = size * size - away * away;
+		if (square <= 0)
+			continue;
+		const float half = SDL_sqrtf(square);
+		_view->picture.fillRect(Common::Rect((int)(x - half + 0.5f), row, (int)(x + half + 0.5f), row + 1), color(fill));
+	}
 }
 
 void Window::frame(const Common::Rect &rect, const Color &line) {
@@ -893,11 +990,17 @@ void Window::button(Control control, const char *label) {
 	text(main ? *_view->strong : *_view->normal, Common::U32String(label), rect, usable(control) ? kText : kDim, Graphics::kTextAlignCenter);
 }
 
-void Window::checkbox(Control control, bool checked, const char *label) {
+void Window::checkbox(Control control, bool checked, const char *label, bool round) {
 	const Common::Rect &rect = kRects[control];
 	const Common::Rect check(rect.left, rect.top + 6, rect.left + 20, rect.top + 26);
-	box(check, _hot == control ? kButtonHot : kButton);
-	if (checked)
+	if (round) {
+		disc(check, 10, _hot == control ? kButtonHot : kButton);
+		if (checked)
+			disc(check, 5, kText);
+	} else {
+		box(check, _hot == control ? kButtonHot : kButton);
+	}
+	if (checked && !round)
 		box(Common::Rect(check.left + 5, check.top + 5, check.right - 5, check.bottom - 5), kText);
 	if (_keyboard && _focus == control)
 		frame(Common::Rect(rect.left - 6, rect.top, rect.right, rect.bottom), kFocus);
@@ -937,16 +1040,28 @@ void Window::draw() {
 	button(kOptions, "Optionen");
 }
 
-void Window::present(View &view) {
+void Window::present(View &view, bool finish) {
 	SDL_UpdateTexture(view.texture, nullptr, view.picture.getPixels(), view.picture.pitch);
-	SDL_RenderClear(view.renderer);
-	SDL_RenderTexture(view.renderer, view.texture, nullptr, nullptr);
-	SDL_RenderPresent(view.renderer);
+	if (view.borrowed) {
+		_game->drawBehind();
+		const SDL_FRect place = { (float)view.left, (float)view.top, (float)view.picture.w, (float)view.picture.h };
+		SDL_RenderTexture(view.renderer, view.texture, nullptr, &place);
+	} else {
+		SDL_RenderClear(view.renderer);
+		SDL_RenderTexture(view.renderer, view.texture, nullptr, nullptr);
+	}
+	if (finish)
+		SDL_RenderPresent(view.renderer);
 }
 
 void Window::show() {
 	_view = &_main;
 	_origin = Common::Point();
+	if (_game) {
+		drawOptions();
+		present(_main);
+		return;
+	}
 	draw();
 	if (_showOptions && !_optionsView.window) {
 		_origin = Common::Point((kWidth - kOptionsWidth) / 2, (kHeight - kOptionsHeight) / 2);
@@ -988,8 +1103,8 @@ void Window::sendTestInput() {
 		} else if (sscanf(step.c_str(), "%d,%d", &x, &y) == 2) {
 			event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
 			event.button.button = SDL_BUTTON_LEFT;
-			event.button.x = px(x) / density;
-			event.button.y = px(y) / density;
+			event.button.x = (px(x) + _view->left) / density;
+			event.button.y = (px(y) + _view->top) / density;
 			SDL_PushEvent(&event);
 			event.type = SDL_EVENT_MOUSE_BUTTON_UP;
 			SDL_PushEvent(&event);
@@ -1017,6 +1132,12 @@ void Window::sendTestInput() {
 void Window::savePicture() {
 	if (g_options.launcherPicture.empty())
 		return;
+	if (_game) {
+		drawOptions();
+		present(_main, false);
+		_game->savePixels(Common::Path(g_options.launcherPicture, Common::Path::kNativeSeparator));
+		return;
+	}
 	show(); // leaves the window in front in _view
 	Common::DumpFile file;
 	if (file.open(Common::Path(g_options.launcherPicture, Common::Path::kNativeSeparator)))
@@ -1038,10 +1159,41 @@ bool Window::run() {
 	show();
 	if (test)
 		sendTestInput();
+	return loop();
+}
+
+void Window::runInGame(Host::Window &game) {
+	_game = &game;
+	_gamepad = game.gamepad();
+	_main.borrowed = true;
+	_main.window = game.handle();
+	_main.renderer = game.renderer();
+	_showOptions = true;
+	_focus = (Control)(kTabs + _tab);
+	_keyboard = _gamepad && _gamepad->connected();
+	loadFonts(_main, kOptionsWidth);
+	readSettingsFile();
+	show();
+	if (!g_options.testScript.empty()) {
+		_testEndEvent = SDL_RegisterEvents(1);
+		sendTestInput();
+	}
+	loop();
+	g_options.launcherInput.clear();
+	g_options.launcherPicture.clear();
+}
+
+bool Window::loop() {
 	SDL_Event event;
 	while (SDL_WaitEvent(&event)) {
 		bool play = false;
-		if (event.type == _chosenEvent) {
+		if (_game && event.type == SDL_EVENT_QUIT) {
+			SDL_PushEvent(&event); // for the game
+			return false;
+		}
+		if (_game && (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED || event.type == SDL_EVENT_DROP_FILE))
+			continue;
+		if (_chosenEvent && event.type == _chosenEvent) {
 			_dialogOpen = false;
 			if (event.user.data1) {
 				choose((const char *)event.user.data1);
@@ -1052,7 +1204,7 @@ bool Window::run() {
 				Host::showError("Das Auswahlfenster lässt sich nicht öffnen. Du kannst das CD-Abbild stattdessen auf das Fenster des Launchers ziehen.");
 			continue;
 		}
-		if (event.type == _updateEvent) {
+		if (_updateEvent && event.type == _updateEvent) {
 			if (updateChanged())
 				return false;
 			show();
@@ -1062,16 +1214,18 @@ bool Window::run() {
 				sendTestInput();
 			continue;
 		}
-		if (event.type == _testEndEvent) {
+		if (_testEndEvent && event.type == _testEndEvent) {
 			savePicture();
 			return false;
 		}
-		if (_gamepad->connection(event)) {
+		if (_gamepad && _gamepad->connection(event)) {
 			_keyboard = _keyboard || _gamepad->connected(); // show where the controller is
 			show();
 			continue;
 		}
-		if (_gamepad->toKey(event) && event.key.key == SDLK_ESCAPE && !_showNotes && !_showOptions)
+		if (_game && event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && event.gbutton.button == SDL_GAMEPAD_BUTTON_BACK)
+			return false;
+		if (_gamepad && _gamepad->toKey(event) && event.key.key == SDLK_ESCAPE && !_showNotes && !_showOptions)
 			continue; // too easy to press by accident
 		switch (event.type) {
 		case SDL_EVENT_QUIT:
@@ -1089,7 +1243,7 @@ bool Window::run() {
 			if (_optionsView.window && event.window.windowID == SDL_GetWindowID(_optionsView.window))
 				loadFonts(_optionsView, kOptionsWidth);
 			else
-				loadFonts(_main, kWidth);
+				loadFonts(_main, _game ? kOptionsWidth : kWidth);
 			if (_showNotes)
 				layOutNotes();
 			break;
@@ -1130,7 +1284,7 @@ bool Window::run() {
 			if (event.button.button != SDL_BUTTON_LEFT || !inFront(event.button.windowID))
 				continue;
 			if (_pressed == kVolume)
-				saveSettings();
+				setVolume(g_options.volume);
 			else if (_pressed == controlAt(event.button.x, event.button.y))
 				play = activate(_pressed);
 			_pressed = kNoControl;
@@ -1209,6 +1363,8 @@ bool Window::run() {
 			g_options.gamePath = _path;
 			return true;
 		}
+		if (_game && !_showOptions)
+			return false;
 		show();
 	}
 	return false;
@@ -1217,6 +1373,11 @@ bool Window::run() {
 bool run() {
 	Window window;
 	return window.run();
+}
+
+void showOptions(Host::Window &game) {
+	Window window;
+	window.runInGame(game);
 }
 
 }

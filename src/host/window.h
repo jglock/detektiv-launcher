@@ -24,6 +24,7 @@
 #include "host/keyboard.h"
 #include "host/notebook.h"
 
+#include "audio/mixer.h"
 #include "common/events.h"
 #include "common/path.h"
 #include "common/ptr.h"
@@ -72,6 +73,21 @@ public:
 	void present(const Graphics::Surface &screen, const uint32 *palette, const MouseCursor &cursor, bool now = false);
 	/** Saves what the window shows as a PNG file. */
 	bool saveScreenshot(const Common::Path &path);
+
+	// The options are drawn over the game by the launcher
+	bool optionsWanted() const { return _optionsWanted; }
+	void showOptions();
+	/** Makes the running game follow g_options. */
+	void applyOptions();
+	/** A short tone that lets the player hear the volume while the game is silent. */
+	void playTone();
+	SDL_Window *handle() const { return _window; }
+	SDL_Renderer *renderer() const { return _renderer; }
+	Gamepad *gamepad() const { return _gamepad.get(); }
+	/** Draws the darkened game picture. Afterwards the renderer works with the pixels of the window. */
+	void drawBehind();
+	/** Saves what was drawn but not shown yet. */
+	bool savePixels(const Common::Path &path);
 
 	/** Fetches input from SDL. */
 	void pump(Common::EventManager &events);
@@ -123,6 +139,8 @@ private:
 	uint32 _pointerTime = 0;
 	ScreenKeyboard _keyboard;
 	Notebook _notebook;
+	Audio::SoundHandle _tone;
+	bool _optionsWanted = false;
 	bool _notebookClicked = false; ///< the press of the mouse button was for the notebook
 	Common::KeyState _typed;    ///< key of the screen keyboard that is down
 	bool _typing = false;

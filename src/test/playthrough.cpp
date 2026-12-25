@@ -21,6 +21,7 @@
 
 #include "test/playthrough.h"
 
+#include "game/live.h"
 #include "host/hooks.h"
 #include "host/options.h"
 #include "host/system.h"
@@ -85,6 +86,7 @@ static Common::String tkkgState(Movie *movie) {
 //   xy X Y | maus X Y    click / move to a position
 //   tippe TEXT | taste CODE
 //   knopf N              press a button of the simulated controller
+//   optionen NAME LIST   what to do in the options once they are open, like --launcher-input; saves a picture NAME unless it is -
 //   status SUBSTR        wait until the story state contains SUBSTR
 //   kanaele | bild NAME | frist MS | ende
 // With TKKG_INTERACTIVE set the game stands still at the end of the script until lines are appended.
@@ -328,6 +330,14 @@ static void feedTkkgInput() {
 			window->pressTestPad(button, true);
 			wake = now + 100;
 			stage = 7;
+		} else if (cmd == "optionen") {
+			Host::g_options.launcherInput.clear();
+			for (Common::String part = arg2; !part.empty(); part = tok.nextToken())
+				Host::g_options.launcherInput += (Host::g_options.launcherInput.empty() ? "" : " ") + part;
+			Host::g_options.launcherPicture.clear();
+			if (arg != "-")
+				Host::g_options.launcherPicture = Common::Path(Host::g_options.picturePath, Common::Path::kNativeSeparator).appendComponent(arg + ".png").toString(Common::Path::kNativeSeparator);
+			done = true;
 		} else if (cmd == "tippe" || cmd == "taste") {
 			text = cmd == "taste" ? Common::String((char)n) : arg;
 			wake = now;
@@ -397,6 +407,7 @@ namespace Host {
 
 void onFrame(Director::Movie *movie, int frame) {
 	followPlayer(movie);
+	Game::updateOptions(movie);
 	if (g_options.testScript.empty())
 		return;
 

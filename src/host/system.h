@@ -152,6 +152,8 @@ private:
 
 	void touch();
 	void updateCursor();
+	/** Stops the game while the options are open. */
+	void showOptions();
 
 	Graphics::Surface _screen;
 	byte _palette[256 * 3];

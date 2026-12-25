@@ -20,6 +20,10 @@
 #ifndef DETEKTIV_LAUNCHER_LAUNCHER_H
 #define DETEKTIV_LAUNCHER_LAUNCHER_H
 
+namespace Host {
+class Window;
+}
+
 namespace Launcher {
 
 /**
@@ -28,6 +32,12 @@ namespace Launcher {
  * the player wants to play, false to quit.
  */
 bool run();
+
+/**
+ * Shows the options over the picture of the running game and returns when the
+ * player closes them. Every change takes effect at once.
+ */
+void showOptions(Host::Window &game);
 
 }
 

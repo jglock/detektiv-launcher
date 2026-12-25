@@ -25,12 +25,17 @@
 
 #include "host/options.h"
 #include "host/window.h"
+#include "launcher/launcher.h"
 
+#include "audio/audiostream.h"
+#include "audio/decoders/raw.h"
 #include "audio/mixer_intern.h"
+#include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/file.h"
 #include "common/textconsole.h"
 #include "common/system.h"
+#include "engines/engine.h"
 #include "image/png.h"
 
 namespace Host {
@@ -170,8 +175,13 @@ bool Window::saveScreenshot(const Common::Path &path) {
 	SDL_RenderClear(_renderer);
 	SDL_RenderTexture(_renderer, _texture, nullptr, nullptr);
 	SDL_SetRenderLogicalPresentation(_renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
-	SDL_Surface *raw = SDL_RenderReadPixels(_renderer, nullptr);
+	const bool result = savePixels(path);
 	SDL_SetRenderLogicalPresentation(_renderer, _width, _height, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+	return result;
+}
+
+bool Window::savePixels(const Common::Path &path) {
+	SDL_Surface *raw = SDL_RenderReadPixels(_renderer, nullptr);
 	SDL_Surface *shot = raw ? SDL_ConvertSurface(raw, SDL_PIXELFORMAT_XRGB8888) : nullptr;
 	SDL_DestroySurface(raw);
 	if (!shot)
@@ -188,6 +198,66 @@ bool Window::saveScreenshot(const Common::Path &path) {
 void Window::toggleFullscreen() {
 	SDL_SetWindowFullscreen(_window, !(SDL_GetWindowFlags(_window) & SDL_WINDOW_FULLSCREEN));
 	_dirty = true;
+}
+
+// --- Options in the game ----------------------------------------------------
+
+void Window::showOptions() {
+	_optionsWanted = false;
+	if (!_texture)
+		return;
+	g_options.fullscreen = SDL_GetWindowFlags(_window) & SDL_WINDOW_FULLSCREEN;
+	SDL_ShowCursor();
+	Launcher::showOptions(*this);
+	if (g_engine)
+		g_system->getMixer()->stopHandle(_tone);
+	SDL_SetRenderLogicalPresentation(_renderer, _width, _height, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+	if (_mouseInside)
+		SDL_HideCursor();
+	_dirty = true;
+}
+
+void Window::applyOptions() {
+	const bool fullscreen = SDL_GetWindowFlags(_window) & SDL_WINDOW_FULLSCREEN;
+	if (g_options.fullscreen != fullscreen && !inGamingMode())
+		toggleFullscreen();
+	if (_texture)
+		SDL_SetTextureScaleMode(_texture, g_options.smooth ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_PIXELART);
+	if (!g_options.notebook)
+		_notebook.close();
+	const int volume = g_options.volume * Audio::Mixer::kMaxMixerVolume / 100;
+	for (const char *type : { "music_volume", "sfx_volume", "speech_volume" })
+		ConfMan.setInt(type, volume, Common::ConfigManager::kTransientDomain);
+	if (g_engine)
+		g_engine->syncSoundSettings();
+}
+
+void Window::playTone() {
+	if (!g_engine)
+		return;
+	const int rate = 22050, count = rate / 5;
+	int16 *samples = (int16 *)malloc(count * sizeof(int16));
+	for (int i = 0; i < count; i++)
+		samples[i] = (int16)(9000 * SDL_sinf(i * 2 * SDL_PI_F * 660 / rate) * (count - i) / count);
+	byte flags = Audio::FLAG_16BITS;
+#ifdef SCUMM_LITTLE_ENDIAN
+	flags |= Audio::FLAG_LITTLE_ENDIAN;
+#endif
+	Audio::Mixer *mixer = g_system->getMixer();
+	mixer->stopHandle(_tone);
+	mixer->playStream(Audio::Mixer::kSFXSoundType, &_tone, Audio::makeRawStream((byte *)samples, count * sizeof(int16), rate, flags));
+}
+
+void Window::drawBehind() {
+	SDL_SetRenderLogicalPresentation(_renderer, _width, _height, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, 255);
+	SDL_RenderClear(_renderer);
+	SDL_RenderTexture(_renderer, _texture, nullptr, nullptr);
+	SDL_SetRenderLogicalPresentation(_renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+	SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_BLEND);
+	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, 150);
+	SDL_RenderFillRect(_renderer, nullptr);
+	SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE);
 }
 
 int Window::showMessage(const Common::U32String &text, const Common::U32StringArray &buttons) {
@@ -458,6 +528,11 @@ void Window::handle(SDL_Event &event, Common::EventManager &events) {
 		}
 		if (down && readNotebook(event))
 			break;
+		if (event.key.key == SDLK_ESCAPE) {
+			if (down && !event.key.repeat)
+				_optionsWanted = true;
+			break;
+		}
 		out.type = down ? Common::EVENT_KEYDOWN : Common::EVENT_KEYUP;
 		out.kbd.keycode = toKeyCode(event.key.key);
 		out.kbd.flags = toFlags(event.key.mod);
@@ -498,6 +573,10 @@ void Window::handleGamepad(const SDL_Event &event, Common::EventManager &events)
 	case Gamepad::kNotebook:
 		if (down && g_options.notebook)
 			toggleNotebook();
+		return;
+	case Gamepad::kOptions:
+		if (down)
+			_optionsWanted = true;
 		return;
 	case Gamepad::kRightClick:
 		out.type = down ? Common::EVENT_RBUTTONDOWN : Common::EVENT_RBUTTONUP;

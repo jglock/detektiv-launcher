@@ -41,6 +41,7 @@ struct Options {
 	bool smooth = false;         ///< soft instead of sharp pixels
 	bool moreQuestions = false;  ///< TKKG 1: several questions during one visit
 	bool notebook = false;       ///< TKKG 1: what the answers reveal can be read in a notebook
+	char language = 0;           ///< TKKG 1: 'd' or 'e', or 0 to choose with the flags in the game
 	int volume = 75;             ///< loudness in percent
 	bool testPad = false;        ///< the test script plays with a simulated controller
 	bool fast = false;           ///< virtual clock: time passes as fast as the game runs

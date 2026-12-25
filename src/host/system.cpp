@@ -37,6 +37,7 @@
 #include "common/file.h"
 #include "common/fs.h"
 #include "common/printman.h"
+#include "engines/engine.h"
 #include "image/png.h"
 
 namespace Host {
@@ -221,7 +222,28 @@ void System::refresh(bool now) {
 	if (!_window)
 		return;
 	_window->pump(*_eventManager);
+	if (_window->optionsWanted())
+		showOptions();
 	_window->present(_screen, _windowPalette, _cursor, now);
+}
+
+void System::showOptions() {
+	const uint64 begin = realMillis();
+	// The game would never see that the button is released
+	if (_eventManager->getButtonState() & Common::EventManager::LBUTTON) {
+		Common::Event release;
+		release.type = Common::EVENT_LBUTTONUP;
+		release.mouse = _eventManager->getMousePos();
+		_eventManager->pushEvent(release);
+	}
+	PauseToken pause;
+	if (g_engine)
+		pause = g_engine->pauseEngine();
+	_window->present(_screen, _windowPalette, MouseCursor(), true); // without the cursor of the game
+	_window->showOptions();
+	// For the game no time has passed. Sounds go on afterwards, they look at the clock, too.
+	_startTime += realMillis() - begin;
+	pause.clear();
 }
 
 void System::realSleep(uint32 ms) {

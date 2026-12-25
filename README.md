@@ -28,13 +28,15 @@ Ohne den Launcher startet das Spiel so:
 
     build\detektiv-launcher.exe --game "C:\Pfad\zu\TKKG 1.iso"
 
-Der Knopf "Optionen" im Launcher öffnet ein Fenster mit den Reitern "Enhancements", "Grafik", "Audio", "Controls" und "Updates".
+Der Knopf "Optionen" im Launcher öffnet ein Fenster mit den Reitern "Enhancements", "Sprache", "Grafik", "Audio", "Controls" und "Updates". Im laufenden Spiel öffnet und schließt Escape dieselben Optionen, am Controller die Zurück-Taste (Back, View). Das Spiel steht so lange still, und jede Änderung gilt sofort.
+
+Die Sprache lässt sich so mitten im Spiel wechseln, der Spielstand bleibt dabei erhalten. Der nächste Satz kommt in der neuen Sprache. Schilder und Texte im Bild wechseln beim nächsten Öffnen, und in den zwei Szenen mit der Geheimschrift und dem Computer gilt der Wechsel erst nach dem Verlassen. Wer im Launcher schon eine Sprache wählt, überspringt die Seite mit den Flaggen.
 
 Mit "Mehrere Fragen bei einem Besuch stellen" kannst du Personen in TKKG 1 mehrmals befragen, ohne den Ort neu zu besuchen. Ohne den Haken verhält sich das Spiel wie das Original.
 
 Der Notizblock schreibt mit, was die Antworten in TKKG 1 Wichtiges verraten, für jeden Spieler einzeln. Im Spiel öffnet und schließt ihn die Tabulatortaste, am Controller X. Gesammelt wird auch bei abgeschaltetem Notizblock, in `notizen.ini` bei den Spielständen.
 
-Das Spiel lässt sich auch mit einem Controller bedienen: Der linke Stick bewegt den Mauszeiger schnell, der rechte und das Steuerkreuz langsam. Die untere Taste (A), der rechte Trigger und RB klicken, B ist die rechte Maustaste, Y öffnet und schließt eine Tastatur im Bild, X den Notizblock, und Start schaltet das Vollbild um. Im Launcher wählt das Steuerkreuz oder der linke Stick aus.
+Das Spiel lässt sich auch mit einem Controller bedienen: Der linke Stick bewegt den Mauszeiger schnell, der rechte und das Steuerkreuz langsam. Die untere Taste (A), der rechte Trigger und RB klicken, B ist die rechte Maustaste, Y öffnet und schließt eine Tastatur im Bild, X den Notizblock, die Zurück-Taste die Optionen, und Start schaltet das Vollbild um. Im Launcher wählt das Steuerkreuz oder der linke Stick aus.
 
 Lautstärke, Vollbild und ein weiches statt scharfes Bild stellst du in den Optionen ein. F11 oder Alt+Eingabe schaltet das Vollbild auch im Spiel um, auf dem Mac Cmd+F. Spielstände liegen im Benutzerordner unter `AppData\Roaming\Detektiv Launcher` oder in einem Ordner `spielstaende` neben der EXE, falls es ihn gibt, mit `--data ORDNER` woanders. Auf dem Mac ist es `~/Library/Application Support/Detektiv Launcher`, unter Linux `~/.local/share/Detektiv Launcher`. Den Ordner `TKKG Launcher` aus Versionen bis 1.1.0 übernimmt das Programm beim ersten Start. Alle Schalter stehen in `src/main.cpp`.
 
@@ -123,7 +125,7 @@ Der Test spielt TKKG 1 zweimal mit verschiedenen Zufallszahlen durch und verglei
 
 `python tests/durchlauf.py ORDNER --englisch` spielt die englische Fassung. `python tests/wege.py ORDNER` spielt abgelaufene Zeit, falsches Gleis und den zweiten Versuch.
 
-`python tests/mehrfragen.py ORDNER` stellt an jedem Ort mehrere Fragen und prüft, dass die Handlung mit dieser Option gleich bleibt. `python tests/notizen.py ORDNER` prüft den Notizblock und ob jede Notiz erreichbar ist.
+`python tests/mehrfragen.py ORDNER` stellt an jedem Ort mehrere Fragen und prüft, dass die Handlung mit dieser Option gleich bleibt. `python tests/notizen.py ORDNER` prüft den Notizblock und ob jede Notiz erreichbar ist. `python tests/optionen.py ORDNER` wechselt mitten im Spiel Sprache und Optionen und prüft, dass die Handlung gleich bleibt (nach `durchlauf.py`, dessen Ergebnis er vergleicht).
 
 Mit der Umgebungsvariable `TKKG_PROGRAMM` prüfen alle Tests ein anderes Programm, zum Beispiel das entpackte Paket.
 

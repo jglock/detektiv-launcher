@@ -59,6 +59,7 @@ static const char *const kUsage =
 	"--smooth\tsoft instead of sharp pixels\n"
 	"--more-questions\tTKKG 1: several questions during one visit\n"
 	"--notebook\tTKKG 1: a notebook with what the answers reveal\n"
+	"--language d|e\tTKKG 1: German or English, without the page with the flags\n"
 	"--volume N\tloudness from 0 to 100\n"
 	"--log FILE\twrite the log to a file\n"
 	"--engine-data FOLDER\tfolder with fonts and other engine data\n\n"
@@ -130,6 +131,8 @@ static bool parseArguments(const Common::StringArray &args) {
 			g_options.updateUrl = value;
 		} else if (arg == "--pictures") {
 			g_options.picturePath = value;
+		} else if (arg == "--language" && (value == "d" || value == "e")) {
+			g_options.language = value[0];
 		} else if (arg == "--volume") {
 			g_options.volume = CLIP(atoi(value.c_str()), 0, 100);
 		} else if (arg == "--seed") {
