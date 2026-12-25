@@ -168,6 +168,7 @@ static int play() {
 		return 2;
 	}
 
+	Game::g_running = Common::String(game->desc.gameId) == "tkkg2" ? 2 : 1;
 	registerSettings();
 	ConfMan.addGameDomain(game->desc.gameId);
 	ConfMan.setActiveDomain(game->desc.gameId);

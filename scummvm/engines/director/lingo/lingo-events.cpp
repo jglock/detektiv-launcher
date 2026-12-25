@@ -340,12 +340,14 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			// A bit unhinged, but we have a test that proves Director does this,
 			// so we have to do it too.
 			//
-			// mouseEnter and mouseLeave events should also defer to the value of channelId.
+			// mouseEnter and mouseLeave events should also defer to the value of channelId,
+			// and so should mouseWithin, which needs no pressed button since D6.
 			CastMemberID targetCast = _currentMouseDownCastID;
 			if ((event.event == kEventKeyUp) || (event.event == kEventKeyDown))
 				targetCast = _currentKeyDownCastID;
 			if ((event.event == kEventMouseDown) || (event.event == kEventRightMouseDown) ||
-				(event.event == kEventMouseEnter) || (event.event == kEventMouseLeave)) {
+				(event.event == kEventMouseEnter) || (event.event == kEventMouseLeave) ||
+				(event.event == kEventMouseWithin && _vm->getVersion() >= 600)) {
 				if (!event.channelId)
 					return;
 				Sprite *sprite = _score->getSpriteById(event.channelId);
@@ -619,10 +621,16 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 					// Generate event for each behavior, and pass through for all but the last one.
 					// This is to allow multiple behaviors on a single sprite to each have a
 					// chance to handle the event.
+					// A behavior without a handler for the event neither gets it nor stops it,
+					// otherwise a field with any behavior would never receive a key.
+					Common::Array<uint> handlers;
 					for (uint i = 0; i < channel->_scriptInstanceList.size(); i++) {
-						bool passThrough = (i != channel->_scriptInstanceList.size() - 1);
-						queue.push(LingoEvent(event, eventId, kSpriteHandler, passThrough, pos, pointedSpriteId, i));
+						const Datum &instance = channel->_scriptInstanceList[i];
+						if (instance.type == OBJECT && instance.u.obj->getMethod(_lingo->_eventHandlerTypes[event]).type != VOIDSYM)
+							handlers.push_back(i);
 					}
+					for (uint i = 0; i < handlers.size(); i++)
+						queue.push(LingoEvent(event, eventId, kSpriteHandler, i + 1 < handlers.size(), pos, pointedSpriteId, handlers[i]));
 
 					if (event == kEventBeginSprite || event == kEventEndSprite || event == kEventMouseUpOutSide
 							|| event == kEventPrepareFrame) {
@@ -659,7 +667,10 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 		case kEventOpenWindow:  		// D5
 		case kEventCloseWindow:  		// D5
 		case kEventZoomWindow:  		// D5
-			queue.push(LingoEvent(event, eventId, kMovieHandler, false, pos, channelId));
+			// The keyDown handler of a movie does not keep the key from the field that has
+			// the focus: TKKG 2 has one in every movie, also where the player types a name.
+			queue.push(LingoEvent(event, eventId, kMovieHandler,
+				event == kEventKeyDown && channelId && _vm->getVersion() >= 600, pos, channelId));
 			break;
 
 		default:
@@ -948,9 +959,12 @@ Datum Score::createScriptInstance(BehaviorElement *behavior) {
 		return instance;
 
 	// Evaluate the params
+	// Only the evaluation itself may run here: when sendSprite creates the instance,
+	// the calling handler is still on the call stack.
+	const int callDepth = g_lingo->_state->callstack.size();
 	g_lingo->push(behavior->initializerParams);
 	LB::b_value(1);
-	g_lingo->execute();
+	g_lingo->execute(callDepth);
 
 	if (debugChannelSet(5, kDebugLingoExec)) {
 		g_lingo->printStack("  Parsed behavior parameters: ", 0);

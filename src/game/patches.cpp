@@ -32,6 +32,7 @@
 //
 // gMehrFragen: 1 = question asked, 2 = answer finished
 
+#include "game/games.h"
 #include "host/hooks.h"
 #include "host/options.h"
 
@@ -159,6 +160,9 @@ const char *find(const Patch (&patches)[count], const Common::String &movie, int
 namespace Host {
 
 const char *scriptPatch(const Common::String &movie, int type, int id) {
+	// The other games have movies with the same names but other scripts
+	if (Game::g_running != 1)
+		return nullptr;
 	const char *code = find(kMoreQuestions, movie, type, id);
 	if (!code && g_options.moreQuestions)
 		code = find(kDoors, movie, type, id);

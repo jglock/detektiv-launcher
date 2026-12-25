@@ -489,7 +489,8 @@ void Sprite::releaseAutoPuppet(uint32 copyBackMask) {
 		{ kAPLoc,       kSCBStartPoint },
 		{ kAPHeight,    kSCBCastId | kSCBHeight },
 		{ kAPWidth,     kSCBCastId | kSCBWidth },
-		{ kAPMoveable,  kSCBMoveable }
+		{ kAPMoveable,  kSCBMoveable },
+		{ kAPEditable,  kSCBMoveable }
 	};
 
 	for (auto &release : releases)
@@ -686,6 +687,7 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 	const uint32 copyBackMask = _puppetReleased ? static_cast<uint32>(kSCBNoMask) : nextSprite->_copyBackMask;
 	_puppetReleased = false;
 
+	const bool wasEditable = _editable;
 	bool editable = nextSprite->_editable;
 
 	bool immediate = _immediate;
@@ -751,8 +753,8 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 	// Persist the immediate flag
 	_immediate = immediate;
 
-	_editable = editable;
-
+	// Text that Lingo made editable stays so until the score changes the sprite
+	_editable = getAutoPuppet(kAPEditable) ? wasEditable : editable;
 }
 
 

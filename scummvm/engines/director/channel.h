@@ -131,6 +131,7 @@ public:
 	bool _lastTrail;
 
 	int _startFrame;
+	int64 _spanIdx = -1; // score entry of the sprite in the last frame, -1 before the first one
 	int _endFrame;
 	Common::Array<Datum> _scriptInstanceList;
 

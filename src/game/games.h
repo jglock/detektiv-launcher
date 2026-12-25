@@ -28,6 +28,9 @@ struct DirectorGameDescription;
 
 namespace Game {
 
+/** The number of the TKKG game that is running, 0 before it starts. */
+extern int g_running;
+
 /** Finds out which supported game lies in the folder; nullptr if none does. */
 const Director::DirectorGameDescription *identify(const Common::String &path);
 

@@ -514,8 +514,25 @@ void Score::updateCurrentFrame() {
 		// This copies in the frame data and updates _curFrameNumber.
 		loadFrame(nextFrameNumberToLoad, true);
 
-		for (uint ch = 0; ch < _channels.size(); ch++)
-			_channels[ch]->_sprite->releaseAutoPuppet(_currentFrame->_sprites[ch]->_copyBackMask);
+		for (uint ch = 0; ch < _channels.size(); ch++) {
+			Sprite *sprite = _channels[ch]->_sprite;
+			const Sprite *nextSprite = _currentFrame->_sprites[ch];
+
+			// Since D6 what Lingo changed lasts until the sprite ends. The mask does not tell
+			// that: a jump back reads all frames again, so it also has the changes of earlier ones.
+			if (_version < kFileVer600 || !nextSprite->_spriteListIdx)
+				sprite->releaseAutoPuppet(nextSprite->_copyBackMask);
+
+			// The next sprite in the channel starts afresh
+			if (_version >= kFileVer600 && _channels[ch]->_spanIdx != nextSprite->_spriteListIdx) {
+				const bool first = _channels[ch]->_spanIdx < 0;
+				_channels[ch]->_spanIdx = nextSprite->_spriteListIdx;
+				if (!first && !sprite->_puppet && sprite->_autoPuppet) {
+					sprite->_autoPuppet = kAPNone;
+					sprite->_puppetReleased = true;
+				}
+			}
+		}
 
 		// Finally, update the channels and buffer any dirty rectangles.
 		// This will ignore any channel data that is overridden with the puppet flag.

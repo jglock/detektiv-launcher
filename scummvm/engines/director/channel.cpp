@@ -101,6 +101,7 @@ Channel& Channel::operator=(const Channel &channel) {
 	_hideFromStage = channel._hideFromStage;
 
 	_startFrame = channel._startFrame;
+	_spanIdx = channel._spanIdx;
 	_endFrame = channel._endFrame;
 
 	return *this;
@@ -537,6 +538,16 @@ void Channel::setClean(Sprite *nextSprite, bool partial) {
 			_sprite->_scriptId = nextSprite->_scriptId;
 			if (partial && !_sprite->_puppet)
 				_sprite->_puppetReleased = false; // already looks like the score
+
+			// The next sprite may look the same and still have other behaviors
+			if (g_director->getVersion() >= 600 && !_sprite->_puppet && nextSprite->_spriteListIdx &&
+					(_startFrame != nextSprite->_spriteInfo.startFrame || _endFrame != nextSprite->_spriteInfo.endFrame)) {
+				_sprite->_behaviors = nextSprite->_behaviors;
+				_sprite->_spriteInfo = nextSprite->_spriteInfo;
+				_sprite->_spriteListIdx = nextSprite->_spriteListIdx;
+				_startFrame = nextSprite->_spriteInfo.startFrame;
+				_endFrame = nextSprite->_spriteInfo.endFrame;
+			}
 		} else {
 			previousCastId = _sprite->_castId;
 			replaceSprite(nextSprite);

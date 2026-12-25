@@ -42,6 +42,8 @@
 #include "director/channel.h"
 #include "director/cursor.h"
 #include "director/lingo/lingo.h"
+#include "director/lingo/lingo-code.h"
+#include "director/lingo/lingo-codegen.h"
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-the.h"
 #include "director/movie.h"
@@ -89,6 +91,7 @@ static Common::String tkkgState(Movie *movie) {
 //   knopf N              press a button of the simulated controller
 //   optionen NAME LIST   what to do in the options once they are open, like --launcher-input; saves a picture NAME unless it is -
 //   status SUBSTR        wait until the story state contains SUBSTR
+//   lingo CODE           run a line of Lingo, for example to look at a scene out of order
 //   kanaele | bild NAME | frist MS | ende
 // With TKKG_INTERACTIVE set the game stands still at the end of the script until lines are appended.
 static Common::String tkkgCursorName(Channel *ch) {
@@ -156,8 +159,13 @@ static void tkkgPrintChannels(Movie *movie) {
 		Common::Point p;
 		bool hit = tkkgFindPoint(score, i, p);
 		Common::String cur = tkkgCursorName(ch);
-		debug("TKKGKANAL %d '%s' (%d,%d)-(%d,%d) cursor=%s%s%s", i, info ? info->name.c_str() : "", r.left, r.top, r.right, r.bottom,
-			cur.c_str(), ch->_visible ? "" : " unsichtbar", hit ? Common::String::format(" klick=%d,%d", p.x, p.y).c_str() : "");
+		Common::String scripts;
+		for (const auto &behavior : ch->_sprite->_behaviors)
+			scripts += Common::String::format("%s%d", scripts.empty() ? " verhalten=" : ",", behavior.memberID.member);
+		if (!scripts.empty())
+			scripts += Common::String::format(" spanne=%d-%d", ch->_startFrame, ch->_endFrame);
+		debug("TKKGKANAL %d '%s' (%d,%d)-(%d,%d) cursor=%s%s%s%s", i, info ? info->name.c_str() : "", r.left, r.top, r.right, r.bottom,
+			cur.c_str(), ch->_visible ? "" : " unsichtbar", hit ? Common::String::format(" klick=%d,%d", p.x, p.y).c_str() : "", scripts.c_str());
 		if (ch->_sprite->_cast && ch->_sprite->_cast->_type == kCastText) {
 			Graphics::MacWidget *w = ch->_widget;
 			debug("TKKGTEXT %d text='%s' editable=%d widget=%d wEditable=%d aktiv=%d", i, ch->_sprite->_cast->getField(kTheText).asString().c_str(),
@@ -187,7 +195,8 @@ static void feedTkkgInput() {
 	static int stage = 0;
 	static uint32 since = 0, wake = 0, limit = 120000;
 	static uint32 hold = 0, stable = 0;
-	static Common::Point at;
+	static Common::Point at, dragTo;
+	static bool drag = false;
 	static Common::String text;
 	static bool busy = false;
 
@@ -250,7 +259,13 @@ static void feedTkkgInput() {
 			stage = 3;
 		}
 	} else if (stage == 3) { // release
-		if (now >= wake) {
+		if (now >= wake && drag) {
+			drag = false;
+			at = ev.mouse = dragTo;
+			ev.type = Common::EVENT_MOUSEMOVE;
+			send(ev);
+			wake = now + 200;
+		} else if (now >= wake) {
 			ev.type = Common::EVENT_LBUTTONUP;
 			send(ev);
 			wake = now + 100;
@@ -298,7 +313,7 @@ static void feedTkkgInput() {
 		} else if (cmd == "frist") {
 			limit = n;
 			done = true;
-		} else if (cmd == "klick" || cmd == "klicke" || cmd == "halte" || cmd == "zeige") {
+		} else if (cmd == "klick" || cmd == "klicke" || cmd == "halte" || cmd == "zeige" || cmd == "zieh") {
 			Common::Point p;
 			bool ok = n > 0 && n < (int)score->_channels.size();
 			if (ok && (cmd == "klick" || cmd == "halte")) {
@@ -316,6 +331,10 @@ static void feedTkkgInput() {
 				ev.type = Common::EVENT_MOUSEMOVE;
 				send(ev);
 				hold = cmd == "halte" ? atoi(arg2.c_str()) : 120;
+				if (cmd == "zieh") { // drag the sprite until its position is x, y
+					drag = true;
+					dragTo = p + Common::Point(atoi(arg2.c_str()), atoi(tok.nextToken().c_str())) - score->_channels[n]->getPosition();
+				}
 				wake = now + 60;
 				stage = cmd == "zeige" ? 4 : 2;
 			}
@@ -359,6 +378,16 @@ static void feedTkkgInput() {
 					static_cast<Host::System *>(g_system)->refresh(true);
 					window->saveScreenshot(Common::Path(Host::g_options.picturePath, Common::Path::kNativeSeparator).appendComponent(arg + "-fenster.png"));
 				}
+			}
+			done = true;
+		} else if (cmd == "lingo") {
+			const Common::String code = lines[pos].substr(6);
+			ScriptContext *context = g_lingo->_compiler->compileAnonymous(Common::U32String(code));
+			if (context && context->_eventHandlers.contains(kEventGeneric)) {
+				LC::call(context->_eventHandlers[kEventGeneric], 0, false);
+				g_lingo->execute();
+			} else {
+				debug("TKKGFEHLER lingo %s", code.c_str());
 			}
 			done = true;
 		} else if (cmd == "ende") {

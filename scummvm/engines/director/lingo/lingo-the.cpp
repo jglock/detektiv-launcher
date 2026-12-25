@@ -1957,6 +1957,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		break;
 	case kTheEditableText:
 		channel->_sprite->_editable = d.asInt();
+		channel->_sprite->setAutoPuppet(kAPEditable, true);
 		break;
 	case kTheFlipH: // D7
 		sprite->_thickness = (sprite->_thickness & ~kTFlipH) | ((d.asInt() ? kTFlipH : 0));

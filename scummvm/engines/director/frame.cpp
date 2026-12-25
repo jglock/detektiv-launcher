@@ -1273,6 +1273,11 @@ void Frame::readMainChannelsD6(Common::MemoryReadStreamEndian &stream, uint16 of
 			break;
 		case 120+2:
 			_mainChannels.palette.paletteId.member = stream.readSint16();
+			// Detektiv Launcher: some scenes switch to a system palette although the
+			// movie is drawn for its own one. On a true color display Director kept
+			// the right colors there, on an 8 bit one they came out wrong.
+			if (_mainChannels.palette.paletteId.member < 0 && _score->getMovie()->_defaultPalette.member > 0)
+				_mainChannels.palette.paletteId = CastMemberID();
 			if (!g_director->hasPalette(_mainChannels.palette.paletteId))
 				_mainChannels.palette.paletteId = CastMemberID();
 			if (!_mainChannels.palette.paletteId.isNull())

@@ -2396,7 +2396,6 @@ void LB::b_startTimer(int nargs) {
 }
 
 void LB::b_stopEvent(int nargs) {
-	warning("STUB: b_stopEvent");
 	// TEquivalent to the dontPassEvent command used in earlier
 	//versions of Director, this command also applies to sprite scripts.
 	g_lingo->_passEvent = false;
@@ -3460,6 +3459,25 @@ void LB::b_rollOver(int nargs) {
 	g_lingo->push(res);
 }
 
+// A message no behavior of the sprite handles goes on to the movie scripts only.
+// Lingo::getHandler() would also find the handler in a behavior of another sprite
+// and run it without an instance.
+static Symbol getMovieScriptHandler(Movie *movie, const Common::String &name) {
+	for (auto &cast : *movie->getCasts()) {
+		for (auto &it : cast._value->_lingoArchive->scriptContexts[kMovieScript]) {
+			if (it._value->_functionHandlers.contains(name))
+				return it._value->_functionHandlers[name];
+		}
+	}
+	if (LingoArchive *shared = movie->getSharedLingoArch()) {
+		for (auto &it : shared->scriptContexts[kMovieScript]) {
+			if (it._value->_functionHandlers.contains(name))
+				return it._value->_functionHandlers[name];
+		}
+	}
+	return Symbol();
+}
+
 void LB::b_sendAllSprites(int nargs) {
 	bool allowRetVal = g_lingo->pop().asInt() != 0;
 	if (nargs < 1) {
@@ -3504,7 +3522,7 @@ void LB::b_sendAllSprites(int nargs) {
 		}
 
 		if (!anyHandled) {
-			Symbol h = g_lingo->getHandler(msgName);
+			Symbol h = getMovieScriptHandler(movie, msgName);
 			if (h.type != VOIDSYM) {
 				for (int j = (int)extraArgs.size() - 1; j >= 0; j--)
 					g_lingo->push(extraArgs[j]);
@@ -3563,7 +3581,7 @@ void LB::b_sendSprite(int nargs) {
 		}
 
 		if (!handled) {
-			Symbol h = g_lingo->getHandler(msgName);
+			Symbol h = getMovieScriptHandler(movie, msgName);
 			if (h.type != VOIDSYM) {
 				for (int j = (int)extraArgs.size() - 1; j >= 0; j--)
 					g_lingo->push(extraArgs[j]);

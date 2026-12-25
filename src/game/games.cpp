@@ -42,6 +42,14 @@ static const DirectorGameDescription supportedGames[] = {
 			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
 		},
 		GID_GENERIC, 501
+	},
+	{
+		{
+			"tkkg2", "",
+			{ { "TKKG2_95.EX_", 0, "913a935918698c299c30b96b6b696ba2", 1705034 }, AD_LISTEND },
+			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
+		},
+		GID_GENERIC, 602
 	}
 };
 
@@ -58,6 +66,8 @@ bool DirectorEngine::hasFeature(EngineFeature f) const { return false; }
 }
 
 namespace Game {
+
+int g_running = 0;
 
 // Linux shows the names of some CDs in small letters and tells them apart
 static Common::FSNode findFile(const Common::FSNode &dir, const char *name) {
