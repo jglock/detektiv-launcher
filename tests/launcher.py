@@ -1,8 +1,9 @@
 """Prüft den Launcher unsichtbar: CD wählen, Fehler erkennen, Einstellungen merken, Spiel starten.
 
-Aufruf: python tests/launcher.py CD-ABBILD
+Aufruf: python tests/launcher.py CD-ABBILD [ORDNER ODER CD-ABBILD VON TKKG 2]
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -13,6 +14,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZIEL = os.path.join(WURZEL, "laeufe", "launcher-test")
 # Mitte der Knöpfe, erst im Hauptfenster, dann im Fenster der Optionen
 SPIELEN, OPTIONEN = "544,144", "112,386"
+TEIL1, TEIL2 = "72,91", "170,91"
 SPRACHE, GRAFIK, AUDIO, CONTROLS, UPDATES, SCHLIESSEN = "184,38", "268,38", "349,38", "436,38", "530,38", "500,382"
 FRAGEN, NOTIZBLOCK, VOLLBILD, WEICH, LAUT, SUCHEN = "200,96", "200,160", "200,96", "200,160", "306,96", "200,96"
 TASTEN = ["Down", "Down", "Down", "Return"]  # öffnet die Optionen
@@ -27,7 +29,8 @@ def lauf(eingaben, *mehr, **werte):
                            "--engine-data", durchlauf.SCHRIFTEN, "--log", log,
                            "--launcher-input", "|".join(eingaben), *mehr], env=umgebung, timeout=60).returncode
     with open(log, encoding="utf-8", errors="replace") as datei:
-        return ende, "Starting v501 Director game" in datei.read()
+        text = datei.read()
+    return ende, 2 if "Starting v602 Director game" in text else "Starting v501 Director game" in text
 
 
 def einstellungen():
@@ -94,7 +97,7 @@ pruefe("Update-Suche lässt sich abschalten", "suchen=nein" in einstellungen())
 lauf(TASTEN + ["Left", "Down", "Space"])
 pruefe("Update-Suche mit der Tastatur wieder an", "suchen=ja" in einstellungen())
 vorher = einstellungen()
-lauf([FRAGEN, VOLLBILD, WEICH, LAUT, GRAFIK, AUDIO])
+lauf(["300,96", WEICH, LAUT, GRAFIK, AUDIO])
 pruefe("Ohne offene Optionen ändert ein Klick nichts", einstellungen() == vorher)
 pruefe("Bei offenen Optionen startet kein Spiel", lauf([OPTIONEN, SPIELEN], *spiel) == (0, False))
 pruefe("Schließen führt zurück", lauf([OPTIONEN, SCHLIESSEN, SPIELEN], *spiel) == (0, True))
@@ -109,6 +112,18 @@ lauf([OPTIONEN], "--launcher-picture", os.path.join(ZIEL, "steamdeck.png"), Stea
 pruefe("Bilder aller Reiter in " + ZIEL, all(os.path.exists(os.path.join(ZIEL, name + ".png")) for name in [*bilder, "steamdeck"]))
 pruefe("Controller startet das Spiel, B beendet nichts", lauf(["Pad b", "Pad a"], *spiel) == (0, True))
 pruefe("Escape beendet", lauf(["Escape", "Return"], *spiel) == (0, False))
+if len(sys.argv) > 2:
+    zwei = os.path.abspath(sys.argv[2])
+    pruefe("Ohne CD von TKKG 2 startet nichts", lauf([TEIL2, SPIELEN], *spiel) == (0, False))
+    pruefe("Der gewählte Teil wird gemerkt", "spiel=tkkg2" in einstellungen() and lauf([SPIELEN], *spiel) == (0, False))
+    lauf([TEIL1, "=" + zwei, OPTIONEN, "66,128"])  # der erste Reiter der Optionen fehlt, die anderen rücken nach
+    lauf([OPTIONEN, "66,38", "200,128"])
+    teil1, teil2 = (re.search(r"\[%s\][^\[]*" % x, einstellungen())[0] for x in ("tkkg1", "tkkg2"))
+    pruefe("Die CD von TKKG 2 wird erkannt und eigens gemerkt", zwei in teil2 and umlaut in teil1)
+    pruefe("Die Sprache gilt nur für diesen Teil", "sprache=englisch" in teil2 and "sprache=fragen" in teil1)
+    pruefe("Mehrere Fragen gibt es nur bei TKKG 1", "mehrfragen=ja" in teil1 and "mehrfragen" not in teil2)
+    pruefe("TKKG 2 startet beim nächsten Mal sofort", lauf(["Return"], *spiel) == (0, 2))
+    pruefe("Zurück zu TKKG 1 mit der Tastatur", lauf(["Up", "Up", "Return"] + ["Down"] * 2 + ["Return"], *spiel) == (0, True))
 os.remove(umlaut)
 pruefe("Verschwundenes Abbild startet nicht", lauf(["Return", SPIELEN], *spiel) == (0, False))
 os.remove(kaputt)

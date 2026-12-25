@@ -21,6 +21,7 @@
 // object gLevel keeps what has happened in three lists, one for each part.
 
 #define FORBIDDEN_SYMBOL_ALLOW_ALL
+#include "game/games.h"
 #include "game/hints.h"
 
 #include "common/util.h"
@@ -267,6 +268,10 @@ static const char *currentId() {
 	if (!phoned)
 		return "telefon";
 	return key ? "schliessfach" : "portier";
+}
+
+bool hasHints() {
+	return g_running == 1;
 }
 
 const Hint &currentHint() {

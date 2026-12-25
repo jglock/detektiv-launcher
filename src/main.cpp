@@ -60,7 +60,7 @@ static const char *const kUsage =
 	"--borders dark|picture\tfill the sides of a wide screen, with buttons\n"
 	"--more-questions\tTKKG 1: several questions during one visit\n"
 	"--notebook\tTKKG 1: a notebook with what the answers reveal\n"
-	"--language d|e\tTKKG 1: German or English, without the page with the flags\n"
+	"--language d|e\tGerman or English, without the page with the flags\n"
 	"--volume N\tloudness from 0 to 100\n"
 	"--log FILE\twrite the log to a file\n"
 	"--engine-data FOLDER\tfolder with fonts and other engine data\n\n"
@@ -168,7 +168,8 @@ static int play() {
 		return 2;
 	}
 
-	Game::g_running = Common::String(game->desc.gameId) == "tkkg2" ? 2 : 1;
+	if (Game::g_running != 1)
+		g_options.moreQuestions = g_options.notebook = false; // made for the scripts of part 1
 	registerSettings();
 	ConfMan.addGameDomain(game->desc.gameId);
 	ConfMan.setActiveDomain(game->desc.gameId);

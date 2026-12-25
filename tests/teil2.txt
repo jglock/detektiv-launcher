@@ -1,0 +1,167 @@
+# Der Weg durch TKKG 2 nach der Komplettlösung, vom Start bis zum Abspann.
+# Kurzbefehle wie in durchlauf.txt, mehrere in einer Zeile trennt ein Strichpunkt.
+frist 120000; zeit 2000; xy 320 240; film intro_t; ab 8; klick 6
+zeit 300; taste 32; film ausweis; klick 5; zeit 500; tippe TEST; zeit 500; klick 7; film sz01; zeit 1000
+klicke 105; film hme
+# Apotheke
+geh Tim Apotheke; klick 5; frage links; karte
+geh Tim Apotheke; klick 5; frage rechts; karte
+geh Karl Apotheke; klick 5; frage links; karte
+geh Karl Apotheke; klick 5; frage rechts; karte
+geh Gaby Apotheke; klick 5; frage links; karte
+geh Gaby Apotheke; klick 5; frage rechts; karte
+geh Kloesschen Apotheke; klick 5; frage links; karte
+geh Kloesschen Apotheke; klick 5; frage rechts; karte
+# Fabrik mit Tim
+geh Tim Fabrik; klick 15; film sz30s; klick 6; film sz30e1; klick 11; film sz40; klicke 6; film sz45; klick 5; frage links; karte
+geh Tim Fabrik; klick 10; film sz50; klick 11; status S1; klick 10; film sz50p1; klick 5; klick 6; klick 7; klick 8; klick 9; klick 10; klick 12; film sz50t1; klick 5; frage links; karte
+geh Tim Fabrik; klick 10; film sz50; klick 5; frage rechts; karte
+geh Tim Fabrik; klick 15; film sz30s; klick 5; zieh 15 320 240; zieh 14 320 240; zieh 13 320 240; zieh 12 320 240; zieh 11 320 240; status S2; zeit 1000; bild 001; zeit 9000; bild 002
+klick 20; film sz30e1; karte
+geh Karl Fabrik; klick 11; film sz40; klicke 6; film sz45; klick 5; frage links; karte
+geh Karl Fabrik; klick 10; film sz50; klick 5; frage links; karte
+geh Karl Fabrik; klick 10; film sz50; klick 5; frage rechts; karte
+geh Kloesschen Fabrik; klick 11; film sz40; klicke 6; film sz45; klick 5; frage links; karte
+geh Kloesschen Fabrik; klick 10; film sz50; klick 5; frage links; karte
+geh Kloesschen Fabrik; klick 10; film sz50; klick 5; frage rechts; karte
+geh Gaby Fabrik; klick 11; film sz40; klicke 6; film sz45; klick 5; frage links; karte
+geh Gaby Fabrik; klick 10; film sz50; klick 5; frage links; karte
+geh Gaby Fabrik; klick 10; film sz50; klick 5; frage rechts; karte
+# Kiosk
+geh Tim Kiosk; klick 5; frage links; karte
+geh Karl Kiosk; klick 5; frage links; karte
+geh Kloesschen Kiosk; klick 5; frage links; karte
+geh Gaby Kiosk; klick 5; frage links; karte
+geh Tim Kiosk; klick 5; frage rechts; karte
+geh Karl Kiosk; klick 5; frage rechts; karte
+geh Kloesschen Kiosk; klick 5; frage rechts; karte
+geh Gaby Kiosk; klick 5; frage rechts; zeit 1000; karte
+# Burg
+geh Tim Burg; klick 5; frage links; karte
+geh Karl Burg; klick 5; frage rechts; karte
+geh Kloesschen Burg; klick 5; frage links; karte
+geh Gaby Burg; klick 5; frage rechts; bild 003; karte
+# Villa
+geh Tim Villa; klick 10 Finger; frage links; karte
+geh Tim Villa; klick 10; frage rechts; karte
+geh Karl Villa; klick 10; frage links; karte
+geh Karl Villa; klick 10; frage rechts; karte
+geh Gaby Villa; klick 10; frage links; karte
+geh Gaby Villa; klick 10; frage rechts; karte
+geh Tim Villa; klick 15; film sz20; klick 5; frage links; karte
+geh Tim Villa; klick 15; film sz20; klick 5; frage rechts; karte
+geh Karl Villa; klick 15; film sz20; klick 5; frage links; karte
+geh Karl Villa; klick 15; film sz20; klick 5; frage rechts; karte
+geh Gaby Villa; klick 15; film sz20; klick 5; frage links; karte
+geh Gaby Villa; klick 15; film sz20; klick 5; frage rechts; karte
+geh Kloesschen Villa; klick 15; film sz20; klick 5; frage links; karte
+geh Kloesschen Villa; klick 15; film sz20; klick 5; frage rechts; karte
+geh Kloesschen Villa; klick 10; frage rechts; zeit 30000; karte
+geh Kloesschen Villa; klick 10; frage links; film sz25w1; zeit 3000
+klick 5; film sz25t; zeit 1500
+klick 5; zeit 4000; klick 8; zeit 500; klick 6; zeit 8000; bild 004; klick 7; zeit 9000; klick 7; zeit 3000; klick 9; film sz25w1; zeit 3000; karte
+geh Tim Apotheke; zeit 60000
+klick 5; status S3; karte
+geh Kloesschen Villa; klick 10; frage links; film sz25w1; klick 5; film sz25t
+klick 5; status E1; zeit 5000; klick 9; film sz25w1; karte
+geh Kloesschen Zimmer; zeit 20000; bild 005
+klick 5; status E2; karte
+geh Tim Zimmer; klick 5; zeit 5000; karte
+geh Kloesschen Golfplatz; zeit 9000; bild 006
+klick 5; frage links; zeit 15000; bild 007
+klick 5; frage links; karte; zeit 500
+geh Kloesschen Golfplatz; klick 5; frage links; zeit 12000
+klick 5; frage links; karte
+geh Karl Golfplatz; klick 5; frage links; film sz81; klick 5; frage links; karte
+geh Gaby Golfplatz; klick 5; frage links; zeit 14000
+zeit 3000; bild 008; klick 5; frage links; karte
+geh Tim Golfplatz; klick 5; frage links; film sz81; bild 009; klick 5; frage links; zeit 1000; bild 010; zeit 30000; bild 011
+klick 10; film sz02; zeit 5000; zeit 60000
+klick 107; zeit 3000; bild 012; zeit 10000; bild 013
+klick 6; film kiste; zeit 1500; klick 21; film hme; zeit 500
+geh Kloesschen Fabrik; zeit 1000; bild 014; klick 11; zeit 30000; bild 015
+klick 10; zeit 15000; bild 016
+klick 15; film sz45w2; zeit 15000; bild 017
+klick 10; zeit 20000; bild 018
+zeit 30000
+karte; geh Kloesschen Zimmer; zeit 20000; bild 019
+klick 5; status F2; karte
+geh Karl Fabrik; klick 10; film sz50; zeit 25000; bild 020
+klick 11; film sz50r; zeit 9000; bild 021; klick 5; zeit 3000; bild 022
+klick 10; film sz50k2; zeit 2000; klick 5; frage links; karte
+geh Karl Fabrik; klick 11; film sz40k2; klick 10
+klick 14; film sz45k2; zeit 9000; bild 023
+klick 10; zeit 35000; bild 024
+klick 23; zeit 12000; klick 22; zeit 2000; karte
+geh Karl Fabrik; klick 10; film sz50e2; zeit 5000; bild 025
+karte; geh Karl Fabrik; klick 10; film sz50e2; klick 10; zeit 6000; bild 026
+zeit 20000; bild 027
+karte; geh Karl Fabrik; klick 11; film sz40k2; zeit 25000
+karte; geh Tim Apotheke; zeit 45000; bild 028
+karte; geh Karl Villa; klick 15; film sz20k2; zeit 3000; bild 029
+zeit 12000
+klick 15; status F3Tom; zeit 8000; bild 030; karte
+geh Karl Apotheke; zeit 6000; bild 031
+klick 15; status F3Bro; zeit 8000; karte
+geh Tim Villa; klick 15; film sz20t2; zeit 15000; bild 032
+klick 12; film sz20k; zeit 20000; bild 033
+klick 5; zeit 9000; klick 6; zeit 9000; klick 7; zeit 9000; klick 8; zeit 9000; klick 10; film sz20t2; klick 10; film sz20f; zeit 9000; bild 034
+klick 5; zeit 9000; bild 035
+klick 10; film sz20t2; karte
+geh Karl Fabrik; klick 11; film sz40k2; zeit 25000; karte
+geh Karl Fabrik; klick 11; film sz40k2; zeit 25000; karte
+geh Karl Fabrik; klick 11; film sz40k2; zeit 25000; karte
+geh Karl Fabrik; klick 11; film sz40k2; zeit 25000; karte
+geh Karl Fabrik; klick 11; film sz40k2; zeit 25000; karte
+geh Karl Fabrik; klick 11; film sz40k2; zeit 25000; karte
+geh Karl Fabrik; klick 11; film sz40k2; klick 10; klick 15; status F3Clo; zeit 3000; bild 036
+zeit 40000; bild 037
+zeit 40000; bild 038
+klick 5; zeit 8000; klick 10; zeit 9000; bild 039; klick 8; zeit 9000; bild 040
+status F4; zeit 30000
+geh Tim Zimmer; zeit 20000
+klick 5; film sz71; zeit 9000; bild 041
+zeit 15000; bild 042
+klick 26; zeit 1000; bild 043; klick 25; zeit 1000; klick 11; zeit 25000; bild 044
+zeit 20000
+klick 11; zeit 12000; bild 045
+status I1; zeit 30000; bild 046
+klick 25; zeit 500; klick 27; zeit 2000; bild 047; klick 28; zeit 2000; bild 048; klick 30; film sz70t2; zeit 4000; bild 049
+karte; geh Tim Fabrik; klick 11; film sz40t2; zeit 20000
+klick 5; zeit 60000; bild 050
+frage rechts; karte
+geh Gaby Fabrik; klick 11; film sz40g2; zeit 30000; bild 051
+klick 10; zeit 15000
+klick 15; zeit 15000; bild 052
+zeit 25000; bild 053
+klick 20; zeit 9000; bild 054
+zeit 500
+karte; geh Tim Fabrik; klick 11; film sz40t2; zeit 40000; bild 055
+karte; geh Gaby Fabrik; klick 11; film sz40g2; zeit 20000
+karte; geh Gaby Fabrik; klick 11; film sz40g2; zeit 20000
+klick 15; zeit 12000; bild 056
+klick 20; zeit 4000; bild 057
+karte; geh Tim Burg; zeit 60000; bild 058
+karte; geh Kloesschen Villa; zeit 3000; bild 059
+klick 10; zeit 15000; bild 060
+frage links; film sz25w2; zeit 8000; bild 061
+klick 10; film sz25c; zeit 6000; bild 062
+klick 5; zeit 25000; bild 063
+klick 6; zeit 8000; bild 064
+klick 7; zeit 25000; bild 065
+klick 8; film sz25w2; zeit 8000; bild 066
+karte; geh Karl Kiosk; zeit 20000; bild 067
+klick 20; zeit 25000; bild 068
+klick 26; zeit 15000
+karte; geh Kloesschen Golfplatz; zeit 15000; bild 069
+klick 5; zeit 15000; bild 070
+klick 13; zeit 1500; klick 14; zeit 1500; klick 15; zeit 1500; klick 16; zeit 12000; bild 071
+karte; geh Kloesschen Golfplatz; klick 5; zeit 15000; klick 12; zeit 1500; klick 11; zeit 1500; klick 11; zeit 1500; klick 12; zeit 20000; bild 072
+klick 5; zeit 40000; bild 073
+karte; geh Tim Burg; zeit 40000; bild 074
+klick 5; zeit 30000; bild 075
+karte; geh Kloesschen Golfplatz; zeit 25000; bild 076
+klick 5; zeit 15000; klick 12; zeit 1500; klick 11; zeit 1500; klick 11; zeit 1500; klick 12; zeit 60000
+klick 5; film hme; zeit 15000
+klick 28; zeit 45000; klick 5; zeit 14000; klick 20; zeit 4000; klick 22; zeit 20000; klick 6; zeit 9000; klick 10; zeit 3000; klick 10; zeit 3000
+klick 21; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 21; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 11; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 21; zeit 1200; klick 10; zeit 1200; klick 11; zeit 1200; klick 10; zeit 1200; klick 11; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 10; zeit 1200; klick 14; zeit 1200; klick 21; zeit 1200; klick 14; zeit 1200; klick 10; zeit 1200; film sz95; zeit 70000; film sz03; zeit 60000; film outro; ab 39; zeit 1000; bild ende; xy 320 240; zeit 60000

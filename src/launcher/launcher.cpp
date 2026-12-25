@@ -59,6 +59,8 @@ enum Control {
 	kOptions,
 	kNotes,
 	kUpdate,
+	kGame1,
+	kGame2,
 	// The options window, the tabs in the order of kTabNames
 	kTabs,
 	kLastTab = kTabs + 5,
@@ -159,6 +161,12 @@ private:
 	char chosenLanguage() const { return _game ? Game::language() : g_options.language; }
 	void chooseLanguage(char language);
 	void choose(const Common::String &path);
+	/** Shows a game and the CD that was chosen for it. */
+	void selectGame(int number);
+	/** Reads what is remembered for each game on its own. */
+	void loadLanguage();
+	/** The part of the settings that belongs to the game. */
+	Common::String section() const { return Common::String::format("tkkg%d", _number); }
 	void showDialog(bool folder);
 	/** Does what a button says; returns true if the launcher is finished. */
 	bool activate(Control control);
@@ -217,6 +225,8 @@ private:
 	Common::U32String shorten(const Common::U32String &path, int width) const;
 
 	static const Common::Rect kRects[kControls];
+	/** Where a control is; the tabs move together if the first one is missing. */
+	Common::Rect place(Control control) const;
 
 	Host::Window *_game = nullptr; ///< the running game, or nullptr in the launcher
 	View _main;
@@ -240,6 +250,7 @@ private:
 	Host::Gamepad *_gamepad = nullptr;
 	Common::Path _settingsFile;
 	Common::INIFile _settings;
+	int _number = 1;           ///< the game that is shown, 1 for TKKG 1
 	Common::String _path;
 	Game::Status _status = Game::kNothingChosen;
 	Control _focus = kChooseImage;
@@ -256,6 +267,8 @@ const Common::Rect Window::kRects[kControls] = {
 	Common::Rect(24, 368, 200, 404),
 	Common::Rect(424, 368, 656, 404),
 	Common::Rect(424, 18, 656, 50),
+	Common::Rect(24, 76, 120, 106),
+	Common::Rect(122, 76, 218, 106),
 	// The options window
 	Common::Rect(24, 20, 140, 56),
 	Common::Rect(142, 20, 226, 56),
@@ -277,6 +290,13 @@ const Common::Rect Window::kRects[kControls] = {
 	Common::Rect(48, 80, 552, 112),
 	Common::Rect(424, 364, 576, 400)
 };
+
+Common::Rect Window::place(Control control) const {
+	Common::Rect rect = kRects[control];
+	if (control >= kTabs && control <= kLastTab && !usable(kTabs))
+		rect.translate(kRects[kTabs].left - kRects[kTabs + 1].left, 0);
+	return rect;
+}
 
 void View::close() {
 	if (texture)
@@ -390,8 +410,6 @@ void Window::loadSettings() {
 		g_options.moreQuestions = true;
 	if (_settings.getKey("notizblock", "tkkg1", value) && value == "ja")
 		g_options.notebook = true;
-	if (_settings.getKey("sprache", "tkkg1", value))
-		g_options.language = value == "deutsch" ? 'd' : value == "englisch" ? 'e' : 0;
 	if (_settings.getKey("suchen", "updates", value) && value == "nein")
 		_updateCheck = false;
 	if (_settings.getKey("lautstaerke", "ton", value))
@@ -400,12 +418,22 @@ void Window::loadSettings() {
 	_seenVersion = Update::version();
 	if (file.exists() && !_settings.getKey("gesehen", "updates", _seenVersion))
 		_seenVersion.clear();
-	Common::String path = g_options.gamePath;
-	if (path.empty())
-		_settings.getKey("cd", "tkkg1", path);
-	_path = path;
+	if (_settings.getKey("spiel", "start", value) && value == "tkkg2")
+		_number = 2;
+	_path = g_options.gamePath;
+	if (_path.empty())
+		_settings.getKey("cd", section(), _path);
 	_status = Game::open(_path);
+	if (Game::g_running)
+		_number = Game::g_running;
+	loadLanguage();
 	_focus = _status == Game::kPlayable ? kPlay : kChooseImage;
+}
+
+void Window::loadLanguage() {
+	Common::String value;
+	if (_settings.getKey("sprache", section(), value))
+		g_options.language = value == "deutsch" ? 'd' : value == "englisch" ? 'e' : 0;
 }
 
 void Window::saveSettings() {
@@ -413,13 +441,16 @@ void Window::saveSettings() {
 		_game->applyOptions();
 	} else {
 		if (_status == Game::kPlayable)
-			_settings.setKey("cd", "tkkg1", _path);
+			_settings.setKey("cd", section(), _path);
+		_settings.setKey("spiel", "start", section());
 		_settings.setKey("suchen", "updates", _updateCheck ? "ja" : "nein");
 		_settings.setKey("gesehen", "updates", _seenVersion);
 	}
-	_settings.setKey("sprache", "tkkg1", g_options.language == 'd' ? "deutsch" : g_options.language == 'e' ? "englisch" : "fragen");
-	_settings.setKey("mehrfragen", "tkkg1", g_options.moreQuestions ? "ja" : "nein");
-	_settings.setKey("notizblock", "tkkg1", g_options.notebook ? "ja" : "nein");
+	_settings.setKey("sprache", section(), g_options.language == 'd' ? "deutsch" : g_options.language == 'e' ? "englisch" : "fragen");
+	if (_number == 1) {
+		_settings.setKey("mehrfragen", section(), g_options.moreQuestions ? "ja" : "nein");
+		_settings.setKey("notizblock", section(), g_options.notebook ? "ja" : "nein");
+	}
 	_settings.setKey("vollbild", "anzeige", g_options.fullscreen ? "ja" : "nein");
 	_settings.setKey("weich", "anzeige", g_options.smooth ? "ja" : "nein");
 	_settings.setKey("raender", "anzeige", g_options.borders == Host::kNoBorders ? "aus" : g_options.borders == Host::kBordersPicture ? "spielbild" : "dunkel");
@@ -433,10 +464,27 @@ void Window::saveSettings() {
 void Window::choose(const Common::String &path) {
 	_path = path;
 	_status = Game::open(path);
+	if (Game::g_running && Game::g_running != _number) {
+		_number = Game::g_running;
+		g_options.language = 0;
+		loadLanguage();
+	}
 	if (_status == Game::kPlayable) {
 		_focus = kPlay;
 		saveSettings();
 	}
+}
+
+void Window::selectGame(int number) {
+	if (number == _number)
+		return;
+	_number = number;
+	g_options.language = 0;
+	loadLanguage();
+	_path.clear();
+	_settings.getKey("cd", section(), _path);
+	_status = Game::open(_path);
+	saveSettings();
 }
 
 // SDL may call this from another thread, so the answer travels as an event
@@ -478,6 +526,10 @@ bool Window::activate(Control control) {
 	case kChooseImage:
 	case kChooseFolder:
 		showDialog(control == kChooseFolder);
+		break;
+	case kGame1:
+	case kGame2:
+		selectGame(control - kGame1 + 1);
 		break;
 	case kOptions:
 		openOptions();
@@ -571,6 +623,8 @@ bool Window::usable(Control control) const {
 		return _showNotes || !_update->notes().empty();
 	case kPlay:
 		return _status == Game::kPlayable && _update->state() != Update::kLoading;
+	case kTabs + kEnhancements:
+		return _number == 1; // made for the scripts of part 1
 	case kTabs + kUpdates:
 		return !_game && Update::allowed();
 	case kUpdate:
@@ -621,6 +675,8 @@ bool Window::updateChanged() {
 
 void Window::openOptions() {
 	_showOptions = true;
+	if (!usable((Control)(kTabs + _tab)))
+		_tab = kLanguage;
 	_focus = (Control)(kTabs + _tab);
 	_hot = kNoControl;
 	if (Host::inGamingMode())
@@ -710,12 +766,15 @@ void Window::drawInput() {
 		{ "Zurück (Back, View)", "Optionen im Spiel öffnen und schließen" },
 		{ "Start", "Vollbild an und aus" }
 	};
+	const bool comforts = _number == 1; // the notebook and the hints
 	int y = 70;
 	text(*_view->strong, Common::U32String("Controller"), Common::Rect(48, y, 250, y + 24), kText);
 	const bool connected = _gamepad && _gamepad->connected();
 	text(*_view->normal, Common::U32String(connected ? "Verbunden" : "Nicht verbunden"), Common::Rect(256, y, 552, y + 24), connected ? kGood : kDim);
 	y += 25;
 	for (const auto &line : lines) {
+		if (!comforts && (&line == &lines[5] || &line == &lines[6]))
+			continue;
 		text(*_view->normal, Common::U32String(line[0]), Common::Rect(48, y, 250, y + 17), kDim);
 		text(*_view->normal, Common::U32String(line[1]), Common::Rect(256, y, 552, y + 17), kText);
 		y += 17;
@@ -735,6 +794,8 @@ void Window::drawInput() {
 		{ fullscreen, "Vollbild an und aus" }
 	};
 	for (const auto &line : keys) {
+		if (!comforts && (&line == &keys[1] || &line == &keys[2]))
+			continue;
 		text(*_view->normal, Common::U32String(line[0]), Common::Rect(48, y, 250, y + 17), kDim);
 		text(*_view->normal, Common::U32String(line[1]), Common::Rect(256, y, 552, y + 17), kText);
 		y += 17;
@@ -750,7 +811,7 @@ void Window::drawOptions() {
 		const Control control = (Control)(kTabs + i);
 		if (!usable(control))
 			continue;
-		const Common::Rect &rect = kRects[control];
+		const Common::Rect rect = place(control);
 		box(rect, i == _tab ? kCard : _hot == control ? kButtonHot : kHeader);
 		if (i == _tab)
 			box(Common::Rect(rect.left, rect.top, rect.right, rect.top + 3), kMain);
@@ -769,7 +830,9 @@ void Window::drawOptions() {
 	case kLanguage:
 		checkbox(kGerman, chosenLanguage() == 'd', "Deutsch", true);
 		checkbox(kEnglish, chosenLanguage() == 'e', "Englisch", true);
-		if (_game) {
+		if (_game && _number == 2) {
+			text(*_view->normal, Common::U32String("Gilt, sobald du auf der Karte bist."), Common::Rect(48, 184, 552, 206), kDim);
+		} else if (_game) {
 			text(*_view->normal, Common::U32String("Gilt ab dem nächsten Satz. Schilder und Texte im Bild wechseln beim"), Common::Rect(48, 184, 552, 206), kDim);
 			text(*_view->normal, Common::U32String("nächsten Öffnen, in zwei Szenen erst nach dem Verlassen."), Common::Rect(48, 206, 552, 228), kDim);
 		} else {
@@ -784,7 +847,7 @@ void Window::drawOptions() {
 		checkbox(kDarkBorders, g_options.borders == Host::kBordersDark, "Ruhige dunkle Ränder mit Knöpfen", true);
 		checkbox(kPictureBorders, g_options.borders == Host::kBordersPicture, "Unscharfes Spielbild mit Knöpfen", true);
 		checkbox(kNoBorders, g_options.borders == Host::kNoBorders, "Schwarz, ohne Knöpfe", true);
-		text(*_view->normal, Common::U32String("Die Knöpfe öffnen Notizblock, Tipp und Optionen."), Common::Rect(78, 316, 552, 338), kDim);
+		text(*_view->normal, Common::U32String(_number == 1 ? "Die Knöpfe öffnen Notizblock, Tipp und Optionen." : "Die Knöpfe öffnen die Optionen und das Vollbild."), Common::Rect(78, 316, 552, 338), kDim);
 		break;
 	case kAudio:
 		drawVolume();
@@ -955,7 +1018,7 @@ Common::Point Window::toUnits(float x, float y) const {
 Control Window::controlAt(float x, float y) const {
 	const Common::Point point = toUnits(x, y);
 	for (int i = 0; i < kControls; i++) {
-		if (kRects[i].contains(point) && enabled((Control)i))
+		if (place((Control)i).contains(point) && enabled((Control)i))
 			return (Control)i;
 	}
 	return kNoControl;
@@ -1052,9 +1115,19 @@ void Window::draw() {
 		return;
 	}
 
-	box(Common::Rect(24, 92, kWidth - 24, 352), kCard);
-	text(*_view->heading, Common::U32String("TKKG 1: Katjas Geheimnis"), Common::Rect(48, 114, 440, 144), kText);
-	text(*_view->normal, Common::U32String(Game::describe(_status)), Common::Rect(48, 148, 440, 170),
+	box(Common::Rect(24, 106, kWidth - 24, 352), kCard);
+	for (int i = 1; i <= Game::kGameCount; i++) {
+		const Control control = (Control)(kGame1 + i - 1);
+		const Common::Rect &rect = kRects[control];
+		box(rect, i == _number ? kCard : _hot == control ? kButtonHot : kHeader);
+		if (i == _number)
+			box(Common::Rect(rect.left, rect.top, rect.right, rect.top + 3), kMain);
+		if (_keyboard && _focus == control)
+			frame(rect, kFocus);
+		text(*_view->normal, Common::U32String(Common::String::format("TKKG %d", i)), rect, kText, Graphics::kTextAlignCenter);
+	}
+	text(*_view->heading, Common::U32String(Game::title(_number)), Common::Rect(48, 118, 440, 148), kText);
+	text(*_view->normal, Common::U32String(Game::describe(_status)), Common::Rect(48, 150, 440, 172),
 	     _status == Game::kPlayable ? kGood : _status == Game::kNothingChosen ? kDim : kBad);
 	if (!_path.empty())
 		text(*_view->normal, shorten(_path.decode(), kWidth - 96), Common::Rect(48, 194, kWidth - 48, 216), kDim);
@@ -1191,6 +1264,9 @@ bool Window::run() {
 
 void Window::runInGame(Host::Window &game) {
 	_game = &game;
+	_number = Game::g_running;
+	if (!usable((Control)(kTabs + _tab)))
+		_tab = kLanguage;
 	_gamepad = game.gamepad();
 	_main.borrowed = true;
 	_main.window = game.handle();

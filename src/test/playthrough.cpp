@@ -86,6 +86,7 @@ static Common::String tkkgState(Movie *movie) {
 //   klicke N             the same without asking for a cursor
 //   halte N MS           like klick, but keeps the button pressed
 //   zeige N              move the mouse onto channel N
+//   zieh N X Y           drag channel N until its position is X, Y
 //   xy X Y | maus X Y    click / move to a position
 //   tippe TEXT | taste CODE
 //   knopf N              press a button of the simulated controller
@@ -441,7 +442,7 @@ void onFrame(Director::Movie *movie, int frame) {
 	if (g_options.testScript.empty())
 		return;
 	static Common::String lastHint;
-	const Common::String hint = Game::currentHint().id;
+	const Common::String hint = Game::hasHints() ? Game::currentHint().id : "";
 	if (hint != lastHint)
 		debug("TKKGTIPP t=%u %s", g_system->getMillis(true), hint.c_str());
 	lastHint = hint;

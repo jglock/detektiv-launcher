@@ -25,6 +25,7 @@
 
 #include "host/options.h"
 #include "host/window.h"
+#include "game/hints.h"
 #include "game/notes.h"
 #include "launcher/launcher.h"
 
@@ -193,6 +194,7 @@ void Window::drawPicture() {
 		state.english = Game::g_notes.english();
 		state.gamepad = _gamepad && _gamepad->connected();
 		state.notebook = g_options.notebook;
+		state.hints = Game::hasHints();
 		state.fullscreen = !inGamingMode();
 		state.news = Game::g_notes.news() - _readNews;
 		_borders.draw(_renderer, state, _hot, _frame, width, (int)place.y);
@@ -396,6 +398,8 @@ bool Window::clickBeside(const SDL_Event &event) {
 }
 
 void Window::toggleHints() {
+	if (!Game::hasHints())
+		return;
 	if (_hintBox.visible())
 		_hintBox.close();
 	else

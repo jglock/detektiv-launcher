@@ -180,7 +180,7 @@ static void cornersPicture(Graphics::Surface &surface, float x, float y, float s
 
 bool Borders::State::operator==(const State &other) const {
 	return width == other.width && height == other.height && blurred == other.blurred && english == other.english && gamepad == other.gamepad
-		&& notebook == other.notebook && fullscreen == other.fullscreen && news == other.news;
+		&& notebook == other.notebook && hints == other.hints && fullscreen == other.fullscreen && news == other.news;
 }
 
 void Borders::close() {
@@ -205,7 +205,7 @@ void Borders::layOut(const State &state) {
 		return;
 	int next[2] = { 0, 0 };
 	for (int i = 0; i < kButtonCount; i++) {
-		if ((i == kNotebook && !state.notebook) || (i == kFullscreen && !state.fullscreen))
+		if ((i == kNotebook && !state.notebook) || (i == kHints && !state.hints) || (i == kFullscreen && !state.fullscreen))
 			continue;
 		const bool right = i == kOptions || i == kFullscreen;
 		const Place place = { (Button)i, _side / 2, 84.0f + 111 * next[right]++, right };

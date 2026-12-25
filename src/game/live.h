@@ -26,7 +26,7 @@ class Movie;
 
 namespace Game {
 
-// What can change while TKKG 1 is running
+// What can change while a game is running
 
 /** The language of the game: 'd' or 'e', also if a change still has to wait. */
 char language();
@@ -35,11 +35,11 @@ char language();
  * Changes the language. The story does not depend on it, so nothing gets lost.
  * What is being said ends in the old language. Two scenes compare what the
  * player does with texts in one language; there the change waits for the end of
- * the visit.
+ * the visit. TKKG 2 changes only on its map, where it has flags for that too.
  */
 void setLanguage(char language);
 
-/** Called for every frame: passes on the options that the scripts of the game ask for. */
+/** Called for every frame: passes on the options to the scripts of the game. */
 void updateOptions(Director::Movie *movie);
 
 }

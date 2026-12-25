@@ -31,6 +31,8 @@ struct Hint {
 	const char *solution[2];  ///< says what has to be done
 };
 
+/** Whether there are hints for the running game. */
+bool hasHints();
 /** The hint that fits what the player of TKKG 1 has done so far and where he is. */
 const Hint &currentHint();
 

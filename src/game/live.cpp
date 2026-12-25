@@ -19,12 +19,15 @@
 
 #include "game/live.h"
 
+#include "game/games.h"
 #include "game/notes.h"
 #include "host/options.h"
 
 #include "common/debug.h"
 #include "director/director.h"
 #include "director/lingo/lingo.h"
+#include "director/lingo/lingo-code.h"
+#include "director/lingo/lingo-codegen.h"
 #include "director/lingo/lingo-object.h"
 #include "director/movie.h"
 
@@ -87,11 +90,25 @@ static void translate(const Director::Datum &value, char language, Common::Array
 	}
 }
 
+static void runLingo(const Common::String &code) {
+	Director::ScriptContext *context = Director::g_lingo->_compiler->compileAnonymous(Common::U32String(code));
+	if (!context || !context->_eventHandlers.contains(Director::kEventGeneric))
+		return;
+	Director::LC::call(context->_eventHandlers[Director::kEventGeneric], 0, false);
+	Director::g_lingo->execute();
+}
+
 static void change(char language) {
 	g_waiting = 0;
 	Director::Datum symbol = Common::String(language);
 	symbol.type = Director::SYMBOL;
 	globals()["gSprache"] = symbol;
+	if (g_running == 2) {
+		runLingo("setFlagge(gHME)"); // like a click on the flag, but the sentence goes on
+		g_notes.setEnglish(language == 'e');
+		debug("Language: %c", language);
+		return;
+	}
 	Common::Array<void *> seen;
 	for (auto &global : globals())
 		translate(global._value, language, seen);
@@ -103,6 +120,8 @@ static void change(char language) {
 }
 
 static bool mustWait(const Common::String &movie) {
+	if (g_running == 2)
+		return !movie.equalsIgnoreCase("Hme.Dxr") || !globals().contains("gHME") || globals()["gHME"].type != Director::OBJECT;
 	return movie.equalsIgnoreCase("Sz28e3.Dxr")   // the secret writing
 	    || movie.equalsIgnoreCase("Sz22g2.Dxr");  // the lists in the computer
 }
@@ -118,7 +137,7 @@ void setLanguage(char language) {
 		return;
 	if (g_waiting)
 		g_waiting = 0; // back to the language that is still in use
-	else if (mustWait(Director::g_director->getCurrentMovie()->getMacName()))
+	else if (g_running == 2 || mustWait(Director::g_director->getCurrentMovie()->getMacName()))
 		g_waiting = language;
 	else
 		change(language);
@@ -128,6 +147,13 @@ void updateOptions(Director::Movie *movie) {
 	static bool moreQuestions = false;
 	if (g_waiting && !mustWait(movie->getMacName()))
 		change(g_waiting);
+	if (g_running != 1) {
+		// The language was chosen in the options: goes on as if the player had clicked the flag
+		if (Host::g_options.language && movie->getMacName().equalsIgnoreCase("Intro_t.Dxr") && globals().contains("gLevel")
+				&& (!globals().contains("gSprache") || globals()["gSprache"].type != Director::SYMBOL))
+			runLingo(Common::String::format("setSprache(#%c)", Host::g_options.language));
+		return;
+	}
 	const bool wanted = Host::g_options.moreQuestions;
 	if (wanted == moreQuestions && globals().contains("gMehrFragenAn"))
 		return;

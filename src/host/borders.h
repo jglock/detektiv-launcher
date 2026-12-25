@@ -54,6 +54,7 @@ public:
 		bool english = false;
 		bool gamepad = false;     ///< name the buttons of the controller
 		bool notebook = false;    ///< there is a notebook
+		bool hints = false;       ///< there are hints
 		bool fullscreen = false;  ///< the window can change to full screen and back
 		uint news = 0;            ///< number of notes nobody has read yet
 

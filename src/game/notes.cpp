@@ -20,6 +20,7 @@
 #define FORBIDDEN_SYMBOL_ALLOW_ALL
 #include "game/notes.h"
 
+#include "game/games.h"
 #include "host/hooks.h"
 #include "host/options.h"
 
@@ -162,7 +163,7 @@ void followPlayer(Director::Movie *movie) {
 	last = name;
 	Director::DatumHash &globals = Director::g_lingo->_globalvars;
 	Game::g_notes.setEnglish(globals.contains("gSprache") && globals.getVal("gSprache").asString().equalsIgnoreCase("e"));
-	if (!signedIn || !globals.contains("gMember") || !globals.contains("gLevel"))
+	if (Game::g_running != 1 || !signedIn || !globals.contains("gMember") || !globals.contains("gLevel"))
 		return;
 	Director::Datum level = globals.getVal("gLevel");
 	const bool isNew = level.type == Director::OBJECT && level.u.obj->hasProp("mNewMember") && level.u.obj->getProp("mNewMember").asInt() == 1;

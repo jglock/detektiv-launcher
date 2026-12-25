@@ -101,7 +101,12 @@ const Director::DirectorGameDescription *identify(const Common::String &path) {
 	return nullptr;
 }
 
+const char *title(int number) {
+	return number == 2 ? "TKKG 2: Tödliche Schokolade" : "TKKG 1: Katjas Geheimnis";
+}
+
 Status open(const Common::String &path) {
+	g_running = 0;
 	if (path.empty())
 		return kNothingChosen;
 	Host::System *system = static_cast<Host::System *>(g_system);
@@ -114,10 +119,16 @@ Status open(const Common::String &path) {
 		return kNoDiscImage;
 	if (!complete)
 		return kIncomplete;
-	if (identify(path))
-		return kPlayable;
 	const Common::FSNode dir(Common::Path(path, Common::Path::kNativeSeparator));
-	return findFile(dir, "TKKG1_95.EX_").exists() || findFile(dir, "TKKG1_31.EX_").exists() ? kUnknownVersion : kNoGame;
+	for (int i = 1; i <= kGameCount && !g_running; i++) {
+		if (findFile(dir, Common::String::format("TKKG%d_95.EX_", i).c_str()).exists() || findFile(dir, Common::String::format("TKKG%d_31.EX_", i).c_str()).exists())
+			g_running = i;
+	}
+	if (const Director::DirectorGameDescription *game = identify(path)) {
+		g_running = Common::String(game->desc.gameId) == "tkkg2" ? 2 : 1;
+		return kPlayable;
+	}
+	return g_running ? kUnknownVersion : kNoGame;
 }
 
 const char *describe(Status status) {
@@ -127,8 +138,8 @@ const char *describe(Status status) {
 	case kNotFound:       return "Die Datei oder der Ordner ist nicht mehr da.";
 	case kNoDiscImage:    return "Diese Datei ist kein lesbares CD-Abbild.";
 	case kIncomplete:     return "Dieses CD-Abbild ist unvollständig.";
-	case kNoGame:         return "Auf dieser CD ist kein TKKG 1.";
-	case kUnknownVersion: return "Diese Fassung von TKKG 1 wird noch nicht unterstützt.";
+	case kNoGame:         return "Auf dieser CD ist weder TKKG 1 noch TKKG 2.";
+	case kUnknownVersion: return "Diese Fassung des Spiels wird noch nicht unterstützt.";
 	}
 	return "";
 }

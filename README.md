@@ -1,6 +1,6 @@
 # Detektiv Launcher
 
-Inoffizielle, eigenständige Engine für TKKG 1: Katjas Geheimnis. Weitere TKKG-Spiele sollen folgen. Ziel ist ein Programm, das die Spieldaten von der eigenen CD oder ISO liest und die Spiele auf heutigen PCs ohne Zusatzprogramme abspielt.
+Inoffizielle, eigenständige Engine für TKKG 1: Katjas Geheimnis und TKKG 2: Tödliche Schokolade. Weitere TKKG-Spiele sollen folgen. Ziel ist ein Programm, das die Spieldaten von der eigenen CD oder ISO liest und die Spiele auf heutigen PCs ohne Zusatzprogramme abspielt.
 
 Spieldateien sind hier nicht enthalten. Man braucht das Originalspiel.
 
@@ -18,11 +18,13 @@ Danach wählst du im Launcher das Abbild deiner eigenen Spiel-CD aus. "Source co
 
 TKKG 1 läuft auf Deutsch und Englisch vom Start bis zum Abspann in einem eigenen Fenster mit Bild, Ton, Maus und Tastatur. Der automatische Durchlauf verhält sich genau wie in ScummVM.
 
+TKKG 2 läuft ebenfalls auf Deutsch und Englisch vom Start bis zum Abspann, mit Speichern und Laden. Notizblock, Tipps und mehrere Fragen bei einem Besuch gibt es bisher nur in TKKG 1.
+
 Das Programm liest direkt aus dem Abbild der CD, es muss nichts entpackt werden. Es fehlt noch das Drucken.
 
 ## Spielen
 
-Nach dem Start öffnet sich der Launcher. Dort wählst du das Abbild deiner Spiel-CD aus, er merkt es sich. Es gehen ISO-Dateien und vollständige Abbilder wie BIN/CUE, IMG und MDF, dazu ein Ordner oder das CD-Laufwerk.
+Nach dem Start öffnet sich der Launcher. Dort wählst du oben das Spiel und dann das Abbild deiner Spiel-CD aus, er merkt es sich. Es gehen ISO-Dateien und vollständige Abbilder wie BIN/CUE, IMG und MDF, dazu ein Ordner oder das CD-Laufwerk.
 
 Ohne den Launcher startet das Spiel so:
 
@@ -30,7 +32,7 @@ Ohne den Launcher startet das Spiel so:
 
 Der Knopf "Optionen" im Launcher öffnet ein Fenster mit den Reitern "Enhancements", "Sprache", "Grafik", "Audio", "Controls" und "Updates". Im laufenden Spiel öffnet und schließt Escape dieselben Optionen, am Controller die Zurück-Taste (Back, View). Das Spiel steht so lange still, und jede Änderung gilt sofort.
 
-Die Sprache lässt sich so mitten im Spiel wechseln, der Spielstand bleibt dabei erhalten. Der nächste Satz kommt in der neuen Sprache. Schilder und Texte im Bild wechseln beim nächsten Öffnen, und in den zwei Szenen mit der Geheimschrift und dem Computer gilt der Wechsel erst nach dem Verlassen. Wer im Launcher schon eine Sprache wählt, überspringt die Seite mit den Flaggen.
+Die Sprache lässt sich so mitten im Spiel wechseln, der Spielstand bleibt dabei erhalten. Der nächste Satz kommt in der neuen Sprache. Schilder und Texte im Bild wechseln beim nächsten Öffnen, und in den zwei Szenen mit der Geheimschrift und dem Computer gilt der Wechsel erst nach dem Verlassen. Wer im Launcher schon eine Sprache wählt, überspringt die Seite mit den Flaggen. In TKKG 2 gilt ein Wechsel, sobald du auf der Karte bist. Jedes Spiel merkt sich seine eigene Sprache.
 
 Mit "Mehrere Fragen bei einem Besuch stellen" kannst du Personen in TKKG 1 mehrmals befragen, ohne den Ort neu zu besuchen. Ohne den Haken verhält sich das Spiel wie das Original.
 
@@ -133,7 +135,9 @@ Der Test spielt TKKG 1 zweimal mit verschiedenen Zufallszahlen durch und verglei
 
 Mit der Umgebungsvariable `TKKG_PROGRAMM` prüfen alle Tests ein anderes Programm, zum Beispiel das entpackte Paket.
 
-`python tests/launcher.py ABBILD` prüft den Launcher, ohne ein Fenster zu zeigen.
+`make pruefen-teil2 SPIEL="C:/Pfad/zu/TKKG 2"` spielt TKKG 2 nach der Komplettlösung auf Deutsch und Englisch durch und prüft Speichern, Laden und die Sprachwahl.
+
+`python tests/launcher.py ABBILD [TKKG 2]` prüft den Launcher, ohne ein Fenster zu zeigen.
 
 `make pruefen-update` prüft die Updates mit einem nachgebauten GitHub auf dem eigenen PC, auch mit kaputten Paketen und Abbrüchen mittendrin.
 
