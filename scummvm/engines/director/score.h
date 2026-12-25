@@ -118,6 +118,7 @@ public:
 	int getNextLabelNumber(int referenceFrame);
 
 	uint16 getSpriteIDOfActiveWidget();
+	Common::Array<uint16> getDrawOrder() const;
 	uint16 getSpriteIDFromPos(Common::Point pos);
 	uint16 getMouseSpriteIDFromPos(Common::Point pos);
 	uint16 getActiveSpriteIDFromPos(Common::Point pos);

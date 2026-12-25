@@ -363,6 +363,10 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		}
 	} else if (p->alpha) {
 		// Sprite blend does not respect colourization; defaults to matte ink
+		if (wm->_pixelformat.isCLUT8() && p->alpha < 255) {
+			*dst = wm->mixPaletteColors(*dst, src, p->alpha);
+			return;
+		}
 		byte rSrc, gSrc, bSrc;
 		byte rDst, gDst, bDst;
 
@@ -778,6 +782,79 @@ void DirectorPlotData::inkBlitAlpha(const Common::Rect &srcRect, const Graphics:
 	const byte *maskPal = alphaSource ? alphaSource->_picture->_palette : nullptr;
 	int opacity = 255 - alpha;
 
+	// The usual case, an image in its own size, may cover the whole stage in every frame
+	if (bpp == 1 && alphaSource && !alphaIsMask && !transformed && srf->w == alphaRect.width() && srf->h == alphaRect.height()
+			&& alphaSource->_alpha.size() == (uint)(srf->w * srf->h)) {
+		Common::Rect r = destRect;
+		r.clip(dst->getBounds());
+		r.clip(Common::Rect(srcRect.left, srcRect.top, srcRect.left + srf->w, srcRect.top + srf->h));
+		if (r.isEmpty())
+			return;
+		for (int y = r.top; y < r.bottom; y++) {
+			const byte *as = &alphaSource->_alpha[(y - srcRect.top) * srf->w + r.left - srcRect.left];
+			const byte *src = (const byte *)srf->getBasePtr(r.left - srcRect.left, y - srcRect.top);
+			byte *out = (byte *)dst->getBasePtr(r.left, y);
+			for (int n = r.width(); n > 0; n--, as++, src++, out++) {
+				if (!*as)
+					continue;
+				int a = *as * opacity / 255;
+				if (a >= 255)
+					*out = *src;
+				else if (a > 0 && *src != *out)
+					*out = wm->mixPaletteColors(*src, *out, a);
+			}
+		}
+		return;
+	}
+
+	// Everything else that is neither scaled nor rotated, row by row
+	const bool plainAlpha = alphaSource && !alphaIsMask && alphaSource->_alpha.size() == (uint)(maskImage->w * maskImage->h);
+	if (bpp == 1 && !transformed && srf->format.bytesPerPixel == 1 && !plainAlpha
+			&& (!alphaSource || !alphaIsMask || maskImage->format.bytesPerPixel == 1)) {
+		Common::Rect r = destRect;
+		r.clip(dst->getBounds());
+		r.clip(Common::Rect(srcRect.left, srcRect.top, srcRect.left + srf->w, srcRect.top + srf->h));
+		const bool masked = alphaSource && alphaIsMask;
+		const bool matted = !alphaSource && matte;
+		if (masked) { // alphaRect is relative to the image
+			Common::Rect m = alphaRect;
+			m.translate(srcRect.left, srcRect.top);
+			r.clip(m);
+		} else if (matted) {
+			r.clip(Common::Rect(srcRect.left, srcRect.top, srcRect.left + matte->w, srcRect.top + matte->h));
+		}
+		if (r.isEmpty())
+			return;
+		const bool keyed = !alphaSource && ink == kInkTypeBackgndTrans;
+		byte opaque[256];
+		for (int i = 0; i < 256; i++)
+			opaque[i] = (masked ? 255 - (maskPal ? maskPal[i * 3] : 255 - i) : matted && !i ? 0 : 255) * opacity / 255;
+		for (int y = r.top; y < r.bottom; y++) {
+			const int px = r.left - srcRect.left, py = y - srcRect.top;
+			const byte *maskRow = masked ? (const byte *)maskImage->getBasePtr(px - alphaRect.left, py - alphaRect.top)
+				: matted ? (const byte *)matte->getBasePtr(px, py) : nullptr;
+			const byte *in = (const byte *)srf->getBasePtr(px, py);
+			byte *out = (byte *)dst->getBasePtr(r.left, y);
+			for (int x = 0; x < r.width(); x++) {
+				const int a = opaque[maskRow ? maskRow[x] : 255];
+				if (a <= 0)
+					continue;
+				byte src = in[x];
+				if (keyed) {
+					if (src == backColor)
+						continue;
+					if (oneBitImage)
+						src = foreColor;
+				}
+				if (a >= 255)
+					out[x] = src;
+				else if (src != out[x])
+					out[x] = wm->mixPaletteColors(src, out[x], a);
+			}
+		}
+		return;
+	}
+
 	for (int y = destRect.top; y < destRect.bottom; y++) {
 		for (int x = destRect.left; x < destRect.right; x++) {
 			Common::Point p = transformed ? mapPoint(x, y) : Common::Point(x - srcRect.left, y - srcRect.top);
@@ -811,10 +888,14 @@ void DirectorPlotData::inkBlitAlpha(const Common::Rect &srcRect, const Graphics:
 			void *out = dst->getBasePtr(x, y);
 			if (a < 255) {
 				uint32 old = bpp == 1 ? *(byte *)out : bpp == 2 ? *(uint16 *)out : *(uint32 *)out;
-				byte rs, gs, bs, rd, gd, bd;
-				splitColor(wm, src, rs, gs, bs);
-				splitColor(wm, old, rd, gd, bd);
-				src = wm->findBestColor(lerpByte(rd, rs, a, 255), lerpByte(gd, gs, a, 255), lerpByte(bd, bs, a, 255));
+				if (bpp == 1) {
+					src = wm->mixPaletteColors(src, old, a);
+				} else {
+					byte rs, gs, bs, rd, gd, bd;
+					splitColor(wm, src, rs, gs, bs);
+					splitColor(wm, old, rd, gd, bd);
+					src = wm->findBestColor(lerpByte(rd, rs, a, 255), lerpByte(gd, gs, a, 255), lerpByte(bd, bs, a, 255));
+				}
 			}
 			if (bpp == 1)
 				*(byte *)out = src;

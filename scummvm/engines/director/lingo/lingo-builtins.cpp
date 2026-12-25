@@ -84,7 +84,7 @@ static const BuiltinProto builtins[] = {
 	{ "addAt",			LB::b_addAt,		3, 3, 400, HBLTIN_LIST },	//			D4 h
 	{ "addProp",		LB::b_addProp,		3, 3, 400, HBLTIN_LIST },	//			D4 h
 	{ "append",			LB::b_append,		2, 2, 400, HBLTIN_LIST },	//			D4 h
-	{ "count",			LB::b_count,		1, 1, 400, FBLTIN_LIST },	//			D4 f
+	{ "count",			LB::b_count,		1, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "deleteAt",		LB::b_deleteAt,		2, 2, 400, HBLTIN_LIST },	//			D4 h
 	{ "deleteOne",		LB::b_deleteOne,	2, 2, 400, HBLTIN_LIST },	//			D4 h, documented in D5
 	{ "deleteProp",		LB::b_deleteProp,	2, 2, 400, HBLTIN_LIST },	//			D4 h
@@ -96,7 +96,7 @@ static const BuiltinProto builtins[] = {
 	{ "getLast",		LB::b_getLast,		1, 1, 400, FBLTIN_LIST },	//			D4 f
 	{ "getOne",			LB::b_getOne,		2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "getPos",			LB::b_getPos,		2, 2, 400, FBLTIN_LIST },	//			D4 f
-	{ "getProp",		LB::b_getProp,		2, 2, 400, FBLTIN_LIST },	//			D4 f
+	{ "getProp",		LB::b_getProp,		2, 4, 400, FBLTIN_LIST },	//			D4 f
 	{ "getPropAt",		LB::b_getPropAt,	2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "list",			LB::b_list,			-1,0, 400, FBLTIN_LIST },	//			D4 f
 	{ "listP",			LB::b_listP,		1, 1, 400, FBLTIN_LIST },	//			D4 f
@@ -944,7 +944,40 @@ void LB::b_append(int nargs) {
 	list.u.farr->_sorted = false;		// Drop the sorted flag
 }
 
+// Director 7 writes string.char[1..3] as getProp(string, #char, 1, 3)
+static bool chunkTypeOf(const Datum &name, ChunkType &type) {
+	if (name.type != SYMBOL)
+		return false;
+	const char *const names[] = { "char", "word", "item", "line" };
+	const ChunkType types[] = { kChunkChar, kChunkWord, kChunkItem, kChunkLine };
+	for (int i = 0; i < 4; i++) {
+		if (name.u.s->equalsIgnoreCase(names[i])) {
+			type = types[i];
+			return true;
+		}
+	}
+	return false;
+}
+
 void LB::b_count(int nargs) {
+	if (nargs == 2) { // text.line.count is count(text, #line), object.list.count is count(object, #list)
+		Datum name = g_lingo->pop();
+		ChunkType type;
+		if ((g_lingo->peek(0).isVoid() || g_lingo->peek(0).type == STRING || g_lingo->peek(0).isCastRef() || g_lingo->peek(0).isRef()) && chunkTypeOf(name, type)) {
+			if (type == kChunkChar)
+				LB::b_numberofchars(1);
+			else if (type == kChunkWord)
+				LB::b_numberofwords(1);
+			else if (type == kChunkItem)
+				LB::b_numberofitems(1);
+			else
+				LB::b_numberoflines(1);
+			return;
+		}
+		g_lingo->push(name);
+		b_getProp(2);
+	}
+
 	Datum list = g_lingo->pop();
 	Datum result;
 	result.type = INT;
@@ -1238,6 +1271,27 @@ void LB::b_getPos(int nargs) {
 }
 
 void LB::b_getProp(int nargs) {
+	if (nargs > 2) { // Director 7: the last arguments are an index or the ends of a range
+		Datum last = nargs > 3 ? g_lingo->pop() : Datum(0);
+		Datum first = g_lingo->pop();
+		Datum name = g_lingo->pop();
+		Datum from = g_lingo->pop();
+		ChunkType type;
+		if ((from.isVoid() || from.type == STRING || from.isCastRef() || from.isRef()) && chunkTypeOf(name, type)) {
+			if (first.asInt() < 1 || (nargs > 3 && last.asInt() < first.asInt()))
+				g_lingo->push(Datum(Common::String()));
+			else
+				g_lingo->push(LC::chunkRef(type, first.asInt(), last.asInt(), from.isVoid() ? Datum(Common::String()) : from).eval());
+			return;
+		}
+		g_lingo->push(from);
+		g_lingo->push(name);
+		b_getProp(2);
+		g_lingo->push(first);
+		b_getAt(2);
+		return;
+	}
+
 	Datum prop = g_lingo->pop();
 	Datum list = g_lingo->pop();
 

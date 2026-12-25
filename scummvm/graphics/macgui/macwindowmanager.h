@@ -356,6 +356,8 @@ public:
 
 	void passPalette(const byte *palette, uint size);
 	void getPaletteEntry(uint32 color, byte &r, byte &g, byte &b);
+	// palette color closest to the mix of two palette colors, a = opacity of src (1..254)
+	byte mixPaletteColors(byte src, byte old, byte a);
 	uint32 findBestColor(byte cr, byte cg, byte cb);
 	void setDesktopColor(byte, byte, byte);
 
@@ -492,6 +494,7 @@ private:
 
 	Common::Array<ZoomBox *> _zoomBoxes;
 	Graphics::PaletteLookup _paletteLookup;
+	Common::Array<uint32> _mixCache; // results of mixPaletteColors() for the current palette
 	Common::HashMap<uint, uint> _invertColorHash;
 
 	Common::Archive *_dataBundle;

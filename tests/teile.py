@@ -61,6 +61,8 @@ def englisch(weg):
     anfang, uhr, ende = weg.partition("klicke 28; film sz80")
     if NUMMER == "4":
         anfang = re.sub(r"zeit (\d{4,})", lambda m: f"zeit {int(m[1]) * 3 // 2}", anfang)
+    if NUMMER > "4":
+        anfang = anfang.replace("klick 6", "klick 7", 1)
     return (anfang + uhr + ende).replace("ab 8; klick 6", "ab 15")
 
 
@@ -68,6 +70,6 @@ laeufe = {"Deutsch": starte("deutsch", weg), "Englisch": starte("englisch", engl
 for name, lauf in laeufe.items():
     ok, text, fehler = ergebnis(lauf)
     z = zustaende(text)
-    pruefe(f"{name}: vom Start bis zum Abspann, das Spiel beendet sich selbst", ok and z[-1].startswith("movie=SCORE"), fehler, z[-1][:200])
-    pruefe(f"{name}: der Fall ist gelöst", "gPhase=3" in z[-1], z[-1][:200])
+    pruefe(f"{name}: vom Start bis zum Abspann, das Spiel beendet sich selbst", ok and z[-1].upper().startswith("MOVIE=SCORE"), fehler, z[-1][:200])
+    pruefe(f"{name}: der Fall ist gelöst", "gPhase=3" in z[-1] or "mLevel=3" in z[-1] and any("movie=outro" in x.lower() for x in z), z[-1][:200])
 sys.exit(not gut)

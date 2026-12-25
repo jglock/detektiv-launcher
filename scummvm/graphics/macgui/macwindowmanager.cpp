@@ -1536,6 +1536,7 @@ void MacWindowManager::passPalette(const byte *pal, uint size) {
 	_paletteSize = size;
 
 	_paletteLookup.setPalette(pal, size);
+	_mixCache.clear();
 
 	LOOKUPCOLOR(White);
 	LOOKUPCOLOR(Gray80);
@@ -1554,6 +1555,24 @@ uint32 MacWindowManager::findBestColor(byte cr, byte cg, byte cb) {
 		return _pixelformat.RGBToColor(cr, cg, cb);
 
 	return _paletteLookup.findBestColor(cr, cg, cb);
+}
+
+byte MacWindowManager::mixPaletteColors(byte src, byte old, byte a) {
+	// Half-transparent images mix the same few colors in every frame. An entry
+	// holds the three inputs and the result; a is never 0, so 0 marks a free one.
+	if (_mixCache.empty())
+		_mixCache.resize(1 << 16);
+	uint32 key = (uint32)a << 24 | (uint32)src << 16 | (uint32)old << 8;
+	uint32 &entry = _mixCache[(key >> 8 ^ (uint32)a * 0x9E5) & 0xffff];
+	if ((entry & 0xffffff00) != key) {
+		byte c[3];
+		for (int i = 0; i < 3; i++) {
+			int from = _palette[old * 3 + i], to = _palette[src * 3 + i];
+			c[i] = (to * a + from * (255 - a)) / 255;
+		}
+		entry = key | (byte)findBestColor(c[0], c[1], c[2]);
+	}
+	return (byte)entry;
 }
 
 void MacWindowManager::getPaletteEntry(uint32 color, byte& r, byte& g, byte& b) {

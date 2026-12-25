@@ -104,6 +104,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheKeyPressed,		"keyPressed",		false, 500, false },//				D5 p
 	{ kTheKeyUpScript,		"keyUpScript",		false, 400, false },//			D4 p
 	{ kTheLabelList,		"labelList",		false, 300, true },	//		D3 f
+	{ kTheLastChannel,		"lastChannel",		false, 700, false },//							D7 p
 	{ kTheLastClick,		"lastClick",		false, 200, true },	// D2 f
 	{ kTheLastEvent,		"lastEvent",		false, 200, true },	// D2 f
 	{ kTheLastFrame,		"lastFrame",		false, 400, false },//			D4 p
@@ -119,9 +120,11 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheMouseChar,		"mouseChar",		false, 300, true },	//		D3 f
 	{ kTheMouseDown,		"mouseDown",		false, 200, true },	// D2 f
 	{ kTheMouseDownScript,  "mouseDownScript",	false, 200, false },// D2 p
+	{ kTheMilliseconds,		"milliSeconds",		false, 600, true },	//					D6 f
 	{ kTheMouseH,			"mouseH",			false, 200, true },	// D2 f
 	{ kTheMouseItem,		"mouseItem",		false, 300, true },	//		D3 f
 	{ kTheMouseLine,		"mouseLine",		false, 300, true },	//		D3 f
+	{ kTheMouseLoc,			"mouseLoc",			false, 600, true },	//					D6 f
 	{ kTheMouseMember,		"mouseMember",		false, 600, true },	//					D6 f
 	{ kTheMouseUp,			"mouseUp",			false, 200, true },	// D2 f
 	{ kTheMouseUpScript,  	"mouseUpScript",	false, 200, false },// D2 p
@@ -207,6 +210,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 const TheEntityField fields[] = {
 	{ kTheSprite,	"backColor",	kTheBackColor,	200 },// D2 p
 	{ kTheSprite,	"blend",		kTheBlend,		400 },//				D4 p
+	{ kTheSprite,	"blendLevel",	kTheBlendLevel,	700 },//							D7 p
 	{ kTheSprite,	"bottom",		kTheBottom,		200 },// D2 p
 	{ kTheSprite,	"castNum",		kTheCastNum,	200 },// D2 p
 	{ kTheSprite,	"castLibNum",	kTheCastLibNum,	500 },//					D5 p
@@ -227,6 +231,7 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"loc",			kTheLoc,		400 },//				D4 p ???
 	{ kTheSprite,	"locH",			kTheLocH,		200 },// D2 p
 	{ kTheSprite,	"locV",			kTheLocV,		200 },// D2 p
+	{ kTheSprite,	"locZ",			kTheLocZ,		700 },//							D7 p
 	{ kTheSprite,	"member",		kTheMember,		500 },//					D5 p
 	{ kTheSprite,	"memberNum",	kTheMemberNum,	500 },//					D5 p
 	{ kTheSprite,	"moveableSprite",kTheMoveableSprite,400 },//			D4 p
@@ -720,6 +725,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d.type = STRING;
 		d.u.s = score->getLabelList();
 		break;
+	case kTheLastChannel:
+		d = (int)score->_channels.size() - 1;
+		break;
 	case kTheLastClick:
 		d = (int)(_vm->getMacTicks() - movie->_lastClickTime);
 		break;
@@ -884,6 +892,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		else
 			d.u.s = new Common::String();
 		break;
+	case kTheMilliseconds:
+		d = (int)g_system->getMillis();
+		break;
 	case kTheMouseH:
 		d = g_director->getCurrentWindow()->getMousePos().x;
 		break;
@@ -903,6 +914,11 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 			d = ch->getMouseLine(pos.x, pos.y);
 		}
 		break;
+	case kTheMouseLoc: {
+		const Common::Point pos = g_director->getCurrentWindow()->getMousePos();
+		d = Datum(pos);
+		break;
+	}
 	case kTheMouseMember:
 		{
 			Common::Point pos = g_director->getCurrentWindow()->getMousePos();
@@ -1652,6 +1668,9 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		// TODO: Provide proper reverse transform for non-indexed color
 		d = (int)g_director->transformColor(sprite->_backColor);
 		break;
+	case kTheBlendLevel:
+		d = 255 - sprite->_blendAmount;
+		break;
 	case kTheBlend:
 		d = (255 - sprite->_blendAmount) * 100 / 255;
 		break;
@@ -1728,6 +1747,9 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 	case kTheLocH:
 		d = channel->getPosition().x;
 		break;
+	case kTheLocZ:
+		d = channel->_locZ >= 0 ? channel->_locZ : id;
+		break;
 	case kTheLocV:
 		d = channel->getPosition().y;
 		break;
@@ -1784,8 +1806,6 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d.u.farr = new FArray;
 		for (auto &it : channel->_scriptInstanceList)
 			d.u.farr->arr.push_back(it);
-		d.type = PARRAY;
-		d.u.parr = new PArray;
 		break;
 	case kTheScriptNum:
 		if (g_director->getVersion() >= 600) {
@@ -1879,6 +1899,21 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 				// Based on Director in a Nutshell, page 15
 				sprite->setAutoPuppet(kAPBackColor, true);
 			}
+		}
+		break;
+	case kTheBlendLevel:
+		{
+			const int blend = 255 - CLIP(d.asInt(), 0, 255);
+			if (blend != sprite->_blendAmount) {
+				sprite->_blendAmount = blend;
+				channel->setDirty();
+			}
+			if (blend == 255)
+				sprite->_thickness &= ~kTHasBlend;
+			else
+				sprite->_thickness |= kTHasBlend;
+			sprite->setAutoPuppet(kAPBlend, true);
+			sprite->setAutoPuppet(kAPThickness, true);
 		}
 		break;
 	case kTheBlend:
@@ -2058,6 +2093,12 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		// Based on Director in a Nutshell, page 15
 		sprite->setAutoPuppet(kAPLocH, true);
 
+		break;
+	case kTheLocZ:
+		if (channel->_locZ != d.asInt()) {
+			channel->_locZ = d.asInt();
+			channel->setNeedsDraw();
+		}
 		break;
 	case kTheLocV:
 		if (d.asInt() != channel->getPosition().y) {

@@ -59,6 +59,7 @@ public:
 	bool isEmpty();
 	bool isActiveText();
 	CollisionTest isMouseIn(const Common::Point &pos);
+	bool takesMouse();
 	bool isMatteIntersect(Channel *channel);
 	bool isMatteBoxIntersect(Channel *channel);
 	bool isMatteWithin(Channel *channel);
@@ -125,6 +126,7 @@ public:
 
 	// Used in film loops
 	uint _filmLoopFrame;
+	int _locZ = -1; // D7+: place in the drawing order, -1 is the channel number
 
 	Common::Rect _rollOverBbox;
 	Common::Rect _lastRenderedBbox;

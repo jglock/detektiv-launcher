@@ -1468,8 +1468,9 @@ Datum LC::eqDataStrict(Datum d1, Datum d2) {
 		return Datum(*d1.u.s == *d2.u.s ? 1 : 0);
 	}
 	// ARRAYs and PARRAYs will do a pointer check,
-	// not a contents check
-	if (d1.isArray() && d2.isArray()) {
+	// not a contents check. Director 6 looks at the contents: the crate puzzle
+	// of TKKG 5 asks getOne([[13, 14], ...], [x, y]) and could not be won otherwise.
+	if (g_director->getVersion() < 600 && d1.isArray() && d2.isArray()) {
 		return Datum(d1.u.farr == d2.u.farr ? 1 : 0);
 	}
 	if (d1.type == PARRAY && d2.type == PARRAY) {

@@ -527,6 +527,7 @@ void Score::updateCurrentFrame() {
 			if (_version >= kFileVer600 && _channels[ch]->_spanIdx != nextSprite->_spriteListIdx) {
 				const bool first = _channels[ch]->_spanIdx < 0;
 				_channels[ch]->_spanIdx = nextSprite->_spriteListIdx;
+				_channels[ch]->_locZ = -1;
 				if (!first && !sprite->_puppet && sprite->_autoPuppet) {
 					sprite->_autoPuppet = kAPNone;
 					sprite->_puppetReleased = true;
@@ -1689,8 +1690,28 @@ uint16 Score::getSpriteIDOfActiveWidget() {
 	return 0;
 }
 
+// The channels from the back to the front, since D7 the locZ can change that
+Common::Array<uint16> Score::getDrawOrder() const {
+	Common::Array<uint16> order(_channels.size());
+	bool changed = false;
+	for (uint i = 0; i < _channels.size(); i++) {
+		order[i] = i;
+		changed |= _channels[i]->_locZ >= 0;
+	}
+	if (changed) {
+		Common::sort(order.begin(), order.end(), [this](uint16 a, uint16 b) {
+			const int za = _channels[a]->_locZ >= 0 ? _channels[a]->_locZ : a;
+			const int zb = _channels[b]->_locZ >= 0 ? _channels[b]->_locZ : b;
+			return za != zb ? za < zb : a < b;
+		});
+	}
+	return order;
+}
+
 uint16 Score::getSpriteIDFromPos(Common::Point pos) {
-	for (int i = _channels.size() - 1; i >= 0; i--) {
+	const Common::Array<uint16> order = getDrawOrder();
+	for (int n = order.size() - 1; n >= 0; n--) {
+		const uint16 i = order[n];
 		CollisionTest test = _channels[i]->isMouseIn(pos);
 		if (test == kCollisionYes)
 			return i;
@@ -1702,9 +1723,11 @@ uint16 Score::getSpriteIDFromPos(Common::Point pos) {
 }
 
 uint16 Score::getMouseSpriteIDFromPos(Common::Point pos) {
-	for (int i = _channels.size() - 1; i >= 0; i--) {
+	const Common::Array<uint16> order = getDrawOrder();
+	for (int n = order.size() - 1; n >= 0; n--) {
+		const uint16 i = order[n];
 		CollisionTest test = _channels[i]->isMouseIn(pos);
-		if (test == kCollisionYes && _channels[i]->_sprite->respondsToMouse())
+		if (test == kCollisionYes && _channels[i]->takesMouse())
 			return i;
 		else if (test == kCollisionHole)
 			break;
@@ -1714,7 +1737,9 @@ uint16 Score::getMouseSpriteIDFromPos(Common::Point pos) {
 }
 
 uint16 Score::getActiveSpriteIDFromPos(Common::Point pos) {
-	for (int i = _channels.size() - 1; i >= 0; i--) {
+	const Common::Array<uint16> order = getDrawOrder();
+	for (int n = order.size() - 1; n >= 0; n--) {
+		const uint16 i = order[n];
 		CollisionTest test = _channels[i]->isMouseIn(pos);
 		if (test == kCollisionYes && _channels[i]->_sprite->isActive())
 			return i;
@@ -1745,7 +1770,7 @@ Common::Array<Channel *> Score::getSpriteIntersections(const Common::Rect &r) {
 	Common::Array<Channel *> intersections;
 	Common::Array<Channel *> appendix;
 
-	for (uint i = 0; i < _channels.size(); i++) {
+	for (const uint16 i : getDrawOrder()) {
 		if (!_channels[i]->isEmpty() && !r.findIntersectingRect(_channels[i]->getBbox()).isEmpty()) {
 			// Editable text sprites will (more or less) always be rendered in front of other sprites,
 			// regardless of their order in the channel list.

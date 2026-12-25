@@ -2048,7 +2048,9 @@ void Cast::loadCastInfo(Common::SeekableReadStreamEndian &stream, uint16 id) {
 		dumpS = Common::String::format("modifiedBy: '%s', ", ci->modifiedBy.c_str()) + dumpS;
 		// fallthrough
 	case 18:
-		if (castInfo.strings[18].len != 4) {
+		if (!castInfo.strings[18].len) {
+			// Director 7 and later often leave this out
+		} else if (castInfo.strings[18].len != 4) {
 			warning("Cast::loadCastInfo(): BUILDBOT: INCORRECT modifiedTime for castid %d", id);
 			Common::hexdump(castInfo.strings[18].data, castInfo.strings[18].len);
 		} else {
@@ -2057,7 +2059,9 @@ void Cast::loadCastInfo(Common::SeekableReadStreamEndian &stream, uint16 id) {
 		}
 		// fallthrough
 	case 17:
-		if (castInfo.strings[17].len != 4) {
+		if (!castInfo.strings[17].len) {
+			// Director 7 and later often leave this out
+		} else if (castInfo.strings[17].len != 4) {
 			warning("Cast::loadCastInfo(): BUILDBOT: INCORRECT creationTime for castid %d", id);
 			Common::hexdump(castInfo.strings[17].data, castInfo.strings[17].len);
 		} else {
@@ -2279,7 +2283,11 @@ Common::U32String Cast::decodeString(const Common::String &str) {
 		for (uint i = 0; i < str.size(); i++) {
 			if (_macCharsToWin.contains(str[i]))
 				fixedStr += _macCharsToWin[str[i]];
-			else
+			else if (_macCharsToWin.empty() && (byte)str[i] >= 0x80) {
+				// An external cast has no table of its own (TKKG 6, "KP T\x9fr"): the usual mapping
+				Common::String win = Common::U32String(Common::String(str[i]), Common::kMacRoman).encode(Common::kWindows1252);
+				fixedStr += (win.size() == 1 && win[0] != '?') ? win[0] : str[i];
+			} else
 				fixedStr += str[i];
 		}
 	} else {

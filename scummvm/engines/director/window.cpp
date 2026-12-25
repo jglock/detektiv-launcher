@@ -285,7 +285,8 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo) {
 
 		debugC(7, kDebugImages, "Window::render(): drawing channel %d", (int)i);
 
-		if (!chan->_lastTrail) {
+		// a sprite that stays in its place is drawn once
+		if (!chan->_lastTrail && !(chan->_lastRenderedBbox == bbox && !chan->isTrail() && !chan->isVideoDirectToStage())) {
 			renderChannel(chan, chan->_lastRenderedBbox, blitTo, chan == hiliteChannel);
 		}
 		renderChannel(chan, bbox, blitTo, chan == hiliteChannel);

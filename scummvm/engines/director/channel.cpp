@@ -95,6 +95,7 @@ Channel& Channel::operator=(const Channel &channel) {
 	_stopTime = channel._stopTime;
 
 	_filmLoopFrame = channel._filmLoopFrame;
+	_locZ = channel._locZ;
 
 	_visible = channel._visible;
 	_widgetDirty = channel._widgetDirty;
@@ -398,6 +399,34 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 	}
 
 	return kCollisionYes;
+}
+
+// Whether a click here stays with this sprite or goes on to the one below.
+bool Channel::takesMouse() {
+	if (!_sprite->respondsToMouse())
+		return false;
+
+	if (g_director->getVersion() < 600 || _sprite->_moveable || !_cursor.isEmpty() || _scriptInstanceList.empty())
+		return true;
+	if (_sprite->_cast && (_sprite->_cast->_type == kCastButton || _sprite->_cast->_type == kCastMovie))
+		return true;
+
+	// Since D6 a behavior can do things that have nothing to do with the mouse.
+	// Such a picture must not swallow the clicks: in the crate puzzle of TKKG 5
+	// the dog ring, which only fades with "on prepareFrame", covers three of the
+	// four places where the crates have to go.
+	for (auto &it : _scriptInstanceList) {
+		if (it.type != OBJECT)
+			return true;
+		for (const char *name : { "mouseDown", "mouseUp", "mouseEnter", "mouseLeave", "mouseWithin", "mouseUpOutSide", "rightMouseDown", "rightMouseUp" })
+			if (it.u.obj->getMethod(name).type != VOIDSYM)
+				return true;
+	}
+
+	ScriptContext *castScript = _sprite->_movie->getScriptContext(kCastScript, _sprite->_castId);
+	return castScript && (castScript->_eventHandlers.contains(kEventMouseDown) || castScript->_eventHandlers.contains(kEventMouseUp)
+			|| castScript->_eventHandlers.contains(kEventMouseEnter) || castScript->_eventHandlers.contains(kEventMouseWithin)
+			|| castScript->_eventHandlers.contains(kEventMouseLeave));
 }
 
 bool Channel::isMatteIntersect(Channel *channel) {
