@@ -50,6 +50,62 @@ static const DirectorGameDescription supportedGames[] = {
 			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
 		},
 		GID_GENERIC, 602
+	},
+	{
+		{
+			"tkkg3", "",
+			{ { "TKKG3_95.EX_", 0, "c5dcc31f2d26e29c18f87e0524eac70f", 1513532 }, AD_LISTEND },
+			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
+		},
+		GID_GENERIC, 602
+	},
+	{
+		{
+			"tkkg4", "",
+			{ { "TKKG4_95.EX_", 0, "8d61eba98b5da877fe293e97cf0fcadd", 1513570 }, AD_LISTEND },
+			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
+		},
+		GID_GENERIC, 602
+	},
+	{
+		{
+			"tkkg5", "",
+			{ { "TKKG5_32.ex_", 0, "4e86d530315553774f70ad9ad61e0c52", 1597094 }, AD_LISTEND },
+			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
+		},
+		GID_GENERIC, 650
+	},
+	{
+		{
+			"tkkg6", "",
+			{ { "Tkkg6_32.exe", 0, "52239d8b9852067433fbce14928fe650", 1594089 }, AD_LISTEND },
+			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
+		},
+		GID_GENERIC, 650
+	},
+	{
+		{
+			"tkkg7", "",
+			{ { "InData/TKKG 7.exe", 0, "96593e22c401be8551764b51f6f68c62", 1892382 }, AD_LISTEND },
+			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
+		},
+		GID_GENERIC, 702
+	},
+	{
+		{
+			"tkkg8", "",
+			{ { "InData/TKKG 8.exe", 0, "3284e5212dee57129a32ba86367ce816", 2324424 }, AD_LISTEND },
+			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
+		},
+		GID_GENERIC, 800
+	},
+	{
+		{
+			"tkkg9", "",
+			{ { "InData/TKKG 9.exe", 0, "3284e5212dee57129a32ba86367ce816", 2329244 }, AD_LISTEND },
+			Common::EN_ANY, Common::kPlatformWindows, ADGF_NO_FLAGS, ""
+		},
+		GID_GENERIC, 800
 	}
 };
 
@@ -71,6 +127,15 @@ int g_running = 0;
 
 // Linux shows the names of some CDs in small letters and tells them apart
 static Common::FSNode findFile(const Common::FSNode &dir, const char *name) {
+	if (const char *slash = strchr(name, '/')) { // since part 7 the program lies in a folder
+		Common::FSList folders;
+		dir.getChildren(folders, Common::FSNode::kListDirectoriesOnly);
+		for (const Common::FSNode &folder : folders) {
+			if (folder.getName().equalsIgnoreCase(Common::String(name, slash)))
+				return findFile(folder, slash + 1);
+		}
+		return Common::FSNode();
+	}
 	const Common::FSNode file = dir.getChild(name);
 	Common::FSList files;
 	if (file.exists() || !dir.getChildren(files, Common::FSNode::kListFilesOnly))
@@ -102,7 +167,10 @@ const Director::DirectorGameDescription *identify(const Common::String &path) {
 }
 
 const char *title(int number) {
-	return number == 2 ? "TKKG 2: Tödliche Schokolade" : "TKKG 1: Katjas Geheimnis";
+	static const char *const titles[kGameCount] = {
+		"TKKG 1: Katjas Geheimnis", "TKKG 2: Tödliche Schokolade", "TKKG 3", "TKKG 4", "TKKG 5", "TKKG 6", "TKKG 7", "TKKG 8", "TKKG 9"
+	};
+	return titles[number - 1];
 }
 
 Status open(const Common::String &path) {
@@ -121,11 +189,13 @@ Status open(const Common::String &path) {
 		return kIncomplete;
 	const Common::FSNode dir(Common::Path(path, Common::Path::kNativeSeparator));
 	for (int i = 1; i <= kGameCount && !g_running; i++) {
-		if (findFile(dir, Common::String::format("TKKG%d_95.EX_", i).c_str()).exists() || findFile(dir, Common::String::format("TKKG%d_31.EX_", i).c_str()).exists())
-			g_running = i;
+		for (const char *name : { "TKKG%d_95.EX_", "TKKG%d_31.EX_", "TKKG%d_32.EX_", "TKKG%d_32.EXE", "InData/TKKG %d.exe" }) {
+			if (findFile(dir, Common::String::format(name, i).c_str()).exists())
+				g_running = i;
+		}
 	}
 	if (const Director::DirectorGameDescription *game = identify(path)) {
-		g_running = Common::String(game->desc.gameId) == "tkkg2" ? 2 : 1;
+		g_running = atoi(game->desc.gameId + 4);
 		return kPlayable;
 	}
 	return g_running ? kUnknownVersion : kNoGame;
@@ -138,7 +208,7 @@ const char *describe(Status status) {
 	case kNotFound:       return "Die Datei oder der Ordner ist nicht mehr da.";
 	case kNoDiscImage:    return "Diese Datei ist kein lesbares CD-Abbild.";
 	case kIncomplete:     return "Dieses CD-Abbild ist unvollständig.";
-	case kNoGame:         return "Auf dieser CD ist weder TKKG 1 noch TKKG 2.";
+	case kNoGame:         return "Auf dieser CD ist keiner der Teile 1 bis 9 von TKKG.";
 	case kUnknownVersion: return "Diese Fassung des Spiels wird noch nicht unterstützt.";
 	}
 	return "";

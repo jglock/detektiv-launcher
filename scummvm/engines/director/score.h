@@ -153,6 +153,8 @@ public:
 	void createScriptInstances(int frameNum);
 	Datum createScriptInstance(BehaviorElement *behavior);
 
+	void loadFrameSpriteDetails(bool skipLog);
+
 private:
 	bool isWaitingForNextFrame();
 	void updateCurrentFrame();
@@ -169,8 +171,6 @@ private:
 	void writeFrame(Common::SeekableWriteStream *writeStream, Frame frame, uint32 channelSize, uint32 mainChannelSize);
 
 	void seekToMemberInList(int frame);
-
-	void loadFrameSpriteDetails(bool skipLog);
 
 	BehaviorElement loadSpriteBehavior(Common::MemoryReadStreamEndian *stream, bool skipLog);
 	SpriteInfo loadSpriteInfo(int spriteId, bool skipLog);

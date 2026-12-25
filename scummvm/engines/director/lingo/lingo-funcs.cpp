@@ -113,7 +113,25 @@ void Lingo::func_goto(Datum &frame, Datum &movie, bool calledfromgo) {
 
 	// Since the frames are not going to be consecutive, we might run into
 	// an endge case, so better kill behaviors proactively.
+	// The endSprite handlers run at once and in a state of their own. In the state of the
+	// caller, which is about to be frozen, they would end up frozen along with it.
+	const bool freezeState = _freezeState, freezePlay = _freezePlay, playDone = _playDone;
+	LingoState *state = new LingoState;
+	Common::Array<LingoState *> frozen;
+	_freezeState = _freezePlay = _playDone = false;
+	stage->swapLingoState(state, frozen);
+	switchStateFromWindow();
+
 	score->killScriptInstances(score->getNextFrame());
+
+	stage->swapLingoState(state, frozen);
+	delete state;
+	for (LingoState *left : frozen)
+		delete left;
+	switchStateFromWindow();
+	_freezeState = freezeState;
+	_freezePlay = freezePlay;
+	_playDone = playDone;
 }
 
 void Lingo::func_gotoloop() {

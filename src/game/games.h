@@ -44,7 +44,7 @@ enum Status {
 	kUnknownVersion   ///< a TKKG game, but not in a version that was tested
 };
 
-static const int kGameCount = 2;
+static const int kGameCount = 9;
 
 /** The name of a game by its number, in German. */
 const char *title(int number);

@@ -47,6 +47,7 @@
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-the.h"
 #include "director/movie.h"
+#include "director/frame.h"
 #include "director/score.h"
 #include "director/sprite.h"
 #include "director/window.h"
@@ -65,13 +66,18 @@ static Common::String tkkgState(Movie *movie) {
 	}
 	if (g_lingo->_globalvars.contains("gLevel")) {
 		Datum level = g_lingo->_globalvars.getVal("gLevel");
-		const char *const props[] = { "mLevel1", "mLevel2", "mLevel3", "mKiste", "mKisteTop" };
+		const char *const props[] = { "mLevel", "mLevel1", "mLevel2", "mLevel3", "mKiste", "mKisteTop" };
 		if (level.type == OBJECT) {
 			for (const char *name : props) {
 				if (level.u.obj->hasProp(name))
 					state += Common::String::format(" %s=%s", name, level.u.obj->getProp(name).asString().c_str());
 			}
 		}
+	}
+	if (g_lingo->_globalvars.contains("gKiste")) { // parts 3 and later keep the inventory on its own
+		Datum box = g_lingo->_globalvars.getVal("gKiste");
+		if (box.type == OBJECT && box.u.obj->hasProp("mKiste"))
+			state += Common::String::format(" mKiste=%s", box.u.obj->getProp("mKiste").asString().c_str());
 	}
 	return state;
 }
@@ -173,6 +179,40 @@ static void tkkgPrintChannels(Movie *movie) {
 				ch->_sprite->_cast->getField(kTheEditable).asInt(), w != nullptr, w && w->isEditable(), w && g_director->_wm->getActiveWidget() == w);
 		}
 	}
+}
+
+// All labels and scripts of the film with their settings, one line for each change
+static void tkkgPrintScore(Movie *movie) {
+	Score *score = movie->getScore();
+	Frame *now = score->_currentFrame;
+	Common::HashMap<int, Common::String> before;
+	for (uint f = 0; f < score->_scoreCache.size(); f++) {
+		if (!score->_scoreCache[f])
+			continue;
+		if (score->_labels)
+			for (Label *label : *score->_labels)
+				if (label->number == f + 1)
+					debug("TKKGPLAN %s %d == %s", movie->getMacName().c_str(), f + 1, label->name.c_str());
+		// a copy, the frame in use keeps what the scripts have changed
+		score->_currentFrame = new Frame(*score->_scoreCache[f]);
+		score->loadFrameSpriteDetails(true);
+		for (uint i = 0; i < score->_currentFrame->_sprites.size(); i++) {
+			Sprite *sprite = score->_currentFrame->_sprites[i];
+			const Common::Array<BehaviorElement> &list = i ? sprite->_behaviors : score->_currentFrame->_mainChannels.behaviors;
+			Common::String text;
+			for (const auto &behavior : list)
+				text += Common::String::format(" %d/%d%s", behavior.memberID.castLib, behavior.memberID.member, behavior.initializerParams.c_str());
+			if (i && sprite->_castId.member) {
+				CastMemberInfo *info = movie->getCastMemberInfo(sprite->_castId);
+				text = Common::String::format(" '%s'", info ? info->name.c_str() : "") + text;
+			}
+			if (text != before[i] && !text.empty())
+				debug("TKKGPLAN %s %d k%d%s", movie->getMacName().c_str(), f + 1, i, text.c_str());
+			before[i] = text;
+		}
+		delete score->_currentFrame;
+	}
+	score->_currentFrame = now;
 }
 
 // With a window the input takes the same way as that of a real player
@@ -366,6 +406,9 @@ static void feedTkkgInput() {
 		} else if (cmd == "kanaele") {
 			tkkgPrintChannels(movie);
 			debug("TKKGLAGE %s", tkkgState(movie).c_str());
+			done = true;
+		} else if (cmd == "plan") {
+			tkkgPrintScore(movie);
 			done = true;
 		} else if (cmd == "bild") {
 			if (!Host::g_options.picturePath.empty()) {

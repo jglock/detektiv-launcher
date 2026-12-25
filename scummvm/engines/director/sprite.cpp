@@ -379,6 +379,12 @@ bool Sprite::respondsToMouse() {
 					|| castScript->_eventHandlers.contains(kEventMouseUp)))
 		return true;
 
+	// Since D6 a script can also do nothing but follow the mouse
+	if (castScript && g_director->getVersion() >= 600 && (castScript->_eventHandlers.contains(kEventMouseEnter)
+					|| castScript->_eventHandlers.contains(kEventMouseWithin)
+					|| castScript->_eventHandlers.contains(kEventMouseLeave)))
+		return true;
+
 	return false;
 }
 
@@ -662,6 +668,12 @@ void Sprite::setPuppet(bool puppet) {
 	if (_puppet != puppet)
 		_puppetReleased = !puppet;
 	_puppet = puppet;
+
+	// "puppetSprite n, FALSE" also gives back what Lingo changed without puppetSprite
+	if (!puppet && _autoPuppet) {
+		_autoPuppet = kAPNone;
+		_puppetReleased = true;
+	}
 }
 
 void Sprite::replaceFrom(Sprite *nextSprite) {

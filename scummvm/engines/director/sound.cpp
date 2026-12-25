@@ -763,11 +763,13 @@ void DirectorSound::processCuePoints() {
 		const SoundID &lastPlayedSound = channel->lastPlayedSound;
 		if (lastPlayedSound.type == kSoundCast) {
 			CastMemberID memberID(lastPlayedSound.u.cast.member, lastPlayedSound.u.cast.castLib);
-			SoundCastMember *soundCast = (SoundCastMember *)_window->getCurrentMovie()->getCastMember(memberID);
+			// After a movie change the same number can belong to a member that is not a sound
+			CastMember *member = _window->getCurrentMovie()->getCastMember(memberID);
 
-			if (!soundCast)
+			if (!member || member->_type != kCastSound)
 				continue;
 
+			SoundCastMember *soundCast = (SoundCastMember *)member;
 			if (soundCast->_cuePoints.empty())
 				continue;
 
