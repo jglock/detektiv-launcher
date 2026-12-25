@@ -434,6 +434,13 @@ static void feedTkkgInput() {
 				debug("TKKGFEHLER lingo %s", code.c_str());
 			}
 			done = true;
+		} else if (cmd == "bis") { // wait until a Lingo expression is true
+			ScriptContext *context = g_lingo->_compiler->compileAnonymous(Common::U32String("set gTkkgBis to (" + lines[pos].substr(4) + ")"));
+			if (context && context->_eventHandlers.contains(kEventGeneric)) {
+				LC::call(context->_eventHandlers[kEventGeneric], 0, false);
+				g_lingo->execute();
+				done = g_lingo->_globalvars.contains("gTkkgBis") && g_lingo->_globalvars["gTkkgBis"].asInt() != 0;
+			}
 		} else if (cmd == "ende") {
 			ev.type = Common::EVENT_QUIT;
 			send(ev);
