@@ -27,6 +27,7 @@
 #include "host/options.h"
 #include "host/system.h"
 #include "host/window.h"
+#include "host/windowsize.h"
 #include "game/games.h"
 #include "launcher/launcher.h"
 #include "launcher/update.h"
@@ -58,6 +59,8 @@ static const char *const kUsage =
 	"--fullscreen\tstart in full screen mode\n"
 	"--smooth\tsoft instead of sharp pixels\n"
 	"--borders dark|picture\tfill the sides of a wide screen, with buttons\n"
+	"--window-size auto|largest|HEIGHT\theight of the picture in pixels\n"
+	"--test-screen WxH[@SCALE]\tpretend to have this screen, for tests\n"
 	"--more-questions\tseveral questions during one visit\n"
 	"--notebook\ta notebook with what the answers reveal\n"
 	"--language d|e\tGerman or English, without the page with the flags\n"
@@ -77,6 +80,7 @@ static const char *const kUsage =
 	"--headless\tno window and no sound";
 
 static bool parseArguments(const Common::StringArray &args) {
+	bool hasSize = false;
 	for (uint i = 1; i < args.size(); i++) {
 		const Common::String &arg = args[i];
 		if (arg == "--smooth") {
@@ -136,6 +140,11 @@ static bool parseArguments(const Common::StringArray &args) {
 			g_options.language = value[0];
 		} else if (arg == "--borders" && (value == "dark" || value == "picture")) {
 			g_options.borders = value == "dark" ? Host::kBordersDark : Host::kBordersPicture;
+		} else if (arg == "--window-size" && (value == "auto" || value == "largest" || atoi(value.c_str()) >= 240)) {
+			g_options.windowSize = value == "auto" ? Host::kSizeAutomatic : value == "largest" ? Host::kSizeLargest : atoi(value.c_str());
+			hasSize = true;
+		} else if (arg == "--test-screen") {
+			g_options.testScreen = value;
 		} else if (arg == "--volume") {
 			g_options.volume = CLIP(atoi(value.c_str()), 0, 100);
 		} else if (arg == "--seed") {
@@ -145,6 +154,9 @@ static bool parseArguments(const Common::StringArray &args) {
 			return false;
 		}
 	}
+	// The pictures of the tests should not depend on the screen
+	if (!hasSize && !g_options.testScript.empty() && g_options.testScreen.empty())
+		g_options.windowSize = 480;
 	return true;
 }
 

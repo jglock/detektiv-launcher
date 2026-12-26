@@ -138,4 +138,12 @@ breiten = [struct.unpack(">II", bild(lauf, x)[16:24]) for x in ("ohne", "dunkel"
 pruefe("Die Option wirkt im laufenden Spiel", ok and breiten == [(640, 480), (853, 480), (853, 480), (640, 480)], *fehler, breiten)
 with open(os.path.join(lauf[0], "spielstand", "einstellungen.ini"), encoding="utf-8") as f:
     pruefe("und wird gemerkt", "raender=aus" in f.read())
+
+# Die Fenstergröße gilt nach dem Schließen der Optionen und bleibt auf dem Bildschirm
+groesse = anfang + ["bild auto", "optionen - 268,38|472,128|472,128|472,128|500,382", "taste 27", "zeit 300", "bild fest",
+                    "optionen gross 268,38" + "|472,128" * 15, "taste 27", "zeit 300", "bild groesste", "ende"]
+lauf = starte("groesse", groesse, "--borders", "dark", "--test-screen", "1366x768")
+ok, text, fehler = ergebnis(lauf)
+groessen = [struct.unpack(">II", bild(lauf, x)[16:24]) for x in ("auto", "fest", "groesste")]
+pruefe("Die Fenstergröße ändert sich im laufenden Spiel", ok and groessen == [(1066, 600), (1216, 684), (1216, 684)], *fehler, groessen)
 sys.exit(0 if gut else 1)

@@ -41,10 +41,10 @@ def einstellungen():
         return ""
 
 
-def pruefe(name, gut):
+def pruefe(name, gut, *mehr):
     global fehler
     fehler += not gut
-    print("GUT   " if gut else "FEHLER", name)
+    print("GUT   " if gut else "FEHLER", name, *([] if gut else mehr))
 
 
 abbild = os.path.abspath(sys.argv[1])
@@ -96,6 +96,33 @@ lauf([OPTIONEN, UPDATES, SUCHEN])
 pruefe("Update-Suche lässt sich abschalten", "suchen=nein" in einstellungen())
 lauf(TASTEN + ["Left", "Down", "Space"])
 pruefe("Update-Suche mit der Tastatur wieder an", "suchen=ja" in einstellungen())
+KLEINER, GROESSER = "186,128", "472,128"
+
+
+def fenster(bildschirm, *eingaben):
+    """Größe des Spielfensters, wenn das Spiel auf diesem Bildschirm startet"""
+    lauf([OPTIONEN, GRAFIK, *eingaben, SCHLIESSEN, SPIELEN], *spiel, "--test-screen", bildschirm)
+    with open(os.path.join(ZIEL, "log.txt"), encoding="utf-8", errors="replace") as datei:
+        treffer = re.search(r"Window: (\d+) x (\d+)", datei.read())
+    return treffer and (int(treffer[1]), int(treffer[2]))
+
+
+# Bildschirm: automatische und größte Höhe. Taskleiste und Titelzeile gehen ab, mit der Skalierung mehr.
+for bildschirm, automatisch, groesste in (("1920x1080", 960, 996), ("1366x768", 600, 684), ("1280x800@1.25", 600, 696), ("2560x1600@1.5", 1440, 1476),
+                                          ("2560x1440", 1200, 1356), ("3840x2160@1.5", 1920, 2040), ("3440x1440", 1200, 1356), ("1080x1920", 600, 792)):
+    breite = int(bildschirm.split("x")[0]) - 20
+    erwartet = [(max(h * 4 // 3, min(breite, h * 16 // 9)), h) for h in (automatisch, groesste)]
+    gefunden = [fenster(bildschirm, *[KLEINER] * 15), fenster(bildschirm, *[GROESSER] * 15)]
+    pruefe(f"Passende Fenstergrößen auf {bildschirm}", gefunden == erwartet, gefunden, erwartet)
+fenster("1920x1080", *[KLEINER] * 15)
+pruefe("Automatische Größe wird gemerkt", "fenster=automatisch" in einstellungen())
+pruefe("Feste Größe", fenster("1920x1080", *[GROESSER] * 3) == (1280, 720) and "fenster=720" in einstellungen())
+pruefe("Zu groß für einen kleineren Bildschirm", fenster("1024x768") == (1004, 684) and "fenster=720" in einstellungen())
+pruefe("Von dort geht es mit den Größen weiter, die passen", fenster("1024x768", KLEINER)[1] == 600)
+pruefe("Mit der Tastatur", lauf(TASTEN + ["Right", "Right", "Down", "Down", "Down", "Space"], "--test-screen", "1920x1080") and "fenster=720" in einstellungen())
+lauf([OPTIONEN, GRAFIK, VOLLBILD, GROESSER], "--test-screen", "2560x1600", "--launcher-picture", os.path.join(ZIEL, "vollbild.png"))
+pruefe("Im Vollbild gibt es keine Fenstergröße", "fenster=720" in einstellungen())
+lauf([OPTIONEN, GRAFIK, VOLLBILD, *[KLEINER] * 15])
 vorher = einstellungen()
 lauf(["300,220", WEICH, "306,220", GRAFIK, AUDIO])
 pruefe("Ohne offene Optionen ändert ein Klick nichts", einstellungen() == vorher)

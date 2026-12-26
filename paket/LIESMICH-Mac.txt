@@ -34,6 +34,8 @@ Sonst kann er dein Abbild nicht lesen.
 Im Spiel
 --------
 Cmd+F wechselt zwischen Fenster und Vollbild.
+Die Fenstergröße stellst du unter Optionen, Grafik ein. Zur Auswahl stehen nur Größen,
+die auf deinen Bildschirm passen. Das Vollbild nutzt immer dessen volle Auflösung.
 Escape öffnet und schließt die Optionen. Das Spiel steht so lange still, und jede
 Änderung gilt sofort, auch die Sprache.
 Die Tabulatortaste öffnet und schließt den Notizblock, wenn du ihn im Launcher

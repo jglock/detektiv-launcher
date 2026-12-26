@@ -32,6 +32,7 @@
 #include "host/gamepad.h"
 #include "host/options.h"
 #include "host/window.h"
+#include "host/windowsize.h"
 
 #include "common/file.h"
 #include "common/formats/ini-file.h"
@@ -70,6 +71,8 @@ enum Control {
 	kQuestions,
 	kNotebook,
 	kFullscreen,
+	kSmaller,
+	kLarger,
 	kSmooth,
 	kDarkBorders,
 	kPictureBorders,
@@ -197,6 +200,7 @@ private:
 	void switchTab(int step);
 	void drawOptions();
 	void drawVolume();
+	void drawSize();
 	void drawInput();
 	void openNotes();
 	void closeNotes();
@@ -227,6 +231,8 @@ private:
 	static const Common::Rect kRects[kControls];
 	/** Where a control is; the tabs move together if the first one is missing. */
 	Common::Rect place(Control control) const;
+	/** The sizes for the screen on which the window is. */
+	Host::WindowSizes sizes() const;
 
 	Host::Window *_game = nullptr; ///< the running game, or nullptr in the launcher
 	View _main;
@@ -234,6 +240,7 @@ private:
 	View *_view = &_main;     ///< the window that takes input and is drawn to
 	Common::Point _origin;    ///< where the options are inside the launcher
 	bool _showOptions = false;
+	bool _sizeChanged = false; ///< another size of the window was chosen
 	int _tab = kEnhancements;
 	Uint32 _chosenEvent = 0;
 	Uint32 _testEndEvent = 0;
@@ -290,6 +297,8 @@ const Common::Rect Window::kRects[kControls] = {
 	Common::Rect(48, 80, 552, 112),
 	Common::Rect(48, 144, 552, 176),
 	Common::Rect(48, 80, 552, 112),
+	Common::Rect(170, 114, 202, 142),
+	Common::Rect(456, 114, 488, 142),
 	Common::Rect(48, 144, 552, 176),
 	Common::Rect(48, 230, 552, 258),
 	Common::Rect(48, 258, 552, 286),
@@ -298,6 +307,10 @@ const Common::Rect Window::kRects[kControls] = {
 	Common::Rect(48, 80, 552, 112),
 	Common::Rect(424, 364, 576, 400)
 };
+
+Host::WindowSizes Window::sizes() const {
+	return Host::WindowSizes(SDL_GetDisplayForWindow(_main.window));
+}
 
 Common::Rect Window::place(Control control) const {
 	Common::Rect rect = kRects[control];
@@ -408,6 +421,8 @@ void Window::loadSettings() {
 	Common::String value;
 	if (_settings.getKey("vollbild", "anzeige", value) && value == "ja")
 		g_options.fullscreen = true;
+	if (_settings.getKey("fenster", "anzeige", value))
+		g_options.windowSize = value == "groesste" ? Host::kSizeLargest : MAX(0, atoi(value.c_str()));
 	if (_settings.getKey("weich", "anzeige", value) && value == "ja")
 		g_options.smooth = true;
 	if (_settings.getKey("raender", "anzeige", value))
@@ -459,6 +474,8 @@ void Window::saveSettings() {
 	_settings.setKey("mehrfragen", "tkkg1", g_options.moreQuestions ? "ja" : "nein");
 	_settings.setKey("notizblock", "tkkg1", g_options.notebook ? "ja" : "nein");
 	_settings.setKey("vollbild", "anzeige", g_options.fullscreen ? "ja" : "nein");
+	_settings.setKey("fenster", "anzeige", g_options.windowSize == Host::kSizeAutomatic ? "automatisch"
+	                 : g_options.windowSize == Host::kSizeLargest ? "groesste" : Common::String::format("%d", g_options.windowSize));
 	_settings.setKey("weich", "anzeige", g_options.smooth ? "ja" : "nein");
 	_settings.setKey("raender", "anzeige", g_options.borders == Host::kNoBorders ? "aus" : g_options.borders == Host::kBordersPicture ? "spielbild" : "dunkel");
 	_settings.setKey("lautstaerke", "ton", Common::String::format("%d", g_options.volume));
@@ -559,6 +576,12 @@ bool Window::activate(Control control) {
 		g_options.fullscreen = !g_options.fullscreen;
 		saveSettings();
 		break;
+	case kSmaller:
+	case kLarger:
+		g_options.windowSize = sizes().next(g_options.windowSize, control == kLarger ? 1 : -1);
+		_sizeChanged = true;
+		saveSettings();
+		break;
 	case kSmooth:
 		g_options.smooth = !g_options.smooth;
 		saveSettings();
@@ -607,6 +630,9 @@ bool Window::enabled(Control control) const {
 		return _tab == kLanguage;
 	case kAskLanguage:
 		return _tab == kLanguage && !_game;
+	case kSmaller:
+	case kLarger:
+		return _tab == kGraphics && usable(control);
 	case kFullscreen:
 	case kSmooth:
 	case kDarkBorders:
@@ -628,6 +654,9 @@ bool Window::usable(Control control) const {
 		return _showNotes || !_update->notes().empty();
 	case kPlay:
 		return _status == Game::kPlayable && _update->state() != Update::kLoading;
+	case kSmaller:
+	case kLarger:
+		return !g_options.fullscreen && !Host::inGamingMode() && sizes().next(g_options.windowSize, control == kLarger ? 1 : -1) != sizes().next(g_options.windowSize, 0);
 	case kTabs + kUpdates:
 		return !_game && Update::allowed();
 	case kUpdate:
@@ -757,6 +786,20 @@ void Window::drawVolume() {
 	     Common::Rect(volume.right + 14, volume.top, 552, volume.bottom), kDim, Graphics::kTextAlignRight);
 }
 
+void Window::drawSize() {
+	const Common::Rect &smaller = kRects[kSmaller], &larger = kRects[kLarger];
+	const bool whole = g_options.fullscreen || Host::inGamingMode();
+	text(*_view->normal, Common::U32String(whole ? "Auflösung" : "Fenstergröße"), Common::Rect(48, smaller.top, smaller.left, smaller.bottom), kText);
+	if (whole) {
+		text(*_view->normal, Common::U32String(sizes().screen() + ", wie dein Bildschirm"), Common::Rect(smaller.left, smaller.top, 552, smaller.bottom), kDim);
+		return;
+	}
+	button(kSmaller, "-");
+	button(kLarger, "+");
+	text(*_view->normal, Common::U32String(sizes().describe(g_options.windowSize, g_options.borders != Host::kNoBorders)),
+	     Common::Rect(smaller.right, smaller.top, larger.left, larger.bottom), kText, Graphics::kTextAlignCenter);
+}
+
 void Window::drawInput() {
 	static const char *const lines[][2] = {
 		{ "Linker Stick", "Mauszeiger schnell bewegen" },
@@ -839,13 +882,14 @@ void Window::drawOptions() {
 		break;
 	case kGraphics:
 		checkbox(kFullscreen, g_options.fullscreen, "Vollbild");
+		drawSize();
 		checkbox(kSmooth, g_options.smooth, "Weiches Bild");
 		text(*_view->normal, Common::U32String("Glättet die Bildpunkte beim Vergrößern."), Common::Rect(78, 174, 552, 196), kDim);
 		text(*_view->normal, Common::U32String("Links und rechts neben dem Bild:"), Common::Rect(48, 206, 552, 230), kText);
 		checkbox(kDarkBorders, g_options.borders == Host::kBordersDark, "Ruhige dunkle Ränder mit Knöpfen", true);
 		checkbox(kPictureBorders, g_options.borders == Host::kBordersPicture, "Unscharfes Spielbild mit Knöpfen", true);
 		checkbox(kNoBorders, g_options.borders == Host::kNoBorders, "Schwarz, ohne Knöpfe", true);
-		text(*_view->normal, Common::U32String("Die Knöpfe öffnen Notizblock, Tipp und Optionen."), Common::Rect(78, 316, 552, 338), kDim);
+		text(*_view->normal, Common::U32String(_game && _sizeChanged ? "Die neue Fenstergröße gilt, sobald du weiterspielst." : "Die Knöpfe öffnen Notizblock, Tipp und Optionen."), Common::Rect(78, 316, 552, 338), kDim);
 		break;
 	case kAudio:
 		drawVolume();
@@ -1349,6 +1393,7 @@ bool Window::loop() {
 				layOutNotes();
 			break;
 		case SDL_EVENT_WINDOW_EXPOSED:
+		case SDL_EVENT_WINDOW_DISPLAY_CHANGED: // other sizes fit there
 			break;
 		case SDL_EVENT_WINDOW_MOUSE_LEAVE:
 			if (!inFront(event.window.windowID))
@@ -1462,6 +1507,7 @@ bool Window::loop() {
 		if (play) {
 			saveSettings();
 			g_options.gamePath = _path;
+			Host::rememberScreen(_main.window);
 			return true;
 		}
 		if (_game && !_showOptions)

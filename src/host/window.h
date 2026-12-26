@@ -118,6 +118,8 @@ private:
 	void drawPicture();
 	/** Makes the window as wide as the picture with its borders, or as the picture alone. */
 	void fitToBorders();
+	/** Gives the window the size from the options if it was changed. */
+	void fitToSize();
 	/** Input beside the picture; returns true if the game should not see it. */
 	bool clickBeside(const SDL_Event &event);
 	/** Shows on which button the mouse is, on the borders or in the hints. */
@@ -161,6 +163,7 @@ private:
 	Borders::Button _hot = Borders::kNoButton; ///< button on the borders that is under the mouse
 	bool _hand = false;         ///< the mouse is on something to click
 	uint32 _besideButtons = 0;  ///< mouse buttons that were pressed beside the picture
+	int _shownSize = 0;         ///< size from the options that the window got
 	int _shownBorders = 0;      ///< option that the size of the window fits
 	uint _readNews = 0;         ///< Game::Notes::news() when the notebook was last open
 	HintBox _hintBox;

@@ -44,6 +44,8 @@ struct Options {
 	bool hasSeed = false;
 	bool headless = false;       ///< no window and no sound
 	bool fullscreen = false;
+	int windowSize = 0;          ///< height of the picture in pixels, or a value of windowsize.h
+	Common::String testScreen;   ///< for tests: size and scale of the screen, such as 1366x768@1.25
 	bool smooth = false;         ///< soft instead of sharp pixels
 	int borders = kNoBorders;    ///< what is beside the picture on a wide screen
 	bool moreQuestions = false;  ///< several questions during one visit

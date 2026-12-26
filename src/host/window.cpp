@@ -25,6 +25,7 @@
 
 #include "host/options.h"
 #include "host/window.h"
+#include "host/windowsize.h"
 #include "game/hints.h"
 #include "game/notes.h"
 #include "launcher/launcher.h"
@@ -75,21 +76,18 @@ bool Window::open(bool fullscreen) {
 		return false;
 	}
 
-	// The largest whole multiple of 640x480 that leaves some room on the desktop
-	int factor = 1;
-	SDL_Rect desktop = { 0, 0, 0, 0 };
-	if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &desktop))
-		factor = CLIP(MIN((desktop.w - 20) / 640, (desktop.h - 60) / 480), 1, 4);
-
-	int width = 640 * factor;
-	if (g_options.borders)
-		width = MAX(width, MIN(desktop.w - 20, 480 * factor * 16 / 9));
+	const SDL_Rect place = WindowSizes(rememberedScreen()).place(g_options.windowSize, g_options.borders != 0);
 	_shownBorders = g_options.borders;
+	_shownSize = g_options.windowSize;
 
-	SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-	if (fullscreen || inGamingMode())
-		flags |= SDL_WINDOW_FULLSCREEN;
-	_window = SDL_CreateWindow("Detektiv Launcher", width, 480 * factor, flags);
+	// Placed before it is shown, because full screen takes the screen where the window is
+	SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN;
+	_window = SDL_CreateWindow("Detektiv Launcher", place.w, place.h, flags);
+	if (_window) {
+		SDL_SetWindowPosition(_window, place.x, place.y);
+		if (fullscreen || inGamingMode())
+			SDL_SetWindowFullscreen(_window, true);
+	}
 	if (_window)
 		_renderer = SDL_CreateRenderer(_window, nullptr);
 	if (!_renderer) {
@@ -97,7 +95,8 @@ bool Window::open(bool fullscreen) {
 		return false;
 	}
 	SDL_SetWindowMinimumSize(_window, 320, 240);
-	debug("Window: %d x %d, %s", width, 480 * factor, SDL_GetRendererName(_renderer));
+	SDL_ShowWindow(_window);
+	debug("Window: %d x %d, %s", place.w, place.h, SDL_GetRendererName(_renderer));
 	// A test script must not be disturbed by a real controller
 	if (g_options.testScript.empty() || g_options.testPad)
 		_gamepad.reset(new Gamepad(g_options.testPad));
@@ -226,6 +225,29 @@ void Window::fitToBorders() {
 	SDL_SetWindowSize(_window, fitting, height);
 }
 
+void Window::fitToSize() {
+	if (_shownSize == g_options.windowSize)
+		return;
+	_shownSize = g_options.windowSize;
+	const WindowSizes sizes(SDL_GetDisplayForWindow(_window));
+	SDL_Rect place = sizes.place(g_options.windowSize, g_options.borders != 0);
+	if (SDL_GetWindowFlags(_window) & SDL_WINDOW_MAXIMIZED) {
+		SDL_RestoreWindow(_window);
+		SDL_SyncWindow(_window);
+	} else if (!(SDL_GetWindowFlags(_window) & SDL_WINDOW_FULLSCREEN)) {
+		// Its middle stays where the player put it
+		int x = 0, y = 0, width = 0, height = 0;
+		SDL_GetWindowPosition(_window, &x, &y);
+		SDL_GetWindowSize(_window, &width, &height);
+		place.x = x + (width - place.w) / 2;
+		place.y = y + (height - place.h) / 2;
+		sizes.keepInside(place);
+	}
+	SDL_SetWindowSize(_window, place.w, place.h);
+	SDL_SetWindowPosition(_window, place.x, place.y);
+	SDL_SyncWindow(_window);
+}
+
 bool Window::saveScreenshot(const Common::Path &path) {
 	// The picture is drawn again because its content is undefined once it was shown
 	drawPicture();
@@ -252,6 +274,7 @@ bool Window::savePixels(const Common::Path &path) {
 
 void Window::toggleFullscreen() {
 	SDL_SetWindowFullscreen(_window, !(SDL_GetWindowFlags(_window) & SDL_WINDOW_FULLSCREEN));
+	SDL_SyncWindow(_window);
 	_dirty = true;
 }
 
@@ -265,6 +288,8 @@ void Window::showOptions() {
 	g_options.fullscreen = SDL_GetWindowFlags(_window) & SDL_WINDOW_FULLSCREEN;
 	SDL_ShowCursor();
 	Launcher::showOptions(*this);
+	// Only now, because the options would move away from under the mouse
+	fitToSize();
 	if (g_engine)
 		g_system->getMixer()->stopHandle(_tone);
 	SDL_SetRenderLogicalPresentation(_renderer, _width, _height, SDL_LOGICAL_PRESENTATION_LETTERBOX);
