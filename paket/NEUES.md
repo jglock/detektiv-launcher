@@ -1,10 +1,14 @@
-Jetzt auch für **Linux**, und das Spiel lässt sich mit einem **Controller** bedienen.
+Jetzt laufen **TKKG 1 bis 9**, mit Notizblock, Tipps und Optionen im laufenden Spiel.
 
 ## Neu
 
-- **Linux-Version** für PCs mit 64 Bit, ab Ubuntu 22.04 oder ähnlich neu. Sie ist auch für das Steam Deck gedacht, die Anleitung liegt im Paket.
-- **Controller:** Der linke Stick bewegt den Mauszeiger, A klickt. Der rechte Stick und das Steuerkreuz sind langsamer, für kleine Dinge. Y öffnet eine Tastatur im Bild, etwa für den Namen im Ausweis. Mit einem echten Controller ausprobiert ist das nur unter Windows, auf dem Mac ist es noch ungetestet.
-- Der Launcher sagt jetzt Bescheid, wenn sich das Auswahlfenster nicht öffnen lässt.
+- **TKKG 2 bis 9:** Alle neun Teile lassen sich auf Deutsch und Englisch vom Start bis zum Abspann spielen. Das Spiel wählst du oben im Launcher aus.
+- **Notizblock:** Er schreibt mit, was die Gespräche Wichtiges verraten. Einschalten kannst du ihn unter "Optionen", "Enhancements". Im Spiel öffnet ihn die Tabulatortaste, am Controller X.
+- **Tipps:** F1 oder am Controller LB zeigt einen Hinweis, wenn du nicht weiterkommst, und nur auf Wunsch die Lösung.
+- **Optionen im Spiel:** Escape oder am Controller die Zurück-Taste öffnet sie, und Änderungen gelten sofort. Auch die Sprache lässt sich so wechseln, ab TKKG 2 gilt das, sobald du auf der Karte bist.
+- **Mehrere Fragen bei einem Besuch:** Wer möchte, kann Personen mehrmals befragen, ohne den Ort neu zu besuchen.
+- **Breite Bildschirme:** Ränder füllen den Platz neben dem Bild, dunkel oder als unscharfes Spielbild. Das Bild selbst bleibt unverzerrt.
+- **Fenstergröße:** Zur Auswahl stehen nur Größen, die auf deinen Bildschirm passen.
 
 ## Windows 10 oder neuer
 
@@ -18,7 +22,7 @@ Jetzt auch für **Linux**, und das Spiel lässt sich mit einem **Controller** be
 2. Die App in den Ordner "Programme" ziehen und doppelklicken. macOS blockiert sie zuerst.
 3. In den Systemeinstellungen unter "Datenschutz & Sicherheit" auf **Dennoch öffnen** klicken.
 
-Der Launcher wurde auf Macs geprüft, das Spiel selbst lief dort noch nie.
+Der Launcher wurde auf Macs geprüft, die Spiele selbst liefen dort noch nie.
 
 ## Linux
 
@@ -29,7 +33,8 @@ Auf einem echten Steam Deck wurde das Programm noch nicht getestet. Rückmeldung
 
 ## Gut zu wissen
 
-- Das Spiel ist nicht enthalten, du brauchst deine eigene Original-CD oder ein Abbild davon.
+- Die Spiele sind nicht enthalten, du brauchst deine eigenen Original-CDs oder Abbilder davon.
+- TKKG 2 bis 9 wurden von automatischen Tests durchgespielt, unter Windows und Linux. Fällt dir beim Spielen etwas auf, melde es gern unter "Issues".
 - Drucken geht noch nicht.
 - "Source code" brauchst du zum Spielen nicht. Die Quellen der Bibliotheken stehen in QUELLEN.txt.
 
