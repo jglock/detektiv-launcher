@@ -767,8 +767,10 @@ SavedArchive::SavedArchive(const Common::String &target) {
 	}
 }
 
+// A movie is saved under its name alone. The game may ask for it with its folder:
+// TKKG 7 to 9 keep the file with the players in "InData".
 bool SavedArchive::hasFile(const Common::Path &path) const {
-	return (_files.find(path.toString()) != _files.end());
+	return _files.contains(path.toString()) || _files.contains(path.baseName());
 }
 
 int SavedArchive::listMembers(Common::ArchiveMemberList &list) const {
@@ -791,6 +793,8 @@ const Common::ArchiveMemberPtr SavedArchive::getMember(const Common::Path &path)
 
 Common::SeekableReadStream *SavedArchive::createReadStreamForMember(const Common::Path &path) const {
 	FileMap::const_iterator fDesc = _files.find(path.toString());
+	if (fDesc == _files.end())
+		fDesc = _files.find(path.baseName());
 	if (fDesc == _files.end())
 		return nullptr;
 

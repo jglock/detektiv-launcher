@@ -30,7 +30,7 @@ film hme
 zeit 2000; xy 589 192; klicke 21; zeit 300; film sz; zeit 2500; klick 5; zeit 700; zeige 102; klick 102 Finger; zeit 15500; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
 zeit 2000; xy 589 192; klicke 26; zeit 300; film sz; zeit 12500; film hme
-zeit 2000; xy 590 279; klicke 20; zeit 300; film sz; zeit 10000; klick 10; zeit 13200; klick 31; zeit 700; maus 320 300; maus 320 470; zeit 300; klicke 30; zeit 700; klick 32; zeit 700; klick 5; zeit 13200; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
+zeit 2000; xy 590 279; klicke 20; zeit 300; film sz; zeit 10000; klick 10; zeit 13200; klick 31; zeit 700; maus 320 300; maus 320 470; zeit 300; klick 32; zeit 700; klick 5; zeit 13200; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
 zeit 2000; xy 590 279; klicke 20; zeit 300; film sz; zeit 2500; klick 10; zeit 10700; klick 5; zeit 13200; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
@@ -102,7 +102,7 @@ zeit 2000; xy 589 192; klicke 23; zeit 300; film sz; zeit 2500; klick 5; zeit 57
 film hme
 zeit 2000; xy 589 192; klicke 23; zeit 300; film sz; zeit 2500; klick 5; zeit 15700; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
-zeit 2000; xy 589 192; klicke 24; zeit 300; film sz; zeit 2500; klick 12; zeit 15700; klick 5; zeit 15700; maus 320 300; maus 320 470; zeit 300; klicke 10; zeit 700; klick 6; zeit 3200; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
+zeit 2000; xy 589 192; klicke 24; zeit 300; film sz; zeit 2500; klick 12; zeit 15700; klick 5; zeit 15700; maus 320 300; maus 320 470; zeit 300; klick 6; zeit 3200; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
 zeit 2000; xy 590 108; klicke 24; zeit 300; film sz; zeit 2500; klick 10; zeit 25700; klick 5; zeit 3200; klick 30; zeit 5700; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
@@ -118,9 +118,9 @@ zeit 2000; xy 589 192; klicke 20; zeit 300; film sz; zeit 2500; klick 5; zeit 18
 film hme
 zeit 2000; xy 589 192; klicke 21; zeit 300; film sz; zeit 2500; klick 11; zeit 700; maus 320 300; maus 320 470; zeit 300; klicke 20; zeit 700; klick 23; zeit 700; klick 10; zeit 8200; klick 5; zeit 700; zeige 102; klick 102 Finger; zeit 18000; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
-zeit 2000; xy 589 192; klicke 24; zeit 300; film sz; zeit 2500; klick 13; zeit 5700; klick 5; zeit 700; maus 320 300; maus 320 470; zeit 300; klicke 10; zeit 700; klick 6; zeit 700; klick 12; zeit 15700; klick 5; zeit 18200; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
+zeit 2000; xy 589 192; klicke 24; zeit 300; film sz; zeit 2500; klick 13; zeit 5700; klick 5; zeit 700; maus 320 300; maus 320 470; zeit 300; klick 6; zeit 700; klick 12; zeit 15700; klick 5; zeit 18200; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
-zeit 2000; xy 589 192; klicke 24; zeit 300; film sz; zeit 2500; klick 10; zeit 25700; klick 13; zeit 5700; klick 5; zeit 700; maus 320 300; maus 320 470; zeit 300; klicke 10; zeit 700; klick 6; zeit 700; klick 5; zeit 700; zeige 101; klick 101 Finger; zeit 55500; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
+zeit 2000; xy 589 192; klicke 24; zeit 300; film sz; zeit 2500; klick 10; zeit 25700; klick 13; zeit 5700; klick 5; zeit 700; maus 320 300; maus 320 470; zeit 300; klick 6; zeit 700; klick 5; zeit 700; zeige 101; klick 101 Finger; zeit 55500; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
 zeit 2000; xy 589 192; klicke 26; zeit 300; film sz; zeit 12500; film hme
 zeit 2000; xy 589 192; klicke 27; zeit 300; film sz; zeit 5000; klick 13; zeit 700; klick 21; zeit 8200; klick 20; zeit 3200; klick 22; zeit 700; klick 11; zeit 3200; klick 10; zeit 3200; klick 11; zeit 5700; klick 10; zeit 3200; klick 9; zeit 700; klick 21; zeit 700; klick 7; zeit 3200; klick 13; zeit 3200; klick 6; zeit 3200; klick 13; zeit 3200; klick 5; zeit 3200; klick 14; zeit 3200; maus 320 300; maus 320 470; zeit 300; klicke 7; zeit 700; klick 2; zeit 700; klick 20; zeit 5700; klick 23; zeit 700; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
@@ -137,7 +137,7 @@ zeit 2000; xy 590 108; klicke 23; zeit 300; film sz; zeit 2500; klick 5; zeit 25
 film hme
 zeit 2000; xy 589 192; klicke 21; zeit 300; film sz; zeit 2500; klick 11; zeit 700; maus 320 300; maus 320 470; zeit 300; klicke 20; zeit 700; klick 23; zeit 700; klick 10; zeit 5700; klick 5; zeit 700; zeige 101; klick 101 Finger; zeit 23000; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
-zeit 2000; xy 589 192; klicke 24; zeit 300; film sz; zeit 2500; klick 11; zeit 15700; klick 13; zeit 5700; klick 5; zeit 700; maus 320 300; maus 320 470; zeit 300; klicke 10; zeit 700; klick 6; zeit 700; klick 90; zeit 700; klick 83; zeit 13200; klick 5; zeit 700; zeige 102; klick 102 Finger; zeit 28000; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
+zeit 2000; xy 589 192; klicke 24; zeit 300; film sz; zeit 2500; klick 11; zeit 15700; klick 13; zeit 5700; klick 5; zeit 700; maus 320 300; maus 320 470; zeit 300; klick 6; zeit 700; klick 90; zeit 700; klick 83; zeit 13200; klick 5; zeit 700; zeige 102; klick 102 Finger; zeit 28000; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
 zeit 2000; xy 589 192; klicke 27; zeit 300; film sz; zeit 2500; klick 11; zeit 3200; klick 13; zeit 700; klick 21; zeit 8200; klick 20; zeit 3200; klick 22; zeit 700; klick 10; zeit 3200; klick 11; zeit 5700; klick 10; zeit 3200; klick 9; zeit 700; klick 21; zeit 700; klick 7; zeit 3200; klick 13; zeit 3200; klick 6; zeit 3200; klick 13; zeit 3200; klick 5; zeit 3200; klick 14; zeit 3200; maus 320 300; maus 320 470; zeit 300; klicke 7; zeit 700; klick 2; zeit 700; klick 20; zeit 5700; klick 23; zeit 700; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
@@ -147,7 +147,7 @@ zeit 2000; xy 590 279; klicke 20; zeit 300; film sz; zeit 2500; klick 10; zeit 7
 film hme
 zeit 2000; xy 590 108; klicke 23; zeit 300; film sz; zeit 2500; klick 5; zeit 30700; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
-zeit 2000; xy 589 192; klicke 24; zeit 300; film sz; zeit 2500; klick 12; zeit 15700; klick 13; zeit 5700; klick 5; zeit 700; maus 320 300; maus 320 470; zeit 300; klicke 10; zeit 700; klick 6; zeit 700; klick 90; zeit 700; klick 84; zeit 13200; klick 5; zeit 700; zeige 101; klick 101 Finger; zeit 55500; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
+zeit 2000; xy 589 192; klicke 24; zeit 300; film sz; zeit 2500; klick 12; zeit 15700; klick 13; zeit 5700; klick 5; zeit 700; maus 320 300; maus 320 470; zeit 300; klick 6; zeit 700; klick 90; zeit 700; klick 84; zeit 13200; klick 5; zeit 700; zeige 101; klick 101 Finger; zeit 55500; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
 zeit 2000; xy 590 279; klicke 21; zeit 300; film sz; zeit 2500; klick 11; zeit 13200; maus 320 300; maus 320 470; zeit 300; klicke 20; zeit 700; klick 23; zeit 700; klick 10; zeit 10700; klick 5; zeit 700; zeige 101; klick 101 Finger; zeit 15500; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
@@ -192,7 +192,7 @@ zeit 2000; xy 590 108; klicke 27; zeit 300; film sz; zeit 2500; klick 13; zeit 7
 film hme
 zeit 2000; xy 589 192; klicke 21; zeit 300; film sz; zeit 2500; klick 11; zeit 700; maus 320 300; maus 320 470; zeit 300; klicke 20; zeit 700; klick 23; zeit 700; klick 10; zeit 5700; klick 5; zeit 700; zeige 102; klick 102 Finger; zeit 18000; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
-zeit 2000; xy 589 192; klicke 24; zeit 300; film sz; zeit 2500; klick 13; zeit 5700; klick 5; zeit 700; maus 320 300; maus 320 470; zeit 300; klicke 10; zeit 700; klick 6; zeit 700; klick 90; zeit 700; klick 84; zeit 13200; klick 10; zeit 25700; klick 5; zeit 700; zeige 102; klick 102 Finger; zeit 28000; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
+zeit 2000; xy 589 192; klicke 24; zeit 300; film sz; zeit 2500; klick 13; zeit 5700; klick 5; zeit 700; maus 320 300; maus 320 470; zeit 300; klick 6; zeit 700; klick 90; zeit 700; klick 84; zeit 13200; klick 10; zeit 25700; klick 5; zeit 700; zeige 102; klick 102 Finger; zeit 28000; maus 320 300; maus 320 470; zeit 300; klick 110; film hme
 film hme
 zeit 2000; xy 589 192; klicke 26; zeit 300; film sz; zeit 12500; film hme
 zeit 2000; xy 589 192; klicke 27; zeit 300; film sz; zeit 2500; klick 13; zeit 700; klick 21; zeit 8200; klick 20; zeit 3200; klick 22; zeit 700; klick 12; zeit 5700; klick 10; zeit 3200; klick 11; zeit 5700; klick 10; zeit 3200; klick 9; zeit 700; klick 21; zeit 700; klick 7; zeit 3200; klick 13; zeit 3200; klick 6; zeit 3200; klick 13; zeit 3200; klick 5; zeit 3200; klick 14; zeit 3200; maus 320 300; maus 320 470; zeit 300; klicke 7; zeit 700; klick 2; zeit 700; klick 20; zeit 5700; klick 23; zeit 700; maus 320 300; maus 320 470; zeit 300; klick 110; film hme

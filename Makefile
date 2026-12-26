@@ -98,6 +98,10 @@ pruefen: all
 pruefen-teil2: all
 	python tests/teil2.py "$(SPIEL)"
 
+pruefen-teile: all
+	TKKG_FRIST=14000 python tests/teile.py $(NUMMER) "$(SPIEL)"
+	[ $(NUMMER) -lt 5 ] || python tests/speichern.py $(NUMMER) "$(SPIEL)"
+
 # The update test copies the program a lot, so it takes the small one of the package
 pruefen-update: paket
 	TKKG_PROGRAMM="$(BUILD)/paket/Detektiv-Launcher-v$(VERSION)-Windows-x64/Detektiv-Launcher.exe" python tests/update.py
@@ -114,6 +118,6 @@ paket: all
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all exe paket pruefen pruefen-teil2 pruefen-update clean
+.PHONY: all exe paket pruefen pruefen-teil2 pruefen-teile pruefen-update clean
 
 -include $(OBJECTS:.o=.d)

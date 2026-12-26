@@ -634,6 +634,22 @@ bool Window::skipDamagedMovie(const Common::Path &path) {
 	return true;
 }
 
+// Parts 5 to 9 of TKKG make a new scene object and then go to its movie, whose prepareMovie
+// sets the object up. When that is the movie already running, prepareMovie does not come
+// again, and the scene would go on without its questions and its way back to the map.
+static void prepareNewScene() {
+	if (!g_lingo->_globalvars.contains("gSzeneObj"))
+		return;
+	Datum scene = g_lingo->_globalvars["gSzeneObj"];
+	if (scene.type != OBJECT || !scene.u.obj->hasProp("mNaviObj") || scene.u.obj->getProp("mNaviObj").type != VOID)
+		return;
+	ScriptContext *context = g_lingo->_compiler->compileAnonymous(Common::U32String("prepareSzene(gSzeneObj)\rstartSzene(gSzeneObj)"));
+	if (context && context->_eventHandlers.contains(kEventGeneric)) {
+		LC::call(context->_eventHandlers[kEventGeneric], 0, false);
+		g_lingo->execute();
+	}
+}
+
 bool Window::loadNextMovie() {
 	_soundManager->changingMovie();
 	_newMovieStarted = true;
@@ -658,6 +674,7 @@ bool Window::loadNextMovie() {
 			_currentMovie->getScore()->setCurrentFrame(_nextMovie.frameI);
 			_nextMovie.frameI = -1;
 		}
+		prepareNewScene();
 		return true;
 	}
 

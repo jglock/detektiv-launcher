@@ -1,8 +1,8 @@
 ﻿Detektiv Launcher
 =================
 
-Inoffizielles Programm. Spielt "TKKG 1: Katjas Geheimnis" und
-"TKKG 2: Tödliche Schokolade" auf heutigen Windows-PCs (Windows 10 oder neuer, 64 Bit).
+Inoffizielles Programm. Spielt die TKKG-Spiele 1 bis 9
+auf heutigen Windows-PCs (Windows 10 oder neuer, 64 Bit).
 Das Spiel selbst ist nicht enthalten. Du brauchst deine Original-CD.
 
 So geht es
@@ -28,8 +28,8 @@ Ränder aussehen, stellst du in den Optionen unter Grafik ein.
 Die Sprache (Deutsch oder Englisch) wählst du im Spiel über die Flaggen oder in den
 Optionen.
 Notizblock, Tipps und mehrere Fragen bei einem Besuch gibt es bisher nur in TKKG 1.
-In TKKG 2 gilt ein Wechsel der Sprache, sobald du auf der Karte bist.
-TKKG 2 speichert, wenn du es über EXIT auf der Karte verlässt.
+Ab TKKG 2 gilt ein Wechsel der Sprache, sobald du auf der Karte bist.
+Ab TKKG 2 speichert das Spiel, wenn du es über EXIT auf der Karte verlässt.
 Drucken ist noch nicht möglich.
 
 Spielstände, Einstellungen und Protokoll liegen in
