@@ -235,6 +235,10 @@ static void askAgain() {
 	globals()["gMehrProbe"] = Director::Datum(0);
 	if (globals()["gMehrNeu"].type == Director::OBJECT)
 		runLingo("set the mFragenObj of gSzeneObj to gMehrNeu\rsetHot(gSzeneObj, gMehrFigur)");
+	// TKKG 6: Schönbier would only answer Gaby's next question during the next visit
+	const Director::Datum scene = globals()["gSzeneObj"];
+	if (g_running == 6 && scene.type == Director::OBJECT && scene.u.obj->hasProp("mFrageA1Gestellt"))
+		scene.u.obj->setProp("mFrageA1Gestellt", Director::Datum(0));
 	debug("Another question: %s", globals()["gMehrFigur"].asString().c_str());
 }
 

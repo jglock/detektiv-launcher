@@ -30,7 +30,7 @@
 
 namespace Host {
 
-/** The notebook of TKKG 1, drawn over the game picture. What is in it comes from Game::Notes. */
+/** The notebook, drawn over the game picture. What is in it comes from Game::Notes. */
 class Notebook {
 public:
 	bool visible() const { return _visible; }

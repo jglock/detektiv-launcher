@@ -35,7 +35,7 @@ struct Hint;
 namespace Host {
 
 /**
- * Help for a player of TKKG 1 who is stuck, drawn over the game picture. It
+ * Help for a player who is stuck, drawn over the game picture. It
  * asks first, then it gives a nudge, and only on request the whole solution.
  */
 class HintBox {

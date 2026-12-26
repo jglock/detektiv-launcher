@@ -383,6 +383,7 @@ static void feedTkkgInput() {
 			else if (!stable)
 				stable = now;
 			if (ok && (cmd == "zeige" || now - stable >= 400)) {
+				debug("TKKGPUNKT %d %d", p.x, p.y);
 				at = ev.mouse = p;
 				ev.type = Common::EVENT_MOUSEMOVE;
 				send(ev);

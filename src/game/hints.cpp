@@ -17,7 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Hints for TKKG 1. The conditions are those of the scripts of the game: the
+// Hints for TKKG 1, and what the tables of the other games have in common. The conditions are those of the scripts of the game: the
 // object gLevel keeps what has happened in three lists, one for each part.
 
 #define FORBIDDEN_SYMBOL_ALLOW_ALL
@@ -32,7 +32,7 @@
 
 namespace Game {
 
-const Hint kHints[] = {
+static const Hint kHints[] = {
 	{ "anfang",
 		{ "Der Fall beginnt, sobald du dich angemeldet hast. Was du verpasst, erzählt dir das Spiel am Anfang selbst.",
 		  "The case begins as soon as you have signed in. The game itself tells you how it all started." },
@@ -171,8 +171,6 @@ const Hint kHints[] = {
 		  "There is nothing left to do. Enjoy the ending." } }
 };
 
-const uint kHintCount = ARRAYSIZE(kHints);
-
 static const Hint &hint(const char *id) {
 	for (const Hint &h : kHints) {
 		if (!strcmp(h.id, id))
@@ -270,12 +268,74 @@ static const char *currentId() {
 	return key ? "schliessfach" : "portier";
 }
 
+// --- TKKG 2 to 9 -----------------------------------------------------------
+
+static bool contains(const Director::Datum &list, const Common::String &item) {
+	if (list.type != Director::ARRAY)
+		return false;
+	for (const Director::Datum &entry : list.u.farr->arr) {
+		if (entry.asString().equalsIgnoreCase(item))
+			return true;
+	}
+	return false;
+}
+
+bool inMovie(const char *name) {
+	Director::Movie *movie = Director::g_director ? Director::g_director->getCurrentMovie() : nullptr;
+	return movie && movie->getMacName().hasPrefixIgnoreCase(name);
+}
+
+int phase() {
+	return g_running >= 5 ? atoi(property("gLevelObj", "mLevel").asString().c_str()) : global("gPhase").asInt();
+}
+
+bool isLevel(const char *level) {
+	return property("gLevelObj", "mLevel").asString().equalsIgnoreCase(level);
+}
+
+char person() {
+	const Common::String name = global(g_running >= 5 ? "gAktPerson" : "gPerson").asString();
+	return name.empty() ? 0 : tolower(name[0]);
+}
+
+bool happened(const char *event) {
+	if (g_running == 2)
+		return contains(property("gLevel", phase() == 1 ? "mLevel1" : "mLevel2"), event);
+	return contains(property("gLevel", "mLevel"), event);
+}
+
+bool clue(int number) {
+	return contains(property("gLevelObj", "mClousliste"), Common::String::format("%d", number));
+}
+
+bool clue(const char *name) {
+	return contains(property("gLevelObj", "mClousliste"), name);
+}
+
+bool inBox(const char *thing) {
+	return contains(g_running >= 5 ? property("gKisteObj", "mGegenstandListe") : property("gKiste", "mKiste"), thing);
+}
+
+static const StepTable &steps() {
+	static const StepTable *const tables[] = { &kSteps2, &kSteps3, &kSteps4, &kSteps5, &kSteps6, &kSteps7, &kSteps8, &kSteps9 };
+	return *tables[CLIP<int>(g_running, 2, ARRAYSIZE(tables) + 1) - 2];
+}
+
 bool hasHints() {
-	return g_running == 1;
+	return g_running == 1 || (g_running > 1 && steps().count);
 }
 
 const Hint &currentHint() {
-	return hint(currentId());
+	if (g_running == 1)
+		return hint(currentId());
+	if (inMovie("intro") || inMovie("ausweis") || global(g_running >= 5 ? "gLevelObj" : "gLevel").type != Director::OBJECT || phase() < 1)
+		return hint("anfang");
+	const StepTable &table = steps();
+	for (uint i = 0; i < table.count; i++) {
+		if (table.steps[i].applies())
+			return table.steps[i].hint;
+	}
+	return hint("ende");
 }
 
 }

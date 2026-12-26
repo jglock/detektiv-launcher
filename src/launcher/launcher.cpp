@@ -455,10 +455,9 @@ void Window::saveSettings() {
 		_settings.setKey("gesehen", "updates", _seenVersion);
 	}
 	_settings.setKey("sprache", section(), g_options.language == 'd' ? "deutsch" : g_options.language == 'e' ? "englisch" : "fragen");
-	if (_number == 1) {
-		_settings.setKey("mehrfragen", section(), g_options.moreQuestions ? "ja" : "nein");
-		_settings.setKey("notizblock", section(), g_options.notebook ? "ja" : "nein");
-	}
+	// Both hold for all games. The first versions had them only for TKKG 1.
+	_settings.setKey("mehrfragen", "tkkg1", g_options.moreQuestions ? "ja" : "nein");
+	_settings.setKey("notizblock", "tkkg1", g_options.notebook ? "ja" : "nein");
 	_settings.setKey("vollbild", "anzeige", g_options.fullscreen ? "ja" : "nein");
 	_settings.setKey("weich", "anzeige", g_options.smooth ? "ja" : "nein");
 	_settings.setKey("raender", "anzeige", g_options.borders == Host::kNoBorders ? "aus" : g_options.borders == Host::kBordersPicture ? "spielbild" : "dunkel");
@@ -629,8 +628,6 @@ bool Window::usable(Control control) const {
 		return _showNotes || !_update->notes().empty();
 	case kPlay:
 		return _status == Game::kPlayable && _update->state() != Update::kLoading;
-	case kTabs + kEnhancements:
-		return _number == 1; // made for the scripts of part 1
 	case kTabs + kUpdates:
 		return !_game && Update::allowed();
 	case kUpdate:
@@ -772,15 +769,12 @@ void Window::drawInput() {
 		{ "Zurück (Back, View)", "Optionen im Spiel öffnen und schließen" },
 		{ "Start", "Vollbild an und aus" }
 	};
-	const bool comforts = _number == 1; // the notebook and the hints
 	int y = 70;
 	text(*_view->strong, Common::U32String("Controller"), Common::Rect(48, y, 250, y + 24), kText);
 	const bool connected = _gamepad && _gamepad->connected();
 	text(*_view->normal, Common::U32String(connected ? "Verbunden" : "Nicht verbunden"), Common::Rect(256, y, 552, y + 24), connected ? kGood : kDim);
 	y += 25;
 	for (const auto &line : lines) {
-		if (!comforts && (&line == &lines[5] || &line == &lines[6]))
-			continue;
 		text(*_view->normal, Common::U32String(line[0]), Common::Rect(48, y, 250, y + 17), kDim);
 		text(*_view->normal, Common::U32String(line[1]), Common::Rect(256, y, 552, y + 17), kText);
 		y += 17;
@@ -800,8 +794,6 @@ void Window::drawInput() {
 		{ fullscreen, "Vollbild an und aus" }
 	};
 	for (const auto &line : keys) {
-		if (!comforts && (&line == &keys[1] || &line == &keys[2]))
-			continue;
 		text(*_view->normal, Common::U32String(line[0]), Common::Rect(48, y, 250, y + 17), kDim);
 		text(*_view->normal, Common::U32String(line[1]), Common::Rect(256, y, 552, y + 17), kText);
 		y += 17;
@@ -853,7 +845,7 @@ void Window::drawOptions() {
 		checkbox(kDarkBorders, g_options.borders == Host::kBordersDark, "Ruhige dunkle Ränder mit Knöpfen", true);
 		checkbox(kPictureBorders, g_options.borders == Host::kBordersPicture, "Unscharfes Spielbild mit Knöpfen", true);
 		checkbox(kNoBorders, g_options.borders == Host::kNoBorders, "Schwarz, ohne Knöpfe", true);
-		text(*_view->normal, Common::U32String(_number == 1 ? "Die Knöpfe öffnen Notizblock, Tipp und Optionen." : "Die Knöpfe öffnen die Optionen und das Vollbild."), Common::Rect(78, 316, 552, 338), kDim);
+		text(*_view->normal, Common::U32String("Die Knöpfe öffnen Notizblock, Tipp und Optionen."), Common::Rect(78, 316, 552, 338), kDim);
 		break;
 	case kAudio:
 		drawVolume();

@@ -34,11 +34,20 @@ struct Note {
 	const char *text[2];
 };
 
-extern const Note kNotes[];
-extern const uint kNoteCount;
+/** What there is to learn in one game, in the order of the notebook. */
+struct NoteTable {
+	const Note *notes;
+	uint count;
+};
+
+// One file for every game (notes-tkkg1.cpp and so on)
+extern const NoteTable kNotes1, kNotes2, kNotes3, kNotes4, kNotes5, kNotes6, kNotes7, kNotes8, kNotes9;
+
+/** The notes of the running game. */
+const NoteTable &noteTable();
 
 /**
- * Remembers for every player of TKKG 1 what the answers have revealed. The
+ * Remembers for every player what the answers have revealed. The
  * notes are in notizen.ini beside the saves. They are collected even while the
  * notebook is switched off, so that it is complete when somebody switches it on.
  */

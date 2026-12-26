@@ -35,7 +35,7 @@ namespace Host {
 /** A new frame of a movie is about to be processed. */
 void onFrame(Director::Movie *movie, int frame);
 
-/** Notices who signs in to TKKG 1, for the notebook. */
+/** Notices who signs in, for the notebook. */
 void followPlayer(Director::Movie *movie);
 
 /** Lingo plays a sound file, for example an answer. */

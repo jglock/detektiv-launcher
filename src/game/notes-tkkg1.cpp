@@ -26,7 +26,7 @@ namespace Game {
 
 // What the answers reveal, in the order of the notebook. The texts are our own
 // short summaries, not the words of the game.
-const Note kNotes[] = {
+static const Note kNotes[] = {
 	{ "weglaufen", "03g1ra 10t1rd", { "Katja", "Jennifer" },
 		{ "Einfach wegzulaufen passt gar nicht zu Katja.",
 		  "Simply running away is not like Jennifer at all." } },
@@ -119,6 +119,6 @@ const Note kNotes[] = {
 		  "There used to be a red-haired night porter with a beard." } }
 };
 
-const uint kNoteCount = ARRAYSIZE(kNotes);
+const NoteTable kNotes1 = { kNotes, ARRAYSIZE(kNotes) };
 
 }

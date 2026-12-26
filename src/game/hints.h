@@ -33,12 +33,38 @@ struct Hint {
 
 /** Whether there are hints for the running game. */
 bool hasHints();
-/** The hint that fits what the player of TKKG 1 has done so far and where he is. */
+/** The hint that fits what the player has done so far and where he is. */
 const Hint &currentHint();
 
-/** For tests: all hints. */
-extern const Hint kHints[];
-extern const uint kHintCount;
+/** One step of TKKG 2 to 9. The hint of the first step that applies is shown. */
+struct Step {
+	Hint hint;
+	bool (*applies)();
+};
+
+struct StepTable {
+	const Step *steps;
+	uint count;
+};
+
+// One file for every game (hints-tkkg2.cpp and so on)
+extern const StepTable kSteps2, kSteps3, kSteps4, kSteps5, kSteps6, kSteps7, kSteps8, kSteps9;
+
+// What the steps can ask for
+/** Whether the current movie begins with this name. */
+bool inMovie(const char *name);
+/** The part of the story: 1, 2 or 3. TKKG 5 has 1 twice, the second one is 1 with isLevel("1b"). */
+int phase();
+bool isLevel(const char *level);
+/** Who is on the way: t, k, w or g. */
+char person();
+/** TKKG 2 to 4: whether an event is in the list of the game (mLevel1 and mLevel2, or mLevel). */
+bool happened(const char *event);
+/** TKKG 5 to 9: whether a clue is in the list of the game; some have a name like x24. */
+bool clue(int number);
+bool clue(const char *name);
+/** Whether something is in the box. */
+bool inBox(const char *thing);
 
 }
 

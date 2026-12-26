@@ -46,8 +46,8 @@ struct Options {
 	bool fullscreen = false;
 	bool smooth = false;         ///< soft instead of sharp pixels
 	int borders = kNoBorders;    ///< what is beside the picture on a wide screen
-	bool moreQuestions = false;  ///< TKKG 1: several questions during one visit
-	bool notebook = false;       ///< TKKG 1: what the answers reveal can be read in a notebook
+	bool moreQuestions = false;  ///< several questions during one visit
+	bool notebook = false;       ///< what the answers reveal can be read in a notebook
 	char language = 0;           ///< 'd' or 'e', or 0 to choose with the flags in the game
 	int volume = 75;             ///< loudness in percent
 	bool testPad = false;        ///< the test script plays with a simulated controller
