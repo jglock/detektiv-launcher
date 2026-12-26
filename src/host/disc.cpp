@@ -23,7 +23,7 @@
 #include "common/debug.h"
 #include "common/endian.h"
 #include "common/formats/cue.h"
-#include "common/substream.h"
+#include "common/stream.h"
 #include "common/textconsole.h"
 
 namespace Host {
@@ -34,7 +34,10 @@ static const uint32 kMaxDirectorySize = 4 * 1024 * 1024;
 
 // --- Reading sectors --------------------------------------------------------
 
-/** A file on an image that keeps headers and checksums between the data. */
+/**
+ * A file on an image, which may keep headers and checksums between the data.
+ * As with a file on the hard disk, a seek may go past the end: TKKG 8 and 9 do that.
+ */
 class RawSectorStream final : public Common::SeekableReadStream {
 public:
 	RawSectorStream(Common::SeekableReadStream *file, uint32 sectorSize, uint32 dataOffset, uint32 sector, uint32 size) :
@@ -52,21 +55,29 @@ public:
 			offset += _pos;
 		else if (whence == SEEK_END)
 			offset += _size;
-		if (offset < 0 || offset > _size)
+		if (offset < 0)
 			return false;
-		_pos = (uint32)offset;
+		_pos = offset;
 		_eos = false;
 		return true;
 	}
 
 	uint32 read(void *dst, uint32 count) override {
 		if (count > _size - _pos) {
-			count = _size - _pos;
+			count = _pos < _size ? (uint32)(_size - _pos) : 0;
 			_eos = true;
+		}
+		if (!count)
+			return 0;
+		if (_sectorSize == kSectorData) { // nothing between the data, read it in one piece
+			const uint32 got = _file->seek((int64)_sector * kSectorData + _dataOffset + _pos) ? _file->read(dst, count) : 0;
+			_err |= got != count;
+			_pos += got;
+			return got;
 		}
 		uint32 done = 0;
 		while (done < count) {
-			const uint32 number = _pos / kSectorData;
+			const uint32 number = (uint32)(_pos / kSectorData);
 			if (number != _loaded) {
 				if (!_file->seek((int64)(_sector + number) * _sectorSize + _dataOffset) ||
 						_file->read(_buffer, kSectorData) != kSectorData) {
@@ -76,7 +87,7 @@ public:
 				}
 				_loaded = number;
 			}
-			const uint32 start = _pos % kSectorData;
+			const uint32 start = (uint32)(_pos % kSectorData);
 			const uint32 part = MIN(count - done, kSectorData - start);
 			memcpy((byte *)dst + done, _buffer + start, part);
 			done += part;
@@ -90,7 +101,7 @@ private:
 
 	Common::SeekableReadStream *_file;
 	uint32 _sectorSize, _dataOffset, _sector, _size;
-	uint32 _pos = 0;
+	int64 _pos = 0;
 	uint32 _loaded = kNothing;
 	bool _eos = false;
 	bool _err = false;
@@ -280,8 +291,6 @@ Common::SeekableReadStream *DiscImage::read(const Entry &entry) const {
 		delete file;
 		return nullptr;
 	}
-	if (_sectorSize == kSectorData && start + entry.size <= 0xFFFFFFFFLL)
-		return new Common::SeekableSubReadStream(file, (uint32)start, (uint32)start + entry.size, DisposeAfterUse::YES);
 	return new RawSectorStream(file, _sectorSize, _dataOffset, entry.sector, entry.size);
 }
 
