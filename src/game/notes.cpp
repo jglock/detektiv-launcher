@@ -51,7 +51,7 @@ static Common::Path notesFile() {
 }
 
 // The first version of the notebook knew only TKKG 1
-static Common::String gameSection() {
+static Common::String gameKey() {
 	return g_running == 1 ? "notizen" : Common::String::format("notizen-tkkg%d", g_running);
 }
 
@@ -80,7 +80,7 @@ void Notes::load() {
 	Common::INIFile ini;
 	loadFile(ini);
 	Common::String ids;
-	if (!ini.getKey(gameSection(), playerKey(_player), ids))
+	if (!ini.getKey(gameKey(), playerKey(_player), ids))
 		return;
 	Common::StringTokenizer list(ids, " ");
 	while (!list.empty()) {
@@ -100,7 +100,7 @@ void Notes::save() const {
 		if (_known[i])
 			ids += (ids.empty() ? "" : " ") + Common::String(noteTable().notes[i].id);
 	}
-	ini.setKey(gameSection(), playerKey(_player), ids);
+	ini.setKey(gameKey(), playerKey(_player), ids);
 	if (!ini.saveToFile(notesFile()))
 		warning("Cannot save the notes");
 }

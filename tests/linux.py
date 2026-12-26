@@ -82,7 +82,7 @@ pruefe("Launcher startet ohne Bildschirm", ende == 0 and bild("start"), (ende, l
 ende, log = lauf("fenster", ["Down"], sichtbar=True)
 pruefe("Launcher öffnet ein echtes Fenster", ende == 0 and bild("fenster"), (ende, log))
 
-lauf("weich", ["112,386", "198,38", "200,160"])  # Optionen, Grafik, Weiches Bild
+lauf("weich", ["112,386", "268,38", "200,160"])  # Optionen, Grafik, Weiches Bild
 with open(os.path.join(ZIEL, "daten", "einstellungen.ini"), encoding="utf-8") as datei:
     pruefe("Einstellungen werden gespeichert", "weich=ja" in datei.read())
 

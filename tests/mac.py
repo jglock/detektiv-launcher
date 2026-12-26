@@ -83,7 +83,7 @@ pruefe("CD-Abbild wird gelesen (abbild.png: unbekannte Fassung)", ende == 0 and 
 ende, log = lauf("ordner", ["=" + os.path.join(ZIEL, "cd")])
 pruefe("Ordner wird gelesen (ordner.png: unbekannte Fassung)", ende == 0 and bild("ordner"), (ende, log))
 
-lauf("weich", ["112,386", "198,38", "200,160"])  # Optionen, Grafik, Weiches Bild
+lauf("weich", ["112,386", "268,38", "200,160"])  # Optionen, Grafik, Weiches Bild
 with open(os.path.join(ZIEL, "daten", "einstellungen.ini"), encoding="utf-8") as datei:
     pruefe("Einstellungen werden gespeichert", "weich=ja" in datei.read())
 

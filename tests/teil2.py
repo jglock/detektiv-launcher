@@ -96,7 +96,7 @@ wieder = start[:start.index("klick 5")] + "klick 6; zeit 500; bild ausweis; xy 2
 
 
 def optionen(knopf):
-    return f"optionen - 66,38|{knopf}|500,382\ntaste 27\nzeit 1500\n"
+    return f"optionen - 184,38|{knopf}|500,382\ntaste 27\nzeit 1500\n"
 
 
 ohne_flaggen = start.replace("ab 8; klick 6", "ab 15")
@@ -104,7 +104,7 @@ laeufe = {
     "deutsch": starte("deutsch", weg),
     "englisch": starte("englisch", weg.replace("ab 8; klick 6", "ab 15"), "--language", "e"),
     "speichern": starte("speichern", start + labor + raus),
-    "sprache": starte("sprache", start + "zeit 1500\noptionen optionen 66,38\ntaste 27\nzeit 500\n" + optionen("200,128") + "bild karte\ngeh Tim Apotheke\n"
+    "sprache": starte("sprache", start + "zeit 1500\noptionen optionen 184,38\ntaste 27\nzeit 500\n" + optionen("200,128") + "bild karte\ngeh Tim Apotheke\n"
                       + optionen("200,96") + "klick 5; frage links; karte; zeit 1500; bild danach; geh Tim Apotheke; klick 5; frage rechts; "
                       "taste 9; zeit 300; bild tasten; ende", "--notebook", "--more-questions", "--borders", "dark", fenster=True)}
 

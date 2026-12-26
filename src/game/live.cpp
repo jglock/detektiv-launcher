@@ -234,7 +234,15 @@ static void askAgain() {
 	rehearse("prepareSzene(new(script (\"szene\" & getNummer(gSzeneObj) & \"_obj\")))");
 	globals()["gMehrProbe"] = Director::Datum(0);
 	if (globals()["gMehrNeu"].type == Director::OBJECT)
-		runLingo("set the mFragenObj of gSzeneObj to gMehrNeu\rsetHot(gSzeneObj, gMehrFigur)");
+		// Berta may have closed the door of the villa again, then the player can ring once more
+		runLingo("set the mFragenObj of gSzeneObj to gMehrNeu\r"
+			"set orte to the mHotspotsListe of gSzeneObj\r"
+			"if not voidp(getaProp(orte, gMehrFigur)) then\r"
+			"setHot(gSzeneObj, gMehrFigur)\r"
+			"else if not voidp(getaProp(orte, #Tur)) then\r"
+			"setHot(gSzeneObj, #Tur)\r"
+			"setHotspot(gHotspotTrackerObj, gMehrFigur, 1)\r"
+			"end if");
 	// TKKG 6: Schönbier would only answer Gaby's next question during the next visit
 	const Director::Datum scene = globals()["gSzeneObj"];
 	if (g_running == 6 && scene.type == Director::OBJECT && scene.u.obj->hasProp("mFrageA1Gestellt"))

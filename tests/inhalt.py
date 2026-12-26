@@ -25,7 +25,6 @@ def pruefe_alles(pruefe, name, nummer, ordner, text):
            f"{len(alle)} Tipps", zurueck, gezeigt[-3:])
     ini = configparser.ConfigParser()
     ini.read(os.path.join(ordner, "spielstand", "notizen.ini"), encoding="utf-8")
-    abschnitt = f"notizen-tkkg{nummer}"
-    gelernt = " ".join(ini[abschnitt].values()).split() if abschnitt in ini else []
+    gelernt = " ".join(ini[x].get(f"notizen-tkkg{nummer}", "") for x in ini.sections()).split()
     fehlen = [x for x in kennungen("notes", nummer) if x not in gelernt]
     pruefe(f"{name}: der Notizblock hat {len(gelernt)} Einträge", gelernt and not fehlen, "fehlen:", fehlen)
