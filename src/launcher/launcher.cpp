@@ -60,7 +60,7 @@ enum Control {
 	kNotes,
 	kUpdate,
 	kGame1,
-	kGame2,
+	kLastGame = kGame1 + Game::kGameCount - 1,
 	// The options window, the tabs in the order of kTabNames
 	kTabs,
 	kLastTab = kTabs + 5,
@@ -267,8 +267,16 @@ const Common::Rect Window::kRects[kControls] = {
 	Common::Rect(24, 368, 200, 404),
 	Common::Rect(424, 368, 656, 404),
 	Common::Rect(424, 18, 656, 50),
-	Common::Rect(24, 76, 120, 106),
-	Common::Rect(122, 76, 218, 106),
+	// The games, one tab each
+	Common::Rect(24, 76, 92, 106),
+	Common::Rect(94, 76, 162, 106),
+	Common::Rect(164, 76, 232, 106),
+	Common::Rect(234, 76, 302, 106),
+	Common::Rect(304, 76, 372, 106),
+	Common::Rect(374, 76, 442, 106),
+	Common::Rect(444, 76, 512, 106),
+	Common::Rect(514, 76, 582, 106),
+	Common::Rect(584, 76, 656, 106),
 	// The options window
 	Common::Rect(24, 20, 140, 56),
 	Common::Rect(142, 20, 226, 56),
@@ -418,8 +426,8 @@ void Window::loadSettings() {
 	_seenVersion = Update::version();
 	if (file.exists() && !_settings.getKey("gesehen", "updates", _seenVersion))
 		_seenVersion.clear();
-	if (_settings.getKey("spiel", "start", value) && value == "tkkg2")
-		_number = 2;
+	if (_settings.getKey("spiel", "start", value) && value.hasPrefix("tkkg"))
+		_number = CLIP(atoi(value.c_str() + 4), 1, Game::kGameCount);
 	_path = g_options.gamePath;
 	if (_path.empty())
 		_settings.getKey("cd", section(), _path);
@@ -518,6 +526,8 @@ void Window::showDialog(bool folder) {
 bool Window::activate(Control control) {
 	if (control == kNoControl || !enabled(control) || _dialogOpen)
 		return false;
+	if (control >= kGame1 && control <= kLastGame)
+		selectGame(control - kGame1 + 1);
 	switch (control) {
 	case kPlay:
 		// The disc may be gone since the launcher opened
@@ -526,10 +536,6 @@ bool Window::activate(Control control) {
 	case kChooseImage:
 	case kChooseFolder:
 		showDialog(control == kChooseFolder);
-		break;
-	case kGame1:
-	case kGame2:
-		selectGame(control - kGame1 + 1);
 		break;
 	case kOptions:
 		openOptions();
@@ -830,7 +836,7 @@ void Window::drawOptions() {
 	case kLanguage:
 		checkbox(kGerman, chosenLanguage() == 'd', "Deutsch", true);
 		checkbox(kEnglish, chosenLanguage() == 'e', "Englisch", true);
-		if (_game && _number == 2) {
+		if (_game && _number > 1) {
 			text(*_view->normal, Common::U32String("Gilt, sobald du auf der Karte bist."), Common::Rect(48, 184, 552, 206), kDim);
 		} else if (_game) {
 			text(*_view->normal, Common::U32String("Gilt ab dem nächsten Satz. Schilder und Texte im Bild wechseln beim"), Common::Rect(48, 184, 552, 206), kDim);

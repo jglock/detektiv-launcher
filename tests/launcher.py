@@ -14,7 +14,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZIEL = os.path.join(WURZEL, "laeufe", "launcher-test")
 # Mitte der Knöpfe, erst im Hauptfenster, dann im Fenster der Optionen
 SPIELEN, OPTIONEN = "544,144", "112,386"
-TEIL1, TEIL2 = "72,91", "170,91"
+TEIL1, TEIL2 = "58,91", "128,91"
 SPRACHE, GRAFIK, AUDIO, CONTROLS, UPDATES, SCHLIESSEN = "184,38", "268,38", "349,38", "436,38", "530,38", "500,382"
 FRAGEN, NOTIZBLOCK, VOLLBILD, WEICH, LAUT, SUCHEN = "200,96", "200,160", "200,96", "200,160", "306,96", "200,96"
 TASTEN = ["Down", "Down", "Down", "Return"]  # öffnet die Optionen
@@ -123,7 +123,7 @@ if len(sys.argv) > 2:
     pruefe("Die Sprache gilt nur für diesen Teil", "sprache=englisch" in teil2 and "sprache=fragen" in teil1)
     pruefe("Mehrere Fragen gibt es nur bei TKKG 1", "mehrfragen=ja" in teil1 and "mehrfragen" not in teil2)
     pruefe("TKKG 2 startet beim nächsten Mal sofort", lauf(["Return"], *spiel) == (0, 2))
-    pruefe("Zurück zu TKKG 1 mit der Tastatur", lauf(["Up", "Up", "Return"] + ["Down"] * 2 + ["Return"], *spiel) == (0, True))
+    pruefe("Zurück zu TKKG 1 mit der Tastatur", lauf(["Up"] * 9 + ["Return"] + ["Down"] * 9 + ["Return"], *spiel) == (0, True))
 os.remove(umlaut)
 pruefe("Verschwundenes Abbild startet nicht", lauf(["Return", SPIELEN], *spiel) == (0, False))
 os.remove(kaputt)
