@@ -1,4 +1,5 @@
-"""Spielt TKKG 3 bis 9 unsichtbar nach tests/teilN.txt durch, auf Deutsch und Englisch.
+"""Spielt TKKG 3 bis 9 unsichtbar nach tests/teilN.txt durch, auf Deutsch und Englisch,
+und prüft dabei, welche Tipps gelten und was im Notizblock steht.
 
 Aufruf: python tests/teile.py NUMMER SPIELPFAD
 
@@ -11,6 +12,7 @@ import subprocess
 import sys
 
 import durchlauf
+import inhalt
 
 PROJEKT = durchlauf.PROJEKT
 NUMMER, SPIEL = (sys.argv[1], os.path.abspath(sys.argv[2])) if len(sys.argv) == 3 else sys.exit(__doc__)
@@ -74,4 +76,5 @@ for name, lauf in laeufe.items():
     z = zustaende(text)
     pruefe(f"{name}: vom Start bis zum Abspann, das Spiel beendet sich selbst", ok and z[-1].upper().startswith("MOVIE=SCORE"), fehler, z[-1][:200])
     pruefe(f"{name}: der Fall ist gelöst", "gPhase=3" in z[-1] or "mLevel=3" in z[-1] and any("movie=outro" in x.lower() for x in z), z[-1][:200])
+    inhalt.pruefe_alles(pruefe, name, NUMMER, lauf[0], text)
 sys.exit(not gut)

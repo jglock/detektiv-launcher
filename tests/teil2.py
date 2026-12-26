@@ -2,8 +2,7 @@
 
 Aufruf: python tests/teil2.py SPIELPFAD
 
-Prüft außerdem Speichern und Laden, die Sprachwahl in den Optionen und dass Notizblock und Tipps,
-die zu TKKG 1 gehören, hier nicht auftauchen. Die Bilder liegen in laeufe/teil2-*/bilder.
+Prüft außerdem Speichern und Laden, die Sprachwahl in den Optionen, die Tipps und den Notizblock. Die Bilder liegen in laeufe/teil2-*/bilder.
 """
 import os
 import re
@@ -12,6 +11,7 @@ import subprocess
 import sys
 
 import durchlauf
+import inhalt
 
 PROJEKT = durchlauf.PROJEKT
 SPIEL = os.path.abspath(sys.argv[1]) if len(sys.argv) == 2 else sys.exit(__doc__)
@@ -113,10 +113,12 @@ deutsch = zustaende(text)
 pruefe("Vom Start bis zum Abspann, das Spiel beendet sich selbst", ok and deutsch[-1].startswith("movie=SCORE"), fehler)
 pruefe("Der Fall ist gelöst", all(x in deutsch[-1] for x in STUFEN) and "gPhase=3" in deutsch[-1], deutsch[-1])
 pruefe("Alle Sätze sind deutsch", set(saetze(text)) == {"d"})
+inhalt.pruefe_alles(pruefe, "Deutsch", 2, laeufe["deutsch"][0], text)
 ok, text, fehler = ergebnis(laeufe["englisch"])
 englisch = zustaende(text)
 pruefe("Auf Englisch bis zum Abspann, ohne die Seite mit den Flaggen", ok, fehler)
 pruefe("Alle Sätze sind englisch", set(saetze(text)) == {"e"})
+inhalt.pruefe_alles(pruefe, "Englisch", 2, laeufe["englisch"][0], text)
 pruefe("Die Handlung ist dieselbe", englisch == deutsch, next((x for x in zip(deutsch, englisch) if x[0] != x[1]), ""))
 ok, text, fehler = ergebnis(laeufe["speichern"])
 vorher = zustaende(text)[-1]
@@ -134,6 +136,4 @@ pruefe("Auch der Spielstand vom Ende lässt sich laden", ok, fehler)
 ok, text, fehler = ergebnis(laeufe["sprache"])
 folge = "".join(saetze(text))
 pruefe("Sprache in den Optionen, bei einem Besuch erst danach", ok and re.fullmatch("d+e+d+", folge), fehler, folge)
-pruefe("Kein Notizblock und keine Tipps von TKKG 1", not os.path.exists(os.path.join(laeufe["sprache"][0], "spielstand", "notizen.ini"))
-       and not any("TKKGTIPP" in x for x in text))
 sys.exit(not gut)
