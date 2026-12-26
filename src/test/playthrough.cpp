@@ -101,6 +101,8 @@ static Common::String tkkgState(Movie *movie) {
 //   klicke N             the same without asking for a cursor
 //   halte N MS           like klick, but keeps the button pressed
 //   zeige N              move the mouse onto channel N
+//   versuche N MS LINES  wait until channel N is clickable, but skip the next LINES lines if it is not after MS;
+//                        with -N the channel needs no cursor
 //   zieh N X Y           drag channel N until its position is X, Y
 //   xy X Y | maus X Y    click / move to a position
 //   tippe TEXT | taste CODE
@@ -391,6 +393,17 @@ static void feedTkkgInput() {
 				}
 				wake = now + 60;
 				stage = cmd == "zeige" ? 4 : 2;
+			}
+		} else if (cmd == "versuche") {
+			Common::Point p;
+			const int channel = ABS(n);
+			const bool ok = channel > 0 && channel < (int)score->_channels.size() && (n < 0 || !tkkgCursorName(score->_channels[n]).empty()) && tkkgFindPoint(score, channel, p);
+			stable = !ok ? 0 : stable ? stable : now;
+			done = ok && now - stable >= 400;
+			if (!done && now - since >= (uint32)atoi(arg2.c_str())) {
+				debug("TKKGAUSGELASSEN %u: %s [%s:%d]", pos + 1, lines[pos].c_str(), movie->getMacName().c_str(), score->getCurrentFrameNum());
+				pos += atoi(tok.nextToken().c_str());
+				done = true;
 			}
 		} else if (cmd == "xy" || cmd == "maus") {
 			at = ev.mouse = Common::Point(n, atoi(arg2.c_str()));

@@ -168,8 +168,6 @@ static int play() {
 		return 2;
 	}
 
-	if (Game::g_running != 1)
-		g_options.moreQuestions = g_options.notebook = false; // made for the scripts of part 1
 	registerSettings();
 	ConfMan.addGameDomain(game->desc.gameId);
 	ConfMan.setActiveDomain(game->desc.gameId);

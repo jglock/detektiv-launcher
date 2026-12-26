@@ -17,9 +17,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Optional comforts for TKKG 1, done by replacing single handlers of the game.
+// Optional comforts, done by replacing single handlers of the game.
 //
-// Several questions during one visit: after a question the game switches off
+// Several questions during one visit, TKKG 1: after a question the game switches off
 // the person until the next visit. Some answers lead back to the scene (label
 // "0"), others end on a frame that only lets the player leave, and at Sauerlich's
 // house the door closes. With the option every answer leads back to the scene and
@@ -137,6 +137,132 @@ const Patch kDoors[] = {
 	{ "Sz19w2.Dxr", Director::kScoreScript, 87, DOOR(19) }
 };
 
+// TKKG 2 to 4: the click on a person, the beginning of a conversation and the frames that
+// wait for the player. live.cpp does the rest.
+#define CLICK "property mHotAus\r" \
+	"on mouseUp me\r" \
+	"  global gaktPersObj, gMehrFigur\r" \
+	"  set gMehrFigur to 5 * (the spriteNum of me = 5)\r" \
+	"  doHotspot(gaktPersObj, the spriteNum of me, mHotAus)\r" \
+	"end\r"
+#define TALK "on prepareFrame me\r" \
+	"  global gHME, gMehrFigur, gMehrFragen, gMehrFragenAn\r" \
+	"  makePassiv(gHME)\r" \
+	"  preLoad(marker(1) - 1)\r" \
+	"  if (gMehrFragenAn = 1) and (gMehrFigur > 0) then\r" \
+	"    set gMehrFragen to 2\r" \
+	"  end if\r" \
+	"end\r"
+#define WAIT "on exitFrame me\r" \
+	"  global gHME, gMehrFragen\r" \
+	"  checkRoll(gHME)\r" \
+	"  if gMehrFragen = 2 then\r" \
+	"    set gMehrFragen to 3\r" \
+	"  end if\r" \
+	"  go(the frame)\r" \
+	"end\r"
+
+const Patch kQuestions2[] = {
+	{ "Cursor.Cxt", Director::kScoreScript, 42, CLICK },
+	{ "Cursor.Cxt", Director::kScoreScript, 46, TALK },
+	{ "Cursor.Cxt", Director::kScoreScript, 40, WAIT },
+	// The questions open, sometimes without a click. At the kiosk a click on channel 10 leads to them.
+	{ "Cursor.Cxt", Director::kParentScript, 61,
+		"property mQKanal1, mQKanal2, mQBitmap1, mQBitmap2, mAbfangKanal, mQ1Loc, mQ2Loc, mQ2, mAktQ, mQPrefix\r"
+		"on personKlick me\r"
+		"  global gTrenn, gSprache, gPhase, gPerson, gPlace, gMehrFigur\r"
+		"  set gMehrFigur to 5 + 5 * (gPlace = \"15\")\r"
+		"  if the number of chars in string(mQ2) = 1 then\r"
+		"    set mQPrefix to the pathName & \"Sz\" & gPlace & \"_TON\" & gTrenn & gSprache & gPlace & gPerson & gPhase & \"q\"\r"
+		"    pup([mAbfangKanal, mQKanal1, mQKanal2], 1)\r"
+		"    set the loc of sprite mQKanal1 to mQ1Loc\r"
+		"    set the loc of sprite mQKanal2 to mQ2Loc\r"
+		"    spriteBox(mAbfangKanal, 0, 0, 640, 480)\r"
+		"    set the ink of sprite mAbfangKanal to 0\r"
+		"    set the cursor of sprite mAbfangKanal to -1\r"
+		"    set the member of sprite mQKanal1 to member mQBitmap1\r"
+		"    set the member of sprite mQKanal2 to member mQBitmap2\r"
+		"    cur([mQKanal1, mQKanal2], \"Note\")\r"
+		"  else\r"
+		"    set mAktQ to mQ2\r"
+		"    go(string(mAktQ))\r"
+		"  end if\r"
+		"end\r" }
+};
+
+const Patch kQuestions3[] = { // and TKKG 4
+	{ "Cursor.Cxt", Director::kScoreScript, 52, CLICK },
+	{ "Cursor.Cxt", Director::kScoreScript, 56, TALK },
+	{ "Cursor.Cxt", Director::kScoreScript, 50, WAIT }
+};
+
+// TKKG 5 to 9 have an object for the two questions of a visit
+const Patch kQuestions5[] = {
+	{ "Global.Cxt", Director::kScoreScript, 13,
+		"property mSymbol\r"
+		"on mouseUp\r"
+		"  global gSzeneObj, gMehrKlick\r"
+		"  set gMehrKlick to mSymbol\r"
+		"  mymouseup(gSzeneObj, mSymbol)\r"
+		"end\r" },
+	{ "Global.Cxt", Director::kScoreScript, 5,
+		"on exitFrame\r"
+		"  global gSzeneObj, gMehrFragen\r"
+		"  set naviObj to the mNaviObj of gSzeneObj\r"
+		"  if the mKisteOffen of naviObj then\r"
+		"    set kritischeGrenze to 400\r"
+		"  else\r"
+		"    set kritischeGrenze to 440\r"
+		"  end if\r"
+		"  if the mouseV > kritischeGrenze then\r"
+		"    myMouseEnter(the mNaviObj of gSzeneObj)\r"
+		"  else\r"
+		"    myMouseLeave(the mNaviObj of gSzeneObj)\r"
+		"  end if\r"
+		"  if gMehrFragen = 2 then\r"
+		"    set gMehrFragen to 3\r"
+		"  end if\r"
+		"  go(the frame)\r"
+		"end\r" },
+	{ "Global.Cxt", Director::kParentScript, 143,
+		"property mSoundfile1, mSoundfile2, mKanal1, mKanal2, mPlayDone1, mPlayDone2, mNoteCursor\r"
+		"on new me, dateiname1, dateiname2, kanal1, kanal2\r"
+		"  global gMehrProbe, gMehrNeu\r"
+		"  set mKanal1 to kanal1\r"
+		"  set mKanal2 to kanal2\r"
+		"  set mSoundfile1 to tondatei(dateiname1)\r"
+		"  set mSoundfile2 to tondatei(dateiname2)\r"
+		"  set mPlayDone1 to 0\r"
+		"  set mPlayDone2 to 0\r"
+		"  set mNoteCursor to [member \"Note\", member \"NoteM\"]\r"
+		"  hideQ(me)\r"
+		"  if gMehrProbe = 1 then\r"
+		"    set gMehrNeu to me\r"
+		"    abort\r"
+		"  end if\r"
+		"  return me\r"
+		"end\r"
+		"on showQ me\r"
+		"  global gSzeneObj, gMehrFigur, gMehrKlick\r"
+		"  set gMehrFigur to gMehrKlick\r"
+		"  set the visible of sprite mKanal1 to 1\r"
+		"  set the visible of sprite mKanal2 to 1\r"
+		"  hotspotsAus(gSzeneObj)\r"
+		"end\r"
+		"on askQ me, Fragenummer, Soundkanal\r"
+		"  global gSzeneObj, gMehrFragen, gMehrFragenAn, gMehrBild\r"
+		"  if gMehrFragenAn = 1 then\r"
+		"    set gMehrFragen to 1\r"
+		"    set gMehrBild to the frame\r"
+		"  end if\r"
+		"  sound stop Soundkanal\r"
+		"  set the cursor of sprite mKanal1 to 0\r"
+		"  set the cursor of sprite mKanal2 to 0\r"
+		"  hotspotsEin(gSzeneObj)\r"
+		"  hideQ(me)\r"
+		"end\r" }
+};
+
 // The language was chosen in the options: goes on as if the player had clicked the flag
 #define FLAG(language) { "intro_t.Dxr", Director::kScoreScript, 9, \
 	"on exitFrame\r" \
@@ -160,9 +286,13 @@ const char *find(const Patch (&patches)[count], const Common::String &movie, int
 namespace Host {
 
 const char *scriptPatch(const Common::String &movie, int type, int id) {
-	// The other games have movies with the same names but other scripts
+	// The games have movies with the same names but other scripts
+	if (Game::g_running == 2)
+		return find(kQuestions2, movie, type, id);
+	if (Game::g_running == 3 || Game::g_running == 4)
+		return find(kQuestions3, movie, type, id);
 	if (Game::g_running != 1)
-		return nullptr;
+		return find(kQuestions5, movie, type, id);
 	const char *code = find(kMoreQuestions, movie, type, id);
 	if (!code && g_options.moreQuestions)
 		code = find(kDoors, movie, type, id);
