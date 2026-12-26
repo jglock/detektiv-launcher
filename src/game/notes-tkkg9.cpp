@@ -38,7 +38,7 @@ static const Note kNotes[] = {
 		  "Mr Block heard a noise in the evening. There was no light on in the high school's boathouse." } },
 	{ "abdruck", "0268", { "Das Boot", "The boat" },
 		{ "Vor dem Fenster sind Fußabdrücke, mindestens Größe 48.",
-		  "There are footprints below the window, at least size fourteen." } },
+		  "There are footprints below the window, at least size 12." } },
 	{ "foto", "0275", { "Das Boot", "The boat" },
 		{ "Karl hat die Fußabdrücke mit dem Notebook fotografiert.",
 		  "Kevin has taken a photo of the footprints with the notebook." } },

@@ -220,7 +220,7 @@ static const Step kSteps[] = {
 		{ "Auf Axels Liste ist ein Name eingekreist. Daneben steht eine Telefonnummer.",
 		  "One name on Axel's list has a circle around it. There is a phone number beside it." },
 		{ "Klick auf Axels Schreibtisch auf den Telefonhörer und wähl die Nummer von Stefan Klein: 477 22 80.",
-		  "On Axel's desk, click on the receiver and dial Stephen Klein's number: 477 22 80." } },
+		  "On Axel's desk, click on the receiver and dial Stephen Small's number: 477 22 80." } },
 		[] { return phase() == 2; } },
 
 	// Part 3: in the villa, against the clock.

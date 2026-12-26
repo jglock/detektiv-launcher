@@ -47,7 +47,7 @@ static const Note kNotes[] = {
 		  "Alexander the Great simply cut through a knot with his sword." } },
 	{ "riese", "1002 1003", { "Das Rätsel", "The riddle" },
 		{ "Der lichte Turm ist ein Leuchtturm. Auf dem Minigolfplatz ist jeder ein Riese.",
-		  "The tower of light is a lighthouse. On a minigolf course everybody is a giant." } },
+		  "The tower of light is a lighthouse. On a crazy golf course everybody is a giant." } },
 	{ "schiffbruch", "0777 0777a", { "Kapitän Behring", "Captain Baring" },
 		{ "Sein Schiff Bernadette ging unter, und nur er wurde gerettet. Danach trank er keinen Alkohol mehr.",
 		  "His ship Bernadette went down and only he was saved. After that he never drank alcohol again." } },
@@ -59,7 +59,7 @@ static const Note kNotes[] = {
 		  "He was fond of Mr Titian's chapel. He is buried there too." } },
 	{ "milchbar", "0281", { "Kapitän Behring", "Captain Baring" },
 		{ "Er war an der Milchbar \"Zum bekehrten Seemann\" beteiligt.",
-		  "He had a share in the milk bar." } },
+		  "He had a share in the Sailor's Return milk bar." } },
 	{ "schmuggel", "0419a 0426", { "Kapitän Behring", "Captain Baring" },
 		{ "Im Frachtraum lag Schmuggelware von geschützten Tieren. Krabbe war sein Partner dabei.",
 		  "There were smuggled goods made from protected animals in the hold. Mr Crabbe was his partner." } },
@@ -134,7 +134,7 @@ static const Note kNotes[] = {
 		  "Bernadette was the captain's first great love." } },
 	{ "symbole", "0823 0823a", { "Der Schatz", "The treasure" },
 		{ "Auf der Schablone stehen drei Gesichter für Ankerverbot, Hafen und Rettungsstation.",
-		  "Three faces on the overlay stand for no anchoring, harbour and rescue station." } }
+		  "Three kobold faces on the overlay stand for no anchoring, marina and rescue station." } }
 };
 
 const NoteTable kNotes8 = { kNotes, ARRAYSIZE(kNotes) };

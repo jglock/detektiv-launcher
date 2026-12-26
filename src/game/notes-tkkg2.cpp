@@ -29,10 +29,10 @@ namespace Game {
 static const Note kNotes[] = {
 	{ "menge", "15g1rba 15g1rbb", { "Das Schlafmittel", "The sleeping pills" },
 		{ "Der Erpresser hat eine ganze Tagesproduktion Milchnuss mit Schlafmittel versetzt, mehrere tausend Tafeln.",
-		  "The blackmailer put sleeping pills into a whole day's output of nut chocolate, several thousand bars." } },
+		  "The blackmailer put sleeping pills into a whole day's output of hazelnut milk chocolate, several thousand bars." } },
 	{ "verschreibung", "60t1rad 60k1raa", { "Das Schlafmittel", "The sleeping pills" },
 		{ "Alle wirksamen Schlafmittel sind verschreibungspflichtig. Wer viele davon hat, ist wohl Arzt, Apotheker oder etwas Ähnliches.",
-		  "All strong sleeping pills need a prescription. Whoever has a lot of them is probably a doctor, a pharmacist or something similar." } },
+		  "All strong sleeping pills need a prescription. Whoever has a lot of them is probably a doctor, a chemist or something similar." } },
 	{ "dosis", "60t1rbc", { "Das Schlafmittel", "The sleeping pills" },
 		{ "So viel Schlafmittel, dass es gefährlich wird, lässt sich kaum in eine Tafel Schokolade mischen.",
 		  "It is hardly possible to mix a dangerous amount of sleeping pills into one bar of chocolate." } },
@@ -139,7 +139,7 @@ static const Note kNotes[] = {
 		  "There are no other fingerprints on the letter. Whoever wrote it wore gloves." } },
 	{ "uebergabe", "81w2x1c", { "Der neue Brief", "The new letter" },
 		{ "Das Geld soll heute um 23 Uhr in den Eimer am Brunnen der Andreasburg.",
-		  "The money is to be put into the bucket of the castle well at 11 pm tonight." } },
+		  "The money is to be put into the bucket of the well at Stonebridge Castle at 11 pm tonight." } },
 	{ "insekten", "60t2x1d", { "Das Gift", "The poison" },
 		{ "In der Schokolade war Oxydemetonmethyl. Das ist auch für Menschen sehr giftig.",
 		  "There was oxydemeton-methyl in the chocolate. It is very poisonous for humans, too." } },
@@ -163,7 +163,7 @@ static const Note kNotes[] = {
 		  "Miss Clover said on the phone that it would not be long now until everything was done." } },
 	{ "mistviecher", "40e25b", { "Frau Clover", "Miss Clover" },
 		{ "Frau Clover hasst Käfer.",
-		  "Miss Clover hates beetles." } },
+		  "Miss Clover hates bugs." } },
 	{ "familie", "40t2rc", { "Frau Clover", "Miss Clover" },
 		{ "Frau Clovers Vater und Großvater waren Chemiker.",
 		  "Miss Clover's father and grandfather were chemists." } },
@@ -173,13 +173,13 @@ static const Note kNotes[] = {
 	{ "plan", "40g2k3", { "Frau Clover", "Miss Clover" },
 		{ "Im Kopierer des Büros lag ein seltsamer Plan.",
 		  "There was a strange map in the copier in the office." } },
-	{ "fuehrer", "25w2f", { "Die Andreasburg", "The castle" },
+	{ "fuehrer", "25w2f", { "Die Andreasburg", "Stonebridge Castle" },
 		{ "Klößchens Eltern haben ein Buch über die Andreasburg.",
-		  "Basil's parents have a book about the castle." } },
-	{ "roemer", "10k2fc", { "Die Andreasburg", "The castle" },
+		  "Basil's parents have a guide to Stonebridge Castle." } },
+	{ "roemer", "10k2fc", { "Die Andreasburg", "Stonebridge Castle" },
 		{ "Unter der Burg liegen alte Keller und Gewölbe eines römischen Kastells.",
 		  "Under the castle there are old cellars and vaults of a Roman fort." } },
-	{ "nummer", "25w2g", { "Die Andreasburg", "The castle" },
+	{ "nummer", "25w2g", { "Die Andreasburg", "Stonebridge Castle" },
 		{ "Herr Sauerlich hat im Golfclub die Nummer 2112.",
 		  "Mr Sowerby's number at the golf club is 2112." } },
 	{ "schleicht", "20t2s2", { "Toni und Tom", "Tony and Tom" },
@@ -190,7 +190,7 @@ static const Note kNotes[] = {
 		  "Tony Blender and Bertha are a couple. That is why he was at the villa so often." } },
 	{ "ulrike", "91a3x1b", { "Toni und Tom", "Tony and Tom" },
 		{ "Tom ist über Sally hinweg. Er hat sich in Ulrike verliebt.",
-		  "Tom is over Sally. He has fallen in love with Ulrike." } }
+		  "Tom is over Sally. He has fallen in love with Barbara." } }
 };
 
 const NoteTable kNotes2 = { kNotes, ARRAYSIZE(kNotes) };

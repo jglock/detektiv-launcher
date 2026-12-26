@@ -56,10 +56,10 @@ static const Note kNotes[] = {
 		  "Somebody has cleaned the flat and got rid of the evidence." } },
 	{ "geld", "0537", { "Marlene Süßholz", "Felicity Sweetwood" },
 		{ "Frau Süßholz hat viel Geld und einen Anlageberater, der ihr Komplimente macht.",
-		  "Mrs Sweetwood has a lot of money and a financial adviser who pays her compliments." } },
+		  "Mrs Sweetwood has a lot of money and a stockbroker who pays her compliments." } },
 	{ "ueberwiesen", "0569", { "Marlene Süßholz", "Felicity Sweetwood" },
 		{ "Sie hat ihr ganzes Geld der Vereinigung überwiesen.",
-		  "She has transferred all her money to the society." } },
+		  "She has transferred all her money to the organisation." } },
 	{ "linse", "0594 0595 0596", { "Klingsporn", "Mr Ringworm" },
 		{ "Bei Klingsporn stand eine Linse am Fenster, genau gegenüber vom Styropor. Die Sonne hat es angezündet.",
 		  "At Mr Ringworm's there was a lens at the window, right opposite the polystyrene. The sun set it alight." } },
@@ -80,7 +80,7 @@ static const Note kNotes[] = {
 		  "Something evil is said to have happened in the house. The owners left in a hurry, and it has been empty ever since." } },
 	{ "dohlen", "0916 0916a", { "Die Spukruine", "The haunted house" },
 		{ "Dohlen heißen auch Feuervögel, weil sie glühende Zigarettenkippen in ihr Nest tragen.",
-		  "Jackdaws are also called fire birds because they carry glowing cigarette ends to their nests." } },
+		  "Jackdaws are also called firebirds because they carry glowing cigarette ends to their nests." } },
 	{ "nest", "0853", { "Die Spukruine", "The haunted house" },
 		{ "Der Brand in der Ruine war keine Brandstiftung. Ein Dohlennest hat Feuer gefangen.",
 		  "The fire in the ruin was not arson. A jackdaw's nest caught fire." } },
@@ -92,7 +92,7 @@ static const Note kNotes[] = {
 		  "His parents were killed in a road accident. He took it very badly." } },
 	{ "vertuscht", "0234 0235", { "Franz Höllwart", "Frank Truscombe" },
 		{ "Höllwart lässt Beweise verschwinden, im Auftrag eines Fremden, den er Hoheit nennt.",
-		  "Mr Truscombe is getting rid of evidence for a stranger he calls Your Highness." } },
+		  "Mr Truscombe is getting rid of evidence for a stranger he calls Your Grace." } },
 	{ "drohung", "0240", { "Franz Höllwart", "Frank Truscombe" },
 		{ "Der Fremde weiß, wo Klößchen wohnt, und droht mit einem weiteren Brand.",
 		  "The stranger knows where Basil lives and is threatening another fire." } },
@@ -122,10 +122,10 @@ static const Note kNotes[] = {
 		  "The phoenix is a bird from legend. It burns itself to death and rises from the ashes, young again." } },
 	{ "verein", "1010", { "Der Phönix", "The Phoenix" },
 		{ "Der Anführer der Vereinigung nennt sich Phönix und zeigt nie sein Gesicht.",
-		  "The leader of the society calls himself Phoenix and never shows his face." } },
+		  "The leader of the organisation calls himself Phoenix and never shows his face." } },
 	{ "rauchmelder", "1020", { "Der Phönix", "The Phoenix" },
 		{ "Das Gitter im Schloss öffnet sich, wenn der Rauchmelder Feuer bemerkt.",
-		  "The gate in the castle opens when the smoke detector senses fire." } },
+		  "The portcullis in the castle opens when the smoke detector senses fire." } },
 	{ "villa", "1041a", { "Der Phönix", "The Phoenix" },
 		{ "Der Phönix will selbst die Villa Sauerlich anzünden.",
 		  "The Phoenix means to set fire to the Sowerby house himself." } },
@@ -143,7 +143,7 @@ static const Note kNotes[] = {
 		  "Mr Titian noticed the man's fine, narrow nose." } },
 	{ "haare", "0539b", { "Der Mann im Auto", "The man in the car" },
 		{ "Die Hauswartsfrau sah einen Schädel mit sehr wenigen blonden Haaren.",
-		  "The caretaker saw a head with very little fair hair." } }
+		  "The concierge saw a head with very little fair hair." } }
 };
 
 const NoteTable kNotes7 = { kNotes, ARRAYSIZE(kNotes) };
