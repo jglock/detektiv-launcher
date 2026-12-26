@@ -27,7 +27,6 @@ Auf breiten Bildschirmen liegen Knöpfe dafür links und rechts neben dem Bild. 
 Ränder aussehen, stellst du in den Optionen unter Grafik ein.
 Die Sprache (Deutsch oder Englisch) wählst du im Spiel über die Flaggen oder in den
 Optionen.
-Notizblock, Tipps und mehrere Fragen bei einem Besuch gibt es bisher nur in TKKG 1.
 Ab TKKG 2 gilt ein Wechsel der Sprache, sobald du auf der Karte bist.
 Ab TKKG 2 speichert das Spiel, wenn du es über EXIT auf der Karte verlässt.
 Drucken ist noch nicht möglich.

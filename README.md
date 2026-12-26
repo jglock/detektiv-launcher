@@ -18,9 +18,11 @@ Danach wählst du im Launcher das Abbild deiner eigenen Spiel-CD aus. "Source co
 
 TKKG 1 läuft auf Deutsch und Englisch vom Start bis zum Abspann in einem eigenen Fenster mit Bild, Ton, Maus und Tastatur. Der automatische Durchlauf verhält sich genau wie in ScummVM.
 
-TKKG 2 läuft ebenfalls auf Deutsch und Englisch vom Start bis zum Abspann, mit Speichern und Laden. Notizblock, Tipps und mehrere Fragen bei einem Besuch gibt es bisher nur in TKKG 1.
+TKKG 2 läuft ebenfalls auf Deutsch und Englisch vom Start bis zum Abspann, mit Speichern und Laden.
 
 TKKG 3 bis 9 laufen auf Deutsch und Englisch vom Start bis zum Abspann. TKKG 6 bis 9 zeigt das Programm in echten Farben statt mit 256 Farben. Auch hier wechselt die Sprache auf der Karte, und gespeichert wird beim Verlassen über EXIT. Ist eine Szene der CD beschädigt, nennt das Programm die Datei und kehrt zur Karte zurück.
+
+Notizblock, Tipps, mehrere Fragen bei einem Besuch, die Optionen im laufenden Spiel und die Ränder für breite Bildschirme gibt es in allen neun Teilen.
 
 Das Programm liest direkt aus dem Abbild der CD, es muss nichts entpackt werden. Es fehlt noch das Drucken.
 
@@ -36,9 +38,9 @@ Der Knopf "Optionen" im Launcher öffnet ein Fenster mit den Reitern "Enhancemen
 
 Die Sprache lässt sich so mitten im Spiel wechseln, der Spielstand bleibt dabei erhalten. Der nächste Satz kommt in der neuen Sprache. Schilder und Texte im Bild wechseln beim nächsten Öffnen, und in den zwei Szenen mit der Geheimschrift und dem Computer gilt der Wechsel erst nach dem Verlassen. Wer im Launcher schon eine Sprache wählt, überspringt die Seite mit den Flaggen. Ab TKKG 2 gilt ein Wechsel, sobald du auf der Karte bist. Jedes Spiel merkt sich seine eigene Sprache.
 
-Mit "Mehrere Fragen bei einem Besuch stellen" kannst du Personen in TKKG 1 mehrmals befragen, ohne den Ort neu zu besuchen. Ohne den Haken verhält sich das Spiel wie das Original.
+Mit "Mehrere Fragen bei einem Besuch stellen" kannst du Personen mehrmals befragen, ohne den Ort neu zu besuchen. Ohne den Haken verhält sich das Spiel wie das Original.
 
-Der Notizblock schreibt mit, was die Antworten in TKKG 1 Wichtiges verraten, für jeden Spieler einzeln. Im Spiel öffnet und schließt ihn die Tabulatortaste, am Controller X. Gesammelt wird auch bei abgeschaltetem Notizblock, in `notizen.ini` bei den Spielständen.
+Der Notizblock schreibt mit, was die Gespräche Wichtiges verraten, für jedes Spiel und jeden Spieler einzeln. Im Spiel öffnet und schließt ihn die Tabulatortaste, am Controller X. Gesammelt wird auch bei abgeschaltetem Notizblock, in `notizen.ini` bei den Spielständen.
 
 Auf breiten Bildschirmen füllen Ränder den Platz links und rechts neben dem Bild, entweder ruhig dunkel oder als unscharfes Spielbild. Darauf liegen Knöpfe für Notizblock, Tipp, Optionen und Vollbild. Unter "Grafik" lässt sich beides wechseln oder abschalten. Das Bild des Spiels bleibt dabei vollständig und unverzerrt.
 
@@ -137,9 +139,9 @@ Der Test spielt TKKG 1 zweimal mit verschiedenen Zufallszahlen durch und verglei
 
 Mit der Umgebungsvariable `TKKG_PROGRAMM` prüfen alle Tests ein anderes Programm, zum Beispiel das entpackte Paket.
 
-`make pruefen-teil2 SPIEL="C:/Pfad/zu/TKKG 2"` spielt TKKG 2 nach der Komplettlösung auf Deutsch und Englisch durch und prüft Speichern, Laden und die Sprachwahl.
+`make pruefen-teil2 SPIEL="C:/Pfad/zu/TKKG 2"` spielt TKKG 2 nach der Komplettlösung auf Deutsch und Englisch durch und prüft Speichern, Laden, die Sprachwahl, die Tipps und den Notizblock.
 
-`make pruefen-teile NUMMER=5 SPIEL="C:/Pfad/zu/TKKG 5"` spielt einen der Teile 3 bis 9 auf Deutsch und Englisch bis zum Abspann. Die langen Teile brauchen dafür Stunden. In den Teilen 5 bis 9 prüft `tests/speichern.py` danach Speichern und Laden.
+`make pruefen-teile NUMMER=5 SPIEL="C:/Pfad/zu/TKKG 5"` spielt einen der Teile 3 bis 9 auf Deutsch und Englisch bis zum Abspann und vergleicht dabei Tipps und Notizblock mit dem Verlauf des Falls. Die langen Teile brauchen dafür Stunden. In den Teilen 5 bis 9 prüft `tests/speichern.py` danach Speichern und Laden.
 
 `python tests/launcher.py ABBILD [TKKG 2]` prüft den Launcher, ohne ein Fenster zu zeigen.
 

@@ -17,8 +17,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Hints for TKKG 1, and what the tables of the other games have in common. The conditions are those of the scripts of the game: the
-// object gLevel keeps what has happened in three lists, one for each part.
+// Hints for TKKG 1, and what the tables of the other games have in common. The
+// conditions are those of the scripts of the game: the object gLevel keeps what
+// has happened in three lists, one for each part.
 
 #define FORBIDDEN_SYMBOL_ALLOW_ALL
 #include "game/games.h"
